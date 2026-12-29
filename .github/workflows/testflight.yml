@@ -1,0 +1,82 @@
+name: TestFlight
+run-name: macq:${{ inputs.queue_id }}
+# Internal scaffold only; all Mac work requires the global immutable queue.
+on:
+  workflow_dispatch:
+    inputs:
+      queue_id:
+        required: true
+        type: string
+      expected_sha:
+        required: true
+        type: string
+      internal_only:
+        required: true
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    outputs:
+      attempt: ${{ steps.admit.outputs.attempt }}
+    steps:
+      - name: Require the exact internal product and group
+        env:
+          APP_BUNDLE: ${{ vars.BUNDLE_ID || 'com.mohanpednekar.panchatarka' }}
+          DEV_GROUP: ${{ vars.TESTFLIGHT_DEV_GROUP || 'PanchaTarka Dev' }}
+          INTERNAL_ONLY: ${{ inputs.internal_only }}
+        run: |
+          set -eu
+          case "$GITHUB_REPOSITORY" in mohanpednekar/panchatarka|Mohan-Pednekar-Studio/panchatarka) ;; *) exit 1 ;; esac
+          test "$GITHUB_REPOSITORY_ID" = '1516889559'
+          test "$APP_BUNDLE" = 'com.mohanpednekar.panchatarka'
+          test "$DEV_GROUP" = 'PanchaTarka Dev'
+          test "$INTERNAL_ONLY" = true
+      - id: admit
+        uses: mohanpednekar/.github/actions/mac-admission@9181459f7a64eedcdef1e5236ccee9e332a63e35
+        with:
+          queue-id: ${{ inputs.queue_id }}
+          expected-sha: ${{ inputs.expected_sha }}
+  preflight:
+    needs: admission
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.expected_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Require the exact green Linux scaffold check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: node tools/check-admitted-scaffold.mjs
+  testflight:
+    needs: [admission, preflight]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.internal_only
+    # Must pin the actual merged shared workflow containing the new exact project contract.
+    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@3c8756c124f49890d82b55a1237e2741083c079f
+    with:
+      project: ios/PanchaTarka.xcodeproj
+      scheme: PanchaTarka
+      xcodegen-dir: ios
+      version-file: ios/project.yml
+      bundle-id: com.mohanpednekar.panchatarka
+      override-bundle-id: false
+      ad-hoc-archive: true
+      dev-group: PanchaTarka Dev
+      runner: ${{ vars.MAC_RUNNER || 'macos-26' }}
+      branch: main
+      pinned-sha: ${{ inputs.expected_sha }}
+      final-dev-recheck: true
+      central-queue-id: ${{ inputs.queue_id }}
+      admitted-attempt: ${{ needs.admission.outputs.attempt }}
+      internal-only: true
+    secrets: inherit

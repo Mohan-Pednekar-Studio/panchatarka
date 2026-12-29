@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".32" r=".85"><stop stop-color="#244b47"/><stop offset="1" stop-color="#102623"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE2A3"/><stop offset="1" stop-color="#D09A45"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <circle cx="512" cy="488" r="370" fill="none" stroke="#F0C67F" stroke-opacity=".18" stroke-width="3"/>
+  <g stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M512 750V448 Q512 356 512 240 M512 508 Q435 380 340 310 M512 508 Q589 380 684 310 M512 548 Q365 482 250 418 M512 548 Q659 482 774 418" stroke-width="34"/>
+    <path d="M512 750 Q431 700 365 730 M512 750 Q593 700 659 730 M512 750 Q460 800 430 842 M512 750 Q564 800 594 842 M512 750V858" stroke-width="21"/>
+    <path d="M340 310V572 M684 310V572 M250 418V620 M774 418V620" stroke-width="12"/>
+  </g>
+  <g fill="#F8D494" stroke="#173934" stroke-width="10">
+    <circle cx="512" cy="240" r="48"/><circle cx="340" cy="310" r="43"/><circle cx="684" cy="310" r="43"/><circle cx="250" cy="418" r="39"/><circle cx="774" cy="418" r="39"/>
+  </g>
+  <g fill="#BD7C45"><circle cx="250" cy="620" r="14"/><circle cx="340" cy="572" r="14"/><circle cx="684" cy="572" r="14"/><circle cx="774" cy="620" r="14"/></g>
+</svg>

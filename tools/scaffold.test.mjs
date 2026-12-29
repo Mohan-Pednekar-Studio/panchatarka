@@ -21,3 +21,19 @@ test('Unreleased shell has no live dependencies or promotion', () => {
   assert.equal(product.crossPromotion.sisterProduct, 'pentastellar');
   assert.doesNotMatch(read('android/app/src/main/AndroidManifest.xml'), /uses-permission|provider/);
 });
+test('first signed shell has an opaque full-size icon',()=>{
+  const icon=readFileSync(new URL('../ios/PanchaTarka/Assets.xcassets/AppIcon.appiconset/AppIcon.png',import.meta.url));
+  assert.equal(icon.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(icon.readUInt32BE(16),1024);
+  assert.equal(icon.readUInt32BE(20),1024);
+  assert.equal(icon[25],2);
+  assert.match(read('ios/project.yml'), /ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon/);
+});
+test('first internal archive is only centrally admitted, exact, latest-green and non-public',()=>{
+  const source=read('.github/workflows/testflight.yml');
+  assert.match(source,/on:\s+workflow_dispatch:/);
+  assert.doesNotMatch(source,/^  (?:push|schedule|pull_request):/m);
+  for(const fence of ['mohanpednekar/panchatarka|Mohan-Pednekar-Studio/panchatarka','test "$GITHUB_REPOSITORY_ID" = \'1516889559\'','test "$INTERNAL_ONLY" = true','node tools/check-admitted-scaffold.mjs','final-dev-recheck: true','internal-only: true','pinned-sha: ${{ inputs.expected_sha }}','central-queue-id: ${{ inputs.queue_id }}','admitted-attempt: ${{ needs.admission.outputs.attempt }}'])assert.ok(source.includes(fence),fence);
+  assert.doesNotMatch(source,/nightly-group:|submit-for-review|external-testing/);
+  assert.match(source,/ios-testflight\.yml@[0-9a-f]{40}/,'Require exact shared workflow before marking this source ready');
+});
