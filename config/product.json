@@ -1,0 +1,29 @@
+{
+  "id": "panchatarka",
+  "displayName": "PanchaTarka",
+  "devanagari": "पंचतर्क",
+  "audience": "india-focused",
+  "availability": "worldwide",
+  "theme": "living-banyan",
+  "dailyPuzzleCount": 5,
+  "platforms": ["ios", "android"],
+  "bundleIdentifier": "com.mohanpednekar.panchatarka",
+  "saveNamespace": "panchatarka",
+  "engine": {
+    "repository": "https://github.com/mohanpednekar/puzzlecore",
+    "revision": null,
+    "status": "awaiting-neutral-engine"
+  },
+  "crossPromotion": {
+    "sisterProduct": "pentastellar",
+    "enabled": false,
+    "placement": "other-games",
+    "optInNavigation": true
+  },
+  "release": {
+    "publicDistribution": false,
+    "commerce": false,
+    "liveCompetition": false,
+    "cloudSync": false
+  }
+}

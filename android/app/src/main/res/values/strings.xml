@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">PanchaTarka</string>
+    <string name="scaffold_title">PanchaTarka\nपंचतर्क</string>
+    <string name="scaffold_status">Development scaffold</string>
+</resources>
