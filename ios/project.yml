@@ -20,6 +20,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.mohanpednekar.panchatarka
         INFOPLIST_KEY_CFBundleDisplayName: PanchaTarka
         TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.puzzle-games
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
 schemes:
   PanchaTarka:
     build:
