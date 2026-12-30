@@ -45,6 +45,8 @@ test('internal iOS practice is accessible and has genuine engine generation', ()
   const source = read('ios/PanchaTarka/PanchaTarkaApp.swift');
   const game = read('ios/PanchaTarka/MagicSquareSession.swift');
   assert.ok(source.includes('Local practice · more puzzle families coming'));
+  assert.ok(source.includes('Bhadra Ganita'));
+  assert.ok(source.includes('भद्रगणित · Magic Square'));
   assert.ok(source.includes('ScrollView {'));
   assert.ok(source.includes('.accessibilityAddTraits(.isHeader)'));
   assert.ok(source.includes('confirmationDialog'));

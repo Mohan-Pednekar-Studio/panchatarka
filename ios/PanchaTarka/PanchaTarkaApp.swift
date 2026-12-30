@@ -80,8 +80,10 @@ private struct MagicSquarePractice: View {
         VStack(spacing: 6) {
             Text("PanchaTarka").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             Text("पंचतर्क").font(.title2.weight(.semibold)).foregroundStyle(gold)
-            Label("Magic Square", systemImage: "square.grid.3x3.fill")
+            Label("Bhadra Ganita", systemImage: "square.grid.3x3.fill")
                 .font(.title3.bold()).padding(.top, 8)
+                .accessibilityLabel("Bhadra Ganita, Magic Square")
+            Text("भद्रगणित · Magic Square").font(.subheadline.weight(.medium))
             if let session {
                 Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
                     .font(.subheadline).multilineTextAlignment(.center)

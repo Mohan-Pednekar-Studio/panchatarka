@@ -20,3 +20,9 @@ Cross-promotion is an optional other-games section linking the verified store li
 - Native builds tested on physical devices and reviewed before any public release.
 
 The starting practice is not the five daily puzzles, story journey, rewards or a historical originality claim. Magic squares are a widely shared mathematical tradition; specific Indian editorial material will be researched and credited before publication. No public gameplay, leaderboard, Photon or purchase promise is made in this preview.
+
+### Puzzle naming and editorial attribution
+
+Use an attested Sanskrit or regional puzzle name where it genuinely fits, its native script and readable Roman form, and a concise English explanation. Do not invent an Indian origin for international puzzles; use their familiar name or a clearly identified modern translation when no attested equivalent exists. Keep stable mechanics identifiers independent of localized display names.
+
+The Magic Square practice family is displayed as **Bhadra Ganita (भद्रगणित) · Magic Square**: this is the Sanskrit name of the mathematical treatment of magic squares in Nārāyaṇa Paṇḍita's 1356 Gaṇitakaumudī, not a claim that every generated board is a historical example or that India uniquely invented magic squares. See [History of Mathematics in India: Gaṇitakaumudī](https://historyofmaths.in/texts/ganitakaumudi/) and [Nārāyaṇa’s knight, with references to the Sanskrit text](https://historyofmaths.in/explainers/narayana-knight/). Regional names and historical notes for further families must be sourced as they are added.
