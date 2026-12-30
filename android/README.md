@@ -1,6 +1,8 @@
 # PanchaTarka Android internal development
 
-This is the first bounded Android consumer slice. Sarvatobhadra (सर्वतोभद्र) is a 4×4 living practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. No account, commerce, competitive scoring or provider state is implemented. The remaining puzzle families are not presented as playable here. This development UI preserves accepted entries across Activity recreation only; durable cross-launch progression is a subsequent change.
+This is the first bounded Android consumer slice. Sarvatobhadra (सर्वतोभद्र) is a 4×4 living practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. No account, commerce, competitive scoring or provider state is implemented. The remaining puzzle families are not presented as playable here. The local practice resumes its last accepted board across Activity recreation and
+relaunch through private local storage; this behavior is implemented but still
+requires actual Android storage and device verification.
 
 ## Engine provenance and local build
 
@@ -62,3 +64,75 @@ additional SDKs or accept new licenses, and uploads nothing. An emulator or
 physical-device launch would need a separately authorized signed development
 package and verified runtime toolchain. Static packaging remains distinct from
 device execution, runtime page-size proof and release readiness.
+
+
+## Durable local practice contract
+
+Only Sarvatobhadra practice is saved. No daily/league, account, commercial,
+cloud or cross-platform state is involved. A version-1 private
+`getNoBackupFilesDir()` [native storage](https://developer.android.com/reference/android/content/Context#getNoBackupFilesDir())
+record is limited to 192 bytes: canonical difficulty, unsigned decimal seed and
+16 accepted entries (0 means blank), plus a fixed family/version header and a
+derived SHA-256 checksum for accidental corruption detection. No separate
+givens, stored solution, reward, solved flag, provider ID or name is recorded.
+The engine's recipe 1 is implied by the format; any incompatible future recipe
+must use a new record version and reviewed migration. This checksum is not
+authentication against a hostile modified client.
+
+The app uses Android's [AtomicFile](https://developer.android.com/reference/android/util/AtomicFile)
+under a single process-wide serial executor (the platform API itself does not
+provide locking). A new board or edit must first be accepted by the real
+mechanics, compare against the currently committed record, sync its bytes,
+complete the platform atomic rename, and pass exact read-back comparison before
+a change is displayed. A second Activity observing stale progress cannot
+silently overwrite a newer accepted practice. If a commit fails, including a
+snapshot comparison conflict or uncertain post-finish read-back, the displayed
+board becomes read-only: difficulty selection, board, keypad and Clear are
+disabled. The visible Reload saved practice button reads the actual committed
+record and re-evaluates it through the real engine before enabling writes again;
+reopening the app performs the same safe restore. Never retry a write against
+the stale accepted snapshot. If the reload cannot read storage or the engine
+cannot establish the saved state, it remains blocked and the stale board is
+cleared. A surviving legacy `.bak` after AtomicFile's recovery attempt is
+unavailable/recoverable data, not an empty practice. Android API 26's
+[AtomicFile implementation](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-8.0.0_r1/core/java/android/util/AtomicFile.java)
+can leave its backup after a failed rename; neither base nor backup is
+manually removed by the app. On restore, the actual generated givens and evaluated givens must
+match, and locked entries must remain unchanged. UI-only selection state
+does not persist. The engine recomputes rule conflicts and solved state; a
+restored solved grid does not award any progress or reward.
+
+Malformed, oversized, truncated or checksummed-but-incompatible records
+are not displayed, partially adopted or erased on startup. Only an actual
+codec rejection or a contradiction between the stored locked entries and
+real generated clues enables an explicit new-difficulty choice. A transient
+read error, engine error, or unexpected engine response is not evidence of
+corruption and keeps all writes fenced. A genuinely rejected record is
+replaced only after the player's new puzzle is validated and committed.
+No normal launch silently discards it. The single executor spans Activity recreation so an
+already-enqueued valid edit commits before the next instance reads it. A
+process death before a move has been committed leaves the previous accepted
+record (or the fully committed next version); no in-memory pending edit is
+counted as accepted.
+
+The existing host smoke script now also compiles and runs
+`PracticeRecordSmoke.java`, using the same real neutral JNI interface. It
+checks the pure recovery gate (writes blocked before/after uncertain commit
+until reconciliation) and all four base/legacy-backup-presence cases, as well as
+the exact bounded codec, checksum failures including valid-looking
+corruption, unsupported versions, strict seed/range/count constraints,
+defensive entry copies, actual generation/replay with both levels and engine
+rejection of a validly encoded changed locked clue. This evidence is for the
+host codec and actual host mechanics transport only. It does not establish
+Android AtomicFile semantics, process-death behavior, UI or release readiness.
+
+For an actual isolated device, repeat the visible UI smoke and, after an
+accepted entry, use the visible Android app-info Force stop control to
+terminate the app, then relaunch from its icon. Compare all 16 rendered cells,
+given/conflict labels and editable state before/after relaunch. Repeat after an
+accepted Clear and after switching difficulty. Confirm no saved state is shown
+before successful engine revalidation. The practice-only file must not restore
+onto another device or require account/cloud access. An interrupted-storage
+failure/corruption regression requires a separately authorized non-production
+instrumented Android test, not a hidden player-data alteration. Until this
+device/storage evidence exists, report it as unverified.
