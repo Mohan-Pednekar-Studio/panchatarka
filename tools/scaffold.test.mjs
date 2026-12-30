@@ -177,3 +177,19 @@ test('Turagapada practice uses calibrated accepted-seed replay, independent stat
   assert.match(read('Package.swift'),/"KnightPracticeState.swift"/);
   assert.match(read('docs/puzzle-difficulty-matrix.md'),/Turagapada.*✓ \| ✓ \| ✓ \| ✓ \| —/);
 })
+
+test('Pallanguzhi-inspired local practice is separately selectable and replayable',()=>{
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const view=read('ios/PanchaTarka/RelayPracticeView.swift');
+  const state=read('ios/PanchaTarka/RelayPracticeState.swift');
+  assert.ok(app.includes('Pallanguzhi'));
+  assert.ok(app.includes('பல்லாங்குழி'));
+  assert.match(app,/RelayPracticeView\(\)/);
+  assert.match(view,/Select pit/);
+  assert.match(view,/accessibilityReduceMotion/);
+  assert.match(view,/confirmationDialog/);
+  assert.match(state,/panchatarka\.practice\.relay-sowing\.v1/);
+  assert.match(state,/RelaySowingPracticeGenerator\.replay/);
+  assert.match(read('Package.swift'),/"RelayPracticeState.swift"/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Pallanguzhi-inspired relay sowing.*✓ \| ✓ \| — \| — \| —/);
+});
