@@ -1,0 +1,1 @@
+export const publicPractice={"magic":["beginner","easy"],"pandiagonal":["beginner","easy"],"hunt":["beginner","easy"],"loop":["beginner","easy"],"knight":["beginner","easy","medium","hard"],"relay":["beginner","easy"],"mill":["beginner","easy"]};

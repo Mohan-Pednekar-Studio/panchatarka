@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "product": "panchatarka",
+  "profile": "production",
+  "sourceSha": "89ffba6cecf337d52fecacf34023ee2e456ea5f3",
+  "runId": "52820626573",
+  "attempt": "1",
+  "features": {
+    "soloPractice": true,
+    "localSaves": true,
+    "daily": false,
+    "commerce": false,
+    "advertising": false,
+    "accounts": false,
+    "cloudSync": false,
+    "multiplayer": false,
+    "liveCompetition": false
+  },
+  "files": {
+    "app.js": {
+      "bytes": 11134,
+      "sha256": "92630bf3924a693dddaa512b666478ec4aae37ac89aded63dbf034cb9818bbc8"
+    },
+    "engine/bridge-js.d.ts": {
+      "bytes": 558,
+      "sha256": "b3bdd7ed99aa66ac6cd8acb3c8dd32e2fb96e35c8beefe4810bae2eafbdbbe20"
+    },
+    "engine/bridge-js.js": {
+      "bytes": 17665,
+      "sha256": "e4506a4fe2aff2840c19e6163c5c1ef6f7c16aeca7bd878ceffb370a7e454069"
+    },
+    "engine/index.d.ts": {
+      "bytes": 640,
+      "sha256": "fe1de1aecc060fb90c90868399a97cb3925c1b5164855bc38686a4e6f4df458e"
+    },
+    "engine/index.js": {
+      "bytes": 859,
+      "sha256": "abd3cc4a5000bd8c9fd88304746a952e59bd729673f144112db7cf8a7c2c7657"
+    },
+    "engine/instantiate.d.ts": {
+      "bytes": 3342,
+      "sha256": "61094b9b6c8df4846325d9f4f8386f9fd24a26cdd7a1846785bb53e50bb61c36"
+    },
+    "engine/instantiate.js": {
+      "bytes": 3056,
+      "sha256": "c1e58ea363e279583caf0303616235b1d167061b328b199132919eb7c2a26268"
+    },
+    "engine/payload-000.bin": {
+      "bytes": 16777216,
+      "sha256": "640d2f3adaf695ccaa448d516054a0c33eb6a449b90ceae80bf28ad80d8ba173"
+    },
+    "engine/payload-001.bin": {
+      "bytes": 6269268,
+      "sha256": "3e3d5ae4c7a96cfb44fc37186a761eaaa16abbb73064d914f07e27142cd28a82"
+    },
+    "engine/platforms/browser.d.ts": {
+      "bytes": 478,
+      "sha256": "d0ee244a2be6bb2639f2086e2803ede63d3d32a5fecebd0413d9e2068b6d3667"
+    },
+    "engine/platforms/browser.js": {
+      "bytes": 1134,
+      "sha256": "9bd2896314c3850c9c24d2f7fa86a4aa07c6b815ca108c7aa9fcd876ef55a6ac"
+    },
+    "engine/platforms/browser.worker.js": {
+      "bytes": 621,
+      "sha256": "5cf73217888d7f80a58d10568f924bb97d2d8840bf1b31ab89df6ddaf790f686"
+    },
+    "engine/platforms/node.d.ts": {
+      "bytes": 460,
+      "sha256": "51c3d1854a7ddf173f2b65769a629d8378853ce0e82deb4223058a71e7a562e9"
+    },
+    "engine/platforms/node.js": {
+      "bytes": 3125,
+      "sha256": "383668574cd615ed58cca1134b276dc686bcbed1f62be1b9876e4670fd2b8aa3"
+    },
+    "engine/runtime.d.ts": {
+      "bytes": 7465,
+      "sha256": "25a934c9f30879b47cf53724c37b3e5370022682de977e25c0fc9a4e19ce0078"
+    },
+    "engine/runtime.js": {
+      "bytes": 45006,
+      "sha256": "523de5d094d571f25001d7c79cd4fa30be5db9208e7fb777464290a74e0ef868"
+    },
+    "engine/vendor/browser_wasi_shim/dist/debug.js": {
+      "bytes": 414,
+      "sha256": "a91848ee180529e2a60c05dfb9584cad19cd4e1c6f391fdb76a938bcae4c0328"
+    },
+    "engine/vendor/browser_wasi_shim/dist/fd.js": {
+      "bytes": 1776,
+      "sha256": "c15cdb56ab9f88b0de0197aee6e67c47fb4baf56c62b78357f0b3dcb843c96ff"
+    },
+    "engine/vendor/browser_wasi_shim/dist/fs_mem.js": {
+      "bytes": 11915,
+      "sha256": "7cdfdd5634807c5aa1bfe5ebda703bee0209128528b3150a03030fbe4e344fba"
+    },
+    "engine/vendor/browser_wasi_shim/dist/fs_opfs.js": {
+      "bytes": 2235,
+      "sha256": "fbfedac5731817063421f69b40af9ed72dc700ac8e6b452461582d804bb2299e"
+    },
+    "engine/vendor/browser_wasi_shim/dist/index.js": {
+      "bytes": 316,
+      "sha256": "7e2fd52ee3f728bb0b1d6e449724e0f13e3d586bb25bde6e02a66366175b5605"
+    },
+    "engine/vendor/browser_wasi_shim/dist/strace.js": {
+      "bytes": 318,
+      "sha256": "ece435d3784d928d02bff4d015b7cb686f8c06de8536ff9f8ebc38a8f403a3be"
+    },
+    "engine/vendor/browser_wasi_shim/dist/tsconfig.tsbuildinfo": {
+      "bytes": 27190,
+      "sha256": "2f148f42e0142f80ac8fe6223aaeab2c4abdba076c4d0c12057b50f3f074eddb"
+    },
+    "engine/vendor/browser_wasi_shim/dist/wasi_defs.js": {
+      "bytes": 8374,
+      "sha256": "23dd11802b72ce94c1aa60cbe1d645a9cd3b20988e649d528f598c46f30a4701"
+    },
+    "engine/vendor/browser_wasi_shim/dist/wasi.js": {
+      "bytes": 15225,
+      "sha256": "70ee1f86ca95ac0783d97e081163905f05f288085647cea9ff9d296308e4944b"
+    },
+    "engine/wasm-payload.json": {
+      "bytes": 493,
+      "sha256": "3b898ce6dc0cf313605fb12a5fb9abbe629395e3075df455cee56a67d20af53f"
+    },
+    "index.html": {
+      "bytes": 2116,
+      "sha256": "eb5e74c3a033476036e8aec2973e5278897f5086e9c462a6fc83a46f8fc49081"
+    },
+    "release-profile.js": {
+      "bytes": 247,
+      "sha256": "f2b69e8babb0e33947fb7d5acfb3e21309d7610ff608478491c6ed01ba316870"
+    },
+    "style.css": {
+      "bytes": 3720,
+      "sha256": "e2cf6ef25a4e5ba5ba45271da6db948b5e5196ab6bd5c159d1a36285b14ea660"
+    },
+    "wasm-payload.js": {
+      "bytes": 3858,
+      "sha256": "a1350b170bee8da0176b6b1f8b6ef5fe29a3d1443b6d602f53f49e94cda70c5d"
+    },
+    "worker.js": {
+      "bytes": 857,
+      "sha256": "9bbff02cec5b6c9124acaa00dda68f90cc803ab29ca9b83ffd75bf79f9e85894"
+    }
+  }
+}
