@@ -1,0 +1,3 @@
+# PanchaTarka lettering
+
+Original digital calligraphy direction, with separate decorative Latin and Devanagari lettering (पंचतर्क). Warm antique gold on banyan-inspired forest green; dark bronze for light surfaces. The full lockup includes a restrained leaf ornament. Compact gameplay shows the two wordmarks without the ornament or slogan, side by side when space permits, stacked otherwise. Original app icon is untouched. All paths are scalable outlines from the in-house generated lettering concept; no embedded pixels, font dependencies or external assets. The asset catalog contains rendered transparent PNGs of the two compact vectors with matching light/dark geometry.
