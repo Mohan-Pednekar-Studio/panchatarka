@@ -1,7 +1,7 @@
 /// The initial native navigation catalog. Every family below has a local,
 /// engine-backed practice implementation. This is not a daily schedule or
 /// a progression/unlock manifest.
-enum PracticeFamily: String, CaseIterable, Hashable, Identifiable {
+enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Sendable {
     case magic, pandiagonal, hunt, loop, knight, relay, mill
 
     var id: Self { self }
