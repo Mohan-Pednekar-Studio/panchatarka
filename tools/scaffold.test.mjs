@@ -37,3 +37,12 @@ test('first internal archive is only centrally admitted, exact, latest-green and
   assert.doesNotMatch(source,/nightly-group:|submit-for-review|external-testing/);
   assert.match(source,/ios-testflight\.yml@[0-9a-f]{40}/,'Require exact shared workflow before marking this source ready');
 });
+
+test('internal iOS preview is honest and allows large-text overflow', () => {
+  const source = read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  assert.ok(source.includes('Development preview. Puzzles are not available yet.'));
+  assert.ok(source.includes('ViewThatFits(in: .vertical)'));
+  assert.match(source, /ScrollView\s*\{\s*PreviewContent\(\)/);
+  assert.ok(source.includes('.accessibilityAddTraits(.isHeader)'));
+  assert.doesNotMatch(source, /UIScreen\.main|\.lineLimit\(1\)|\.minimumScaleFactor\(/);
+});
