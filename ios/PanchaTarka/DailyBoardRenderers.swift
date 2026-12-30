@@ -122,16 +122,20 @@ import PuzzleMechanics
     }
 
     private var numberMenu: some View {
-        Menu("Select number") {
+        Menu {
             ForEach(symbols, id: \.self) { value in Button(String(value)) { selectValue(value) } }
-        }.frame(minHeight: 44).disabled(disabled || symbols.isEmpty)
+        } label: {
+                Text("Select number").frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(disabled || symbols.isEmpty)
     }
     private var squareMenu: some View {
-        Menu("Select square") {
+        Menu {
             ForEach(entries.indices.filter { givens[$0] == nil }, id: \.self) { i in
                 Button("Row \(i / size + 1), column \(i % size + 1)") { selectCell(i) }
             }
-        }.frame(minHeight: 44).disabled(disabled)
+        } label: {
+                Text("Select square").frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(disabled)
     }
     private var erase: some View {
         Button("Erase") { if let selected { send(nil, at: selected) } }
@@ -178,21 +182,25 @@ import PuzzleMechanics
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(game.session.status == .failed ? "Try Undo" : "Capture one more goat").font(.headline)
+            Text(game.session.status == .won ? "Capture complete" : game.session.status == .failed ? "Try Undo" : "Capture one more goat").font(.headline)
             Text("\(game.session.remainingHunterTurns) moves remaining").font(.subheadline)
             board
-            Menu("Select tiger") {
+            Menu {
                 ForEach(game.session.board.hunters, id: \.self) { tiger in
                     Button("Tiger at point \(tiger + 1)") { selected = tiger }
                 }
-            }.frame(minHeight: 44).disabled(disabled || game.session.status != .playing)
+            } label: {
+                Text("Select tiger").frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(disabled || game.session.status != .playing)
             if let selected {
                 let legal = game.session.legalMoves.filter { $0.from == selected }
-                Menu("Legal destinations") {
+                Menu {
                     ForEach(legal.indices, id: \.self) { i in
                         Button("Move to point \(legal[i].to + 1)") { perform(.hunt(from: selected, to: legal[i].to)) }
                     }
-                }.frame(minHeight: 44).disabled(disabled || legal.isEmpty)
+                } label: {
+                Text("Legal destinations").frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(disabled || legal.isEmpty)
             }
         }.onChange(of: revision) { _, _ in selected = nil }
     }
@@ -264,12 +272,14 @@ import PuzzleMechanics
             Text("Connect every dot").font(.headline)
             Text("\(game.decided) / \(game.links.count) gaps").font(.subheadline.monospacedDigit())
             board
-            Menu("Select gap") {
+            Menu {
                 ForEach(LoopPracticeGenerator.edges.indices.filter { game.editable($0) }, id: \.self) { i in
                     let edge = LoopPracticeGenerator.edges[i]
                     Button("Dot \(edge.from + 1) to \(edge.to + 1)") { perform(.loopCycle(edge: i)) }
                 }
-            }.frame(minHeight: 44).disabled(disabled || game.solved)
+            } label: {
+                Text("Select gap").frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(disabled || game.solved)
         }
     }
 
@@ -347,7 +357,7 @@ import PuzzleMechanics
         VStack(spacing: 10) {
             let collected = max(0, game.session.held[0] - game.session.puzzle.held[0])
             let target = game.session.puzzle.target
-            Text(game.session.status == .failed ? "Try Undo" : "Collect \(target) more seeds").font(.headline)
+            Text(game.session.status == .won ? "Seed target reached" : game.session.status == .failed ? "Try Undo" : "Collect \(max(0, target - collected)) more seeds").font(.headline)
             Text("\(collected) / \(target) · \(game.session.turnsRemaining) turns").font(.subheadline.monospacedDigit())
             ProgressView(value: Double(min(collected,target)), total: Double(target)).tint(palette.gold)
             HStack { Text("Opponent"); Spacer(); Text("\(game.session.held[1]) captured") }.font(.subheadline)
@@ -356,11 +366,13 @@ import PuzzleMechanics
                 ScrollView(.horizontal) { woodenBoard.frame(minWidth: 348) }
             }
             HStack { Text("Your pits"); Spacer(); Text("\(game.session.held[0]) captured") }.font(.subheadline)
-            Menu("Select pit") {
+            Menu {
                 ForEach(game.session.legalPits,id:\.self) { pit in
                     Button("Pit \(pit+1), \(game.session.pits[pit]) seeds") { perform(.relay(pit: pit)) }
                 }
-            }.frame(minHeight:44).disabled(disabled || game.session.legalPits.isEmpty)
+            } label: {
+                Text("Select pit").frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(disabled || game.session.legalPits.isEmpty)
         }
     }
 
@@ -410,7 +422,7 @@ import PuzzleMechanics
     private let clay = Color(red:0.68,green:0.33,blue:0.21)
     var body: some View {
         VStack(spacing:10) {
-            Text(game.session.status == .failed ? "Try Undo" : "Form a mill in \(game.session.remaining) placements").font(.headline)
+            Text(game.session.status == .won ? "Mill formed" : game.session.status == .failed ? "Try Undo" : "Form a mill in \(game.session.remaining) placements").font(.headline)
             GeometryReader { geo in
                 let size = min(geo.size.width, geo.size.height)
                 ZStack {
@@ -420,11 +432,13 @@ import PuzzleMechanics
                     ForEach(0..<24,id:\.self) { p in intersection(p,size:size) }
                 }.frame(width:size,height:size)
             }.aspectRatio(1,contentMode:.fit)
-            HStack { Label("Your stones",systemImage:"circle.circle").foregroundStyle(green); Spacer(); Label("Opponent",systemImage:"diamond.circle").foregroundStyle(clay) }
+            HStack { Label("Your stones",systemImage:"circle.circle"); Spacer(); Label("Opponent",systemImage:"diamond.circle") }
                 .font(.subheadline)
-            Menu("Select intersection") {
+            Menu {
                 ForEach(game.session.legal,id:\.self) { p in Button(pointName(p)) { perform(.mill(point:p)) } }
-            }.frame(minHeight:44).disabled(disabled || game.session.legal.isEmpty)
+            } label: {
+                Text("Select intersection").frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(disabled || game.session.legal.isEmpty)
         }
     }
     private func pointName(_ p:Int)->String {
