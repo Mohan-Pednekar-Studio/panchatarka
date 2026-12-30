@@ -1,0 +1,50 @@
+name: PanchaTarka static solo web proof
+on:
+  pull_request:
+    paths: ['web/**', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-solo:
+    runs-on: ubuntu-latest
+    container: swift:6.4.4-noble
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Host bridge tests against exact pinned engine
+        working-directory: web
+        run: |
+          node prepare.mjs host
+          swift build --package-path .build-work/host -c release
+          node --test tests/host.test.mjs tests/payload.test.mjs
+      - name: Install pinned matching WebAssembly SDK
+        run: swift sdk install https://download.swift.org/swift-6.4.4-release/wasm-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_wasm.artifactbundle.tar.gz --checksum 01e9c7af493f398d545050d5279901fff0fd9f3d0bd2fb345fd5ea862063a734
+      - name: Build actual static game
+        working-directory: web
+        run: |
+          node prepare.mjs wasm
+          cd .build-work/wasm
+          swift package --swift-sdk swift-6.4.4-RELEASE_wasm js -c release
+          cd ../..
+          node build-static.mjs
+      - name: Browser proof of player-visible controls and local reload
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+      # No deployment or release signing. Root selects the validated artifact.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: panchatarka-solo-web
+          path: web/dist
+          if-no-files-found: error

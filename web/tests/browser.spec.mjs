@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test';
+const names={magic:'Bhadra Ganita',pandiagonal:'Sarvatobhadra',hunt:'Aadu Puli Attam',loop:'Pulli Kolam',knight:'Turagapada',relay:'Pallanguzhi',mill:'Navakankari'};
+const families=Object.keys(names);
+// Do not count focus/selection or transient busy/disabled state as a gameplay move.
+const movedPosition=({text,progress,controls})=>({text,progress,controls:controls.map(({label,text})=>({label,text}))});
+// Compare the same visible rendering and each positional accessible button label on both launches.
+// innerText uses layout line breaks; toHaveText defaults to concatenated DOM textContent.
+async function boardEvidence(page){const board=page.locator('#board');return {text:await board.innerText(),progress:await page.locator('#progress').innerText(),controls:await board.getByRole('button').evaluateAll(buttons=>buttons.map(b=>({label:b.getAttribute('aria-label'),text:b.innerText,disabled:b.disabled})))};}
+async function dismissLaunch(page){
+  const notice=page.getByRole('dialog',{name:'Web preview'});
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('This web version is for exploration and testing only. It may be discontinued after the official App Store and Google Play launch. Your progress may not transfer to the official apps.');
+  await expect(notice.getByRole('button',{name:'Continue'})).toBeFocused();
+  await expect(page.locator('main')).toHaveAttribute('inert','');
+  await expect(page.locator('main')).not.toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('main :focus')).toHaveCount(0);
+  await notice.getByRole('button',{name:'Continue'}).click();
+  await expect(notice).not.toBeVisible();
+  await expect(page.locator('main')).not.toHaveAttribute('inert','');
+  await expect(page.locator('main')).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toBeFocused();
+}
+async function choose(page,family,difficulty='beginner'){
+  await page.getByRole('combobox',{name:'Puzzle',exact:true}).selectOption(family);await page.getByRole('combobox',{name:'Difficulty',exact:true}).selectOption(difficulty);
+  await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
+  // Generation can exhaust a seed; retry the actual visible action with a new seed.
+  for(let attempt=0;attempt<4;attempt++){
+    await page.getByRole('button',{name:'Play / resume'}).click();await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
+    if((await page.locator('#status').textContent()).includes('could not be prepared'))continue;
+    await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible();await expect(page.locator('#title')).toHaveText(names[family]+' · '+difficulty[0].toUpperCase()+difficulty.slice(1));await expect(page.getByRole('dialog',{name:'Web preview'})).not.toBeVisible();return;
+  }
+  throw Error(`No qualified ${family} puzzle`);
+}
+test('actual static engine opens all seven families, uses visible controls, persists and reloads',async({page})=>{
+ page.on('console',message=>{if(message.type()==='error'||message.type()==='warning')console.error('Browser:',message.text())});
+ page.on('pageerror',error=>console.error('Page error:',error.message));
+ page.on('requestfailed',request=>console.error('Failed request:',request.url(),request.failure()?.errorText));
+ page.on('response',response=>{if(response.status()>=400)console.error('HTTP',response.status(),response.url())});
+ await page.goto('/');await dismissLaunch(page);
+ await expect(page.locator('#status')).toHaveText(/Choose a puzzle\.|Puzzle engine unavailable/, {timeout:60000});
+ await expect(page.locator('#status')).toHaveText('Choose a puzzle.');
+ await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
+ for(const family of families){await choose(page,family);const board=page.locator('#board');await expect(board.getByRole('button').first()).toBeVisible();
+  const beforeMove=movedPosition(await boardEvidence(page));
+  if(['magic','pandiagonal','knight'].includes(family)){
+    const cell=board.getByRole('button',{name:/empty/}).first();await cell.click();await page.getByRole('button',{name:'Enter 1',exact:true}).click();
+  }else if(family==='loop'){
+    await page.locator('#inputs').getByRole('button',{name:/unknown/}).first().click();
+  }else if(family==='hunt'){
+    const t=page.locator('#inputs').getByRole('button',{name:/Select tiger at point/});let picked=false;for(let i=0;i<await t.count();i++){await t.nth(i).click();const dst=page.locator('#inputs').getByRole('button',{name:/Move to point/});if(await dst.count()){await dst.first().click();picked=true;break}}expect(picked).toBeTruthy();
+  }else if(family==='relay')await page.locator('#inputs').getByRole('button',{name:/Sow from pit/}).first().click();
+  else await page.locator('#inputs').getByRole('button',{name:/Place at point/}).first().click();
+  await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
+  await expect(page.locator('#status')).not.toHaveText(/Move unavailable|not saved/);
+  await expect.poll(async()=>movedPosition(await boardEvidence(page))).not.toEqual(beforeMove);
+  const previous=await boardEvidence(page);
+  await page.reload();await dismissLaunch(page);await choose(page,family);await expect.poll(()=>boardEvidence(page)).toEqual(previous);
+ }
+ await expect(page.getByRole('button',{name:'New puzzle'})).toBeVisible();
+ await expect(page.getByRole('button',{name:/buy|purchase|subscribe|sign in|league/i})).toHaveCount(0);
+});

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>PanchaTarka • पंचतर्क</title><link rel="stylesheet" href="style.css"></head>
+<body><dialog id="launch-notice" aria-labelledby="notice-title" aria-describedby="notice-description">
+<h2 id="notice-title">Web preview</h2>
+<p id="notice-description">This web version is for exploration and testing only. It may be discontinued after the official App Store and Google Play launch. Your progress may not transfer to the official apps.</p>
+<form method="dialog"><button type="submit" autofocus>Continue</button></form>
+</dialog><main hidden inert>
+<header><h1>PanchaTarka <span lang="hi">पंचतर्क</span></h1><p>Indian puzzle traditions · Solo practice</p></header>
+<form id="chooser"><label>Puzzle<select id="family"><option value="magic">Bhadra Ganita · Magic Square</option><option value="pandiagonal">Sarvatobhadra · Pandiagonal</option><option value="hunt">Aadu Puli Attam · Goat & Tiger</option><option value="loop">Pulli Kolam · Single loop</option><option value="knight">Turagapada · Knight’s Tour</option><option value="relay">Pallanguzhi · Seed sowing</option><option value="mill">Navakankari · Nine Men’s Morris</option></select></label><label>Difficulty<select id="difficulty"><option value="beginner">Beginner</option><option value="easy">Easy</option></select></label><button id="open" type="submit">Play / resume</button><button id="new" type="button">New puzzle</button></form>
+<p id="status" role="status" aria-live="polite">Preparing the puzzle engine…</p>
+<section id="game" aria-label="Puzzle" hidden><h2 id="title"></h2><p id="rules"></p><p id="progress"></p><div id="board" aria-label="Puzzle board"></div><div id="inputs" aria-label="Puzzle controls"></div><div class="actions"><button id="undo" type="button">Undo</button></div></section>
+<footer>Progress stays on this browser. No account is needed.</footer>
+</main><script type="module" src="app.js"></script></body></html>
