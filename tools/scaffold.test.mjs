@@ -119,3 +119,22 @@ test('PanchaTarka has distinct dual-script artwork and accessible compact title'
     }
   }
 });
+
+test('Aadu Puli Attam practice uses the reviewed neutral tactical engine and isolated replay',()=>{
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const hunt=read('ios/PanchaTarka/HuntPracticeView.swift');
+  const state=read('ios/PanchaTarka/HuntPracticeState.swift');
+  assert.ok(app.includes('Aadu Puli Attam'));
+  assert.ok(app.includes('ஆடு புலி ஆட்டம்'));
+  assert.match(app,/HuntPracticeView\(\)/);
+  assert.match(hunt,/HuntPracticeGenerator\.links/);
+  assert.match(hunt,/Legal destinations/);
+  assert.match(hunt,/Select tiger/);
+  assert.match(hunt,/confirmationDialog/);
+  assert.match(hunt,/onDisappear \{ generation=UUID\(\) \}/);
+  assert.match(state,/panchatarka\.practice\.hunt\.v1/);
+  assert.match(state,/HuntPracticeGenerator\.replay/);
+  assert.match(state,/session\.play\(from: from, to: to\)/);
+  assert.match(read('Package.swift'),/"HuntPracticeState.swift"/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Aadu Puli Attam.*✓ \| ✓ \| — \| — \| —/);
+})

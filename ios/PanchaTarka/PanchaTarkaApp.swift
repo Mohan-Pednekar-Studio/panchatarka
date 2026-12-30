@@ -13,6 +13,7 @@ struct PanchaTarkaApp: App {
 private struct SquarePracticeView: View {
     @State private var session: SquarePractice?
     @State private var family: SquareFamily = .magic
+    @State private var showingHunt = false
     @State private var wrapDiagonal: Int?
     @State private var selected: Int?
     @State private var checking = false
@@ -35,25 +36,29 @@ private struct SquarePracticeView: View {
         ScrollView {
             VStack(spacing: 18) {
                 header
-                difficultyControls
-                if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
-                if loadFailed {
-                    Text(restoreFailed ? "Your saved practice could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle at this level yet.")
-                        .multilineTextAlignment(.center)
-                    Button("Try another") { request(requestedDifficulty) }
-                        .buttonStyle(.borderedProminent).tint(forest)
-                }
-                if let session {
-                    board(session).id(session.id)
-                    if family == .pandiagonal { diagonalControl }
-                    if session.solved {
-                        Label("Solved!", systemImage: "checkmark.seal.fill")
-                            .font(.title2.bold()).foregroundStyle(ink)
-                        Button("Play another") { request(session.difficulty) }
-                            .buttonStyle(.borderedProminent).tint(forest).disabled(pending)
-                    } else {
-                        keypad(session)
-                        controls(session)
+                if showingHunt {
+                    HuntPracticeView()
+                } else {
+                    difficultyControls
+                    if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
+                    if loadFailed {
+                        Text(restoreFailed ? "Your saved practice could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle at this level yet.")
+                            .multilineTextAlignment(.center)
+                        Button("Try another") { request(requestedDifficulty) }
+                            .buttonStyle(.borderedProminent).tint(forest)
+                    }
+                    if let session {
+                        board(session).id(session.id)
+                        if family == .pandiagonal { diagonalControl }
+                        if session.solved {
+                            Label("Solved!", systemImage: "checkmark.seal.fill")
+                                .font(.title2.bold()).foregroundStyle(ink)
+                            Button("Play another") { request(session.difficulty) }
+                                .buttonStyle(.borderedProminent).tint(forest).disabled(pending)
+                        } else {
+                            keypad(session)
+                            controls(session)
+                        }
                     }
                 }
                 Text("Local practice · more puzzle families coming")
@@ -83,30 +88,43 @@ private struct SquarePracticeView: View {
         VStack(spacing: 6) {
             PanchaBrandTitle()
             familySelector.padding(.top, 8)
-            Text(family == .magic ? "Magic Square" : "Pandiagonal Magic Square")
-                .font(.title3.bold()).multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-            if let session {
-                if family == .magic {
-                    Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
-                        .font(.subheadline).multilineTextAlignment(.center)
-                } else {
-                    Text("Use 1–16 exactly once. Each row, column and wrapping diagonal totals 34.")
-                        .font(.subheadline).multilineTextAlignment(.center)
+            if !showingHunt {
+                Text(family == .magic ? "Magic Square" : "Pandiagonal Magic Square")
+                    .font(.title3.bold()).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                if let session {
+                    if family == .magic {
+                        Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
+                            .font(.subheadline).multilineTextAlignment(.center)
+                    } else {
+                        Text("Use 1–16 exactly once. Each row, column and wrapping diagonal totals 34.")
+                            .font(.subheadline).multilineTextAlignment(.center)
+                    }
                 }
             }
         }
     }
 
     private var familySelector: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { familyButton(.magic); familyButton(.pandiagonal) }
-            VStack(spacing: 8) { familyButton(.magic); familyButton(.pandiagonal) }
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    familyButton(.magic).id("magic")
+                    familyButton(.pandiagonal).id("pandiagonal")
+                    huntButton.id("hunt")
+                }.fixedSize(horizontal: true, vertical: false)
+            }
+            .onChange(of: showingHunt) { _,active in
+                if active { proxy.scrollTo("hunt",anchor:.center) }
+            }
+            .onChange(of: family) { _,active in
+                if !showingHunt { proxy.scrollTo(active.rawValue,anchor:.center) }
+            }
         }
     }
 
     private func familyButton(_ option: SquareFamily) -> some View {
-        let active = family == option
+        let active = !showingHunt && family == option
         let roman = option == .magic ? "Bhadra Ganita" : "Sarvatobhadra"
         let native = option == .magic ? "भद्रगणित" : "सर्वतोभद्र"
         return Button { changeFamily(option) } label: {
@@ -125,8 +143,30 @@ private struct SquarePracticeView: View {
         .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 
+    private var huntButton: some View {
+        Button {
+            guard !pending, !showingHunt else { return }
+            save(); showingHunt = true
+        } label: {
+            VStack(spacing: 3) {
+                Text("Aadu Puli Attam").font(.subheadline.bold())
+                Text("ஆடு புலி ஆட்டம்").font(.caption.weight(.medium)).foregroundStyle(showingHunt ? gold : goldText)
+            }
+            .padding(.vertical,8).padding(.horizontal,10)
+            .frame(minHeight:44)
+            .background(showingHunt ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
+            .foregroundStyle(showingHunt ? .white : ink)
+            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
+        }
+        .buttonStyle(.plain).disabled(pending)
+        .accessibilityAddTraits(showingHunt ? [.isSelected] : [])
+        .accessibilityLabel("Aadu Puli Attam, Goat and Tiger")
+    }
+
     private func changeFamily(_ next: SquareFamily) {
-        guard !pending, next != family else { return }
+        guard !pending else { return }
+        showingHunt = false
+        guard next != family else { return }
         // Each family's existing board persists independently and never needs
         // replacement confirmation merely for switching views.
         save()
