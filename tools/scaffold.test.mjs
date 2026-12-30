@@ -250,3 +250,14 @@ test('local daily admission uses immutable engine pins and opt-in heavier covera
   assert.match(persistence, /stored.admission == prepared.admission/);
   assert.doesNotMatch(persistence, /UserDefaults|\.practice\.|URLSession|Date\(\)/);
 });
+
+test('daily file backend is isolated and conditional, not a practice store or provider', () => {
+  const file = read('ios/PanchaTarka/LocalDailyFileStore.swift');
+  assert.match(file, /actor LocalDailyFileStore: LocalDailyAtomicStore/);
+  assert.match(file, /PanchaTarkaLocalDaily-v1/);
+  assert.match(file, /current\?\.bytes == write\.expected/);
+  assert.match(file, /handle.synchronize\(\)/);
+  assert.match(file, /rename\(source, destination\)/);
+  assert.match(file, /e.key == key/);
+  assert.doesNotMatch(file, /UserDefaults|\.practice\.|URLSession|GameKit/);
+});
