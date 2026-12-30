@@ -3,7 +3,10 @@ const $=id=>document.getElementById(id);
 const catalog={magic:['Bhadra Ganita','Use each number once; every row, column and both diagonals must reach the target.'],pandiagonal:['Sarvatobhadra','Use 1–16 once; each row, column and wrapping diagonal must total 34.'],knight:['Turagapada','Fill each number once. Consecutive numbers must be a knight’s move apart (two squares and one at right angles).'],loop:['Pulli Kolam','Join every dot into one connected network without a cycle. A clue tells how many joins touch its dot. Tap an edge to cycle joined, separated, unknown.'],hunt:['Aadu Puli Attam','Select a tiger, then a legal destination. Jump over a goat to capture it; the defender responds automatically. Capture one more goat within the remaining turns.'],relay:['Pallanguzhi','Choose a highlighted pit in your row. Seeds relay around the board and the opponent responds automatically. Reach the additional seed target.'],mill:['Navakankari','Place one stone at a legal intersection. Form three along one completed marked line; diagonal lines do not count.']};
 // One notice per page launch; no save, session flag, or internal route state.
 const launchNotice=$('launch-notice');
+let launchDismissed=false;
 launchNotice.addEventListener('close',()=>{
+  launchDismissed=true;
+  document.querySelector('main').hidden=false;
   document.querySelector('main').inert=false;
   $('family').focus();
 });
@@ -16,8 +19,8 @@ const storageKey=(family,band)=>`panchatarka.web.practice.v1.${family}.${band}`;
 function setStatus(text){$('status').textContent=text}
 function button(text,label,click,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=text;if(label)b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',click);return b}
 function newSeed(){const words=crypto.getRandomValues(new Uint32Array(2));return ((BigInt(words[0])<<32n)|BigInt(words[1])).toString()}
-function send(request,opening=false){if(!ready||busy)return;busy=true;pending={id:++seq,request,opening};worker.postMessage({id:seq,request});setStatus(opening?'Preparing puzzle…':'Applying move…');render()}
-function requestOpen(family,difficulty,fresh=false){if(!ready||busy)return;let snapshot=null;try{snapshot=localStorage.getItem(storageKey(family,difficulty))}catch{setStatus('Local storage is unavailable. Practice was not replaced.');return}
+function send(request,opening=false){if(!launchDismissed||!ready||busy)return;busy=true;pending={id:++seq,request,opening};worker.postMessage({id:seq,request});setStatus(opening?'Preparing puzzle…':'Applying move…');render()}
+function requestOpen(family,difficulty,fresh=false){if(!launchDismissed||!ready||busy)return;let snapshot=null;try{snapshot=localStorage.getItem(storageKey(family,difficulty))}catch{setStatus('Local storage is unavailable. Practice was not replaced.');return}
   if(fresh&&snapshot!==null&&!confirm('Replace this saved practice with a new puzzle?'))return;
   send({action:fresh?'new':'open',family,difficulty,seed:newSeed(),snapshot:fresh?null:snapshot},true);
 }

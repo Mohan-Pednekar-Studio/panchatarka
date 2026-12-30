@@ -5,9 +5,15 @@ async function dismissLaunch(page){
   await expect(notice).toBeVisible();
   await expect(notice).toContainText('This web version is for exploration and testing only. It may be discontinued after the official App Store and Google Play launch. Your progress may not transfer to the official apps.');
   await expect(notice.getByRole('button',{name:'Continue'})).toBeFocused();
+  await expect(page.locator('main')).toHaveAttribute('inert','');
+  await expect(page.locator('main')).not.toBeVisible();
   await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('main :focus')).toHaveCount(0);
   await notice.getByRole('button',{name:'Continue'}).click();
   await expect(notice).not.toBeVisible();
+  await expect(page.locator('main')).not.toHaveAttribute('inert','');
+  await expect(page.locator('main')).toBeVisible();
   await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toBeFocused();
 }
 async function choose(page,family,difficulty='beginner'){
