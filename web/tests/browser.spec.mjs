@@ -1,5 +1,15 @@
 import { test, expect } from '@playwright/test';
 const families=['magic','pandiagonal','hunt','loop','knight','relay','mill'];
+async function dismissLaunch(page){
+  const notice=page.getByRole('dialog',{name:'Web preview'});
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('This web version is for exploration and testing only. It may be discontinued after the official App Store and Google Play launch. Your progress may not transfer to the official apps.');
+  await expect(notice.getByRole('button',{name:'Continue'})).toBeFocused();
+  await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toHaveCount(0);
+  await notice.getByRole('button',{name:'Continue'}).click();
+  await expect(notice).not.toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toBeFocused();
+}
 async function choose(page,family,difficulty='beginner'){
   await page.getByRole('combobox',{name:'Puzzle',exact:true}).selectOption(family);await page.getByRole('combobox',{name:'Difficulty',exact:true}).selectOption(difficulty);
   await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
@@ -7,12 +17,12 @@ async function choose(page,family,difficulty='beginner'){
   for(let attempt=0;attempt<4;attempt++){
     await page.getByRole('button',{name:'Play / resume'}).click();await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
     if((await page.locator('#status').textContent()).includes('could not be prepared'))continue;
-    await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible();return;
+    await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible();await expect(page.getByRole('dialog',{name:'Web preview'})).not.toBeVisible();return;
   }
   throw Error(`No qualified ${family} puzzle`);
 }
 test('actual static engine opens all seven families, uses visible controls, persists and reloads',async({page})=>{
- await page.goto('/');await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
+ await page.goto('/');await dismissLaunch(page);await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
  for(const family of families){await choose(page,family);const board=page.locator('#board');await expect(board.getByRole('button').first()).toBeVisible();
   if(['magic','pandiagonal','knight'].includes(family)){
     const cell=board.getByRole('button',{name:/empty/}).first();await cell.click();await page.getByRole('button',{name:'Enter 1',exact:true}).click();
@@ -25,7 +35,7 @@ test('actual static engine opens all seven families, uses visible controls, pers
   await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
   await expect(page.locator('#status')).not.toHaveText(/Move unavailable|not saved/);
   const previous=await page.locator('#board').innerText();
-  await page.reload();await choose(page,family);await expect(page.locator('#board')).toHaveText(previous);
+  await page.reload();await dismissLaunch(page);await choose(page,family);await expect(page.locator('#board')).toHaveText(previous);
  }
  await expect(page.getByRole('button',{name:'New puzzle'})).toBeVisible();
  await expect(page.getByRole('button',{name:/buy|purchase|subscribe|sign in|league/i})).toHaveCount(0);

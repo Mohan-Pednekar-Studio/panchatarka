@@ -1,6 +1,13 @@
 import { publicPractice } from './release-profile.js';
 const $=id=>document.getElementById(id);
 const catalog={magic:['Bhadra Ganita','Use each number once; every row, column and both diagonals must reach the target.'],pandiagonal:['Sarvatobhadra','Use 1–16 once; each row, column and wrapping diagonal must total 34.'],knight:['Turagapada','Fill each number once. Consecutive numbers must be a knight’s move apart (two squares and one at right angles).'],loop:['Pulli Kolam','Join every dot into one connected network without a cycle. A clue tells how many joins touch its dot. Tap an edge to cycle joined, separated, unknown.'],hunt:['Aadu Puli Attam','Select a tiger, then a legal destination. Jump over a goat to capture it; the defender responds automatically. Capture one more goat within the remaining turns.'],relay:['Pallanguzhi','Choose a highlighted pit in your row. Seeds relay around the board and the opponent responds automatically. Reach the additional seed target.'],mill:['Navakankari','Place one stone at a legal intersection. Form three along one completed marked line; diagonal lines do not count.']};
+// One notice per page launch; no save, session flag, or internal route state.
+const launchNotice=$('launch-notice');
+launchNotice.addEventListener('close',()=>{
+  document.querySelector('main').inert=false;
+  $('family').focus();
+});
+launchNotice.showModal();
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
 let ready=false,busy=false,board=null,selected=null,seq=0,active=null,pending=null;
 function refreshDifficulty(){const chosen=$('difficulty').value;$('difficulty').replaceChildren();for(const band of publicPractice[$('family').value]||[]){const option=document.createElement('option');option.value=band;option.textContent=band[0].toUpperCase()+band.slice(1);$('difficulty').append(option)}if(publicPractice[$('family').value]?.includes(chosen))$('difficulty').value=chosen}
