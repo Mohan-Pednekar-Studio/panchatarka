@@ -28,7 +28,14 @@ async function choose(page,family,difficulty='beginner'){
   throw Error(`No qualified ${family} puzzle`);
 }
 test('actual static engine opens all seven families, uses visible controls, persists and reloads',async({page})=>{
- await page.goto('/');await dismissLaunch(page);await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
+ page.on('console',message=>{if(message.type()==='error'||message.type()==='warning')console.error('Browser:',message.text())});
+ page.on('pageerror',error=>console.error('Page error:',error.message));
+ page.on('requestfailed',request=>console.error('Failed request:',request.url(),request.failure()?.errorText));
+ page.on('response',response=>{if(response.status()>=400)console.error('HTTP',response.status(),response.url())});
+ await page.goto('/');await dismissLaunch(page);
+ await expect(page.locator('#status')).toHaveText(/Choose a puzzle\.|Puzzle engine unavailable/, {timeout:60000});
+ await expect(page.locator('#status')).toHaveText('Choose a puzzle.');
+ await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
  for(const family of families){await choose(page,family);const board=page.locator('#board');await expect(board.getByRole('button').first()).toBeVisible();
   if(['magic','pandiagonal','knight'].includes(family)){
     const cell=board.getByRole('button',{name:/empty/}).first();await cell.click();await page.getByRole('button',{name:'Enter 1',exact:true}).click();

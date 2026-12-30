@@ -24,4 +24,6 @@ rewrite(engine);
 import { rmSync } from 'node:fs';
 rmSync(path.join(engine,'node_modules'),{recursive:true,force:true});
 for(const name of ['package.json','package-lock.json'])rmSync(path.join(engine,name),{force:true});
+import { statSync } from 'node:fs';
+console.log('Static engine WASM byte count:',statSync(path.join(engine,'PanchaWeb.wasm')).size);
 console.log('Static solo artifact:',dist);

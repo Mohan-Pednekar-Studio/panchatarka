@@ -40,7 +40,7 @@ worker.addEventListener('message',({data})=>{
   if(board.status!=='playing')selected=null;
   setStatus(saved?(board.status==='won'?'Solved!':board.status==='failed'?'Try Undo or start a new puzzle.':''):'Progress is not saved. Browser storage is unavailable.');render();
 });
-worker.addEventListener('error',()=>{ready=false;busy=false;setStatus('Puzzle engine unavailable. Reload this page.');render()});
+worker.addEventListener('error',event=>{console.error('PanchaTarka worker failed:',event.message);ready=false;busy=false;setStatus('Puzzle engine unavailable. Reload this page.');render()});
 $('chooser').addEventListener('submit',e=>{e.preventDefault();requestOpen($('family').value,$('difficulty').value)});
 $('new').addEventListener('click',()=>requestOpen($('family').value,$('difficulty').value,true));
 $('undo').addEventListener('click',()=>action('undo'));
