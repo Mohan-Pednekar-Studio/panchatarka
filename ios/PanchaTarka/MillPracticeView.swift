@@ -78,56 +78,75 @@ struct MillPracticeView:View {
                 }.presentationDetents([.medium,.large])
             }
     }
-    private func location(_ p:Int,size:CGFloat)->CGPoint{
-        let offsets:[(CGFloat,CGFloat)]=[(-1,-1),(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0)]
-        let radius=(size-44)/2 * [CGFloat(1),0.68,0.36][p/8]
-        let v=offsets[p%8];return .init(x:size/2+v.0*radius,y:size/2+v.1*radius)
-    }
     private func pointName(_ p:Int)->String{
         let rings=["Outer","Middle","Inner"],sites=["top left","top middle","top right","right middle","bottom right","bottom middle","bottom left","left middle"]
         return "\(rings[p/8]) ring, \(sites[p%8])"
     }
     private func board(_ state:MillPracticeState)->some View{
         GeometryReader{geo in
-            let size=min(geo.size.width,geo.size.height)
-            ZStack{
-                RoundedRectangle(cornerRadius:18).fill(Color(red:0.82,green:0.72,blue:0.55).gradient)
-                Path{path in
-                    for line in MillPlacementGenerator.lines{
-                        guard line.count==3 else{continue}
-                        let points=line.map{location($0,size:size)}.sorted{a,b in a.x==b.x ? a.y<b.y:a.x<b.x}
-                        guard let start=points.first,let end=points.last else{continue}
-                        path.move(to:start);path.addLine(to:end)
-                    }
-                }.stroke(Color(red:0.44,green:0.34,blue:0.21),style:StrokeStyle(lineWidth:2.5,lineCap:.round,lineJoin:.round)).accessibilityHidden(true)
-                if let winning=state.session.completedLine{
-                    Path{path in
-                        let sorted=winning.sorted{a,b in
-                            let x=location(a,size:size),y=location(b,size:size)
-                            return x.x==y.x ? x.y<y.y:x.x<y.x
-                        }
-                        if let start=sorted.first,let end=sorted.last{
-                            path.move(to:location(start,size:size));path.addLine(to:location(end,size:size))
-                        }
-                    }.stroke(Color.yellow,style:StrokeStyle(lineWidth:5,lineCap:.round)).accessibilityHidden(true)
-                }
-                ForEach(0..<24,id:\.self){p in
-                    let yours=state.session.player.contains(p),theirs=state.session.defender.contains(p)
-                    let legal=state.session.legal.contains(p) && !loading
-                    Button{place(p)}label:{
-                        ZStack{
-                            Circle().fill(yours ? green:theirs ? clay:Color(red:0.90,green:0.82,blue:0.66))
-                            Circle().strokeBorder(yours || theirs ? Color(red:0.98,green:0.87,blue:0.67):Color(red:0.52,green:0.40,blue:0.23),lineWidth:1.5)
-                            if yours{Circle().strokeBorder(Color.white.opacity(0.85),lineWidth:1.5).padding(5)}
-                            if theirs{Image(systemName:"diamond").font(.caption.bold()).foregroundStyle(Color.white.opacity(0.85))}
-                        }.frame(width:yours || theirs ? 26:15,height:yours || theirs ? 26:15)
-                        .frame(width:min(44,max(20,(size-44)*0.15)),height:min(44,max(20,(size-44)*0.15)))
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain).position(location(p,size:size))
-                        .disabled(!legal).accessibilityLabel(pointName(p)+", "+(yours ? "your stone":theirs ? "opponent stone":"empty"))
-                }
-            }.frame(width:size,height:size)
+            let size:CGFloat=min(geo.size.width,geo.size.height)
+            boardContent(state,size:size)
         }.aspectRatio(1,contentMode:.fit)
+    }
+    private func boardContent(_ state:MillPracticeState,size:CGFloat)->some View{
+        ZStack{
+            RoundedRectangle(cornerRadius:18).fill(Color(red:0.82,green:0.72,blue:0.55).gradient)
+            boardLines(size:size)
+            if let winning=state.session.completedLine{
+                winningLine(winning,size:size)
+            }
+            ForEach(0..<24,id:\.self){p in
+                intersection(p,state:state,size:size)
+            }
+        }.frame(width:size,height:size)
+    }
+    private func boardLines(size:CGFloat)->some View{
+        let path=Path{path in
+            for line in MillPlacementGenerator.lines{
+                guard line.count==3,let segment=MillBoardGeometry.segment(line,size:size) else{continue}
+                path.move(to:segment.start)
+                path.addLine(to:segment.end)
+            }
+        }
+        let style=StrokeStyle(lineWidth:2.5,lineCap:.round,lineJoin:.round)
+        return path.stroke(Color(red:0.44,green:0.34,blue:0.21),style:style).accessibilityHidden(true)
+    }
+    private func winningLine(_ winning:[Int],size:CGFloat)->some View{
+        let path=Path{path in
+            if let segment=MillBoardGeometry.segment(winning,size:size){
+                path.move(to:segment.start)
+                path.addLine(to:segment.end)
+            }
+        }
+        let style=StrokeStyle(lineWidth:5,lineCap:.round)
+        return path.stroke(Color.yellow,style:style).accessibilityHidden(true)
+    }
+    private func intersection(_ p:Int,state:MillPracticeState,size:CGFloat)->some View{
+        let yours=state.session.player.contains(p)
+        let theirs=state.session.defender.contains(p)
+        let legal=state.session.legal.contains(p) && !loading
+        let target:CGFloat=min(44,max(20,(size-44)*0.15))
+        let position=MillBoardGeometry.location(p,size:size)
+        let stoneName=yours ? "your stone" : (theirs ? "opponent stone" : "empty")
+        let label=pointName(p)+", "+stoneName
+        return Button{place(p)}label:{
+            intersectionArtwork(yours:yours,theirs:theirs)
+                .frame(width:target,height:target)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).position(position)
+            .disabled(!legal).accessibilityLabel(label)
+    }
+    private func intersectionArtwork(yours:Bool,theirs:Bool)->some View{
+        let occupied=yours || theirs
+        let fill:Color=yours ? green : (theirs ? clay : Color(red:0.90,green:0.82,blue:0.66))
+        let border:Color=occupied ? Color(red:0.98,green:0.87,blue:0.67) : Color(red:0.52,green:0.40,blue:0.23)
+        let diameter:CGFloat=occupied ? 26 : 15
+        return ZStack{
+            Circle().fill(fill)
+            Circle().strokeBorder(border,lineWidth:1.5)
+            if yours{Circle().strokeBorder(Color.white.opacity(0.85),lineWidth:1.5).padding(5)}
+            if theirs{Image(systemName:"diamond").font(.caption.bold()).foregroundStyle(Color.white.opacity(0.85))}
+        }.frame(width:diameter,height:diameter)
     }
     private var ruleButton:some View{Button("Rules"){rules=true}.frame(minHeight:44)}
     private func undoButton(_ s:MillPracticeState)->some View{
@@ -169,5 +188,33 @@ struct MillPracticeView:View {
         }.value
         guard token==id else{return};loading=false
         if let restored{game=restored;difficulty=restored.session.puzzle.difficulty}else{failed=true;restoreFailed=true}
+    }
+}
+
+private enum MillBoardGeometry{
+    static func location(_ p:Int,size:CGFloat)->CGPoint{
+        let offsets:[(CGFloat,CGFloat)]=[(-1,-1),(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0)]
+        let scales:[CGFloat]=[1,0.68,0.36]
+        let center:CGFloat=size/2
+        let radius:CGFloat=(size-44)/2 * scales[p/8]
+        let offset=offsets[p%8]
+        let x:CGFloat=center+offset.0*radius
+        let y:CGFloat=center+offset.1*radius
+        return CGPoint(x:x,y:y)
+    }
+    static func segment(_ points:[Int],size:CGFloat)->(start:CGPoint,end:CGPoint)?{
+        guard let first=points.first else{return nil}
+        var start=location(first,size:size)
+        var end=start
+        for point in points.dropFirst(){
+            let current=location(point,size:size)
+            if precedes(current,start){start=current}
+            if precedes(end,current){end=current}
+        }
+        return (start,end)
+    }
+    private static func precedes(_ a:CGPoint,_ b:CGPoint)->Bool{
+        if a.x==b.x{return a.y<b.y}
+        return a.x<b.x
     }
 }
