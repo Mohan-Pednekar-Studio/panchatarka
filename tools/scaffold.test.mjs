@@ -344,3 +344,14 @@ test('daily board proactively expires on its pinned civil clock and guards candi
   assert.match(render, /"Seed target reached"/);
   assert.match(render, /"Mill formed"/);
 });
+
+test('cross-owner TestFlight caller forwards only four declared signing values',()=>{
+  const source=read('.github/workflows/testflight.yml');
+  assert.doesNotMatch(source,/secrets:\s*inherit/);
+  const mapping=source.match(/^    secrets:\n((?:      [A-Z_0-9]+: .+\n)+)$/m);
+  assert.ok(mapping,'Require explicit secret mapping only at pinned reusable caller');
+  const expected=['ASC_KEY_ID','ASC_ISSUER_ID','ASC_KEY_P8','APPLE_TEAM_ID'];
+  assert.deepEqual(mapping[1].trimEnd().split('\n').map(line=>line.trim()),expected.map(name=>name+': '+ '$'+'{{ secrets.'+name+' }}'));
+  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@3c8756c124f49890d82b55a1237e2741083c079f/);
+  assert.equal((source.match(/\$\{\{ secrets\./g)||[]).length,4);
+});
