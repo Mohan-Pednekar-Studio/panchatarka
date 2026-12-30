@@ -4,17 +4,17 @@ import PuzzleMechanics
 @main
 struct PanchaTarkaApp: App {
     var body: some Scene {
-        WindowGroup { SquarePracticeView() }
+        WindowGroup { PracticeHubView() }
     }
 }
 
 /// First playable internal practice. Engine proofs remain in PuzzleMechanics;
 /// the view, local practice progress and identity belong to PanchaTarka.
-private struct SquarePracticeView: View {
+struct SquarePracticeView: View {
     @State private var session: SquarePractice?
-    @State private var family: SquareFamily = .magic
-    private enum PracticeMode:Equatable {case square,hunt,loop,knight,relay,mill}
-    @State private var mode:PracticeMode = .square
+    let family: SquareFamily
+
+    init(family: SquareFamily) { self.family = family }
     @State private var wrapDiagonal: Int?
     @State private var selected: Int?
     @State private var checking = false
@@ -30,61 +30,41 @@ private struct SquarePracticeView: View {
     private var forest: Color { Color(red: 0.12, green: 0.30, blue: 0.26) }
     private var gold: Color { Color(red: 0.85, green: 0.63, blue: 0.24) }
     private var goldText: Color { scheme == .dark ? gold : Color(red: 0.55, green: 0.35, blue: 0.08) }
-    private var surface: Color { scheme == .dark ? Color(red: 0.06, green: 0.12, blue: 0.10) : Color(red: 0.99, green: 0.96, blue: 0.89) }
     private var ink: Color { scheme == .dark ? .white : forest }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                header
-                if mode == .hunt {
-                    HuntPracticeView()
-                } else if mode == .loop {
-                    LoopPracticeView()
-                } else if mode == .knight {
-                    KnightPracticeView()
-                } else if mode == .relay {
-                    RelayPracticeView()
-                } else if mode == .mill {
-                    MillPracticeView()
-                } else {
-                    difficultyControls
-                    if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
-                    if loadFailed {
-                        Text(restoreFailed ? "Your saved practice could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle at this level yet.")
-                            .multilineTextAlignment(.center)
-                        Button("Try another") { request(requestedDifficulty) }
-                            .buttonStyle(.borderedProminent).tint(forest)
-                    }
-                    if let session {
-                        board(session).id(session.id)
-                        if family == .pandiagonal { diagonalControl }
-                        if session.solved {
-                            Label("Solved!", systemImage: "checkmark.seal.fill")
-                                .font(.title2.bold()).foregroundStyle(ink)
-                            Button("Play another") { request(session.difficulty) }
-                                .buttonStyle(.borderedProminent).tint(forest).disabled(pending)
-                        } else {
-                            keypad(session)
-                            controls(session)
-                        }
+        PracticePage {
+            VStack(spacing: 14) {
+                squareHeader
+                difficultyControls
+                if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
+                if loadFailed {
+                    Text(restoreFailed ? "Your saved practice could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle at this level yet.")
+                        .multilineTextAlignment(.center)
+                    Button("Try another") { request(requestedDifficulty) }
+                        .buttonStyle(.borderedProminent).tint(forest)
+                }
+                if let session {
+                    board(session).id(session.id)
+                    if family == .pandiagonal { diagonalControl }
+                    if session.solved {
+                        Label("Solved!", systemImage: "checkmark.seal.fill")
+                            .font(.title2.bold()).foregroundStyle(ink)
+                        Button("Play another") { request(session.difficulty) }
+                            .buttonStyle(.borderedProminent).tint(forest).disabled(pending)
+                    } else {
+                        keypad(session)
+                        controls(session)
                     }
                 }
-                Text("Local practice · more puzzle families coming")
-                    .font(.footnote).foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
-            .frame(maxWidth: 480)
-            .frame(maxWidth: .infinity)
         }
-        .background(surface.ignoresSafeArea())
-        .foregroundStyle(ink)
         .task {
             guard !started else { return }
             started = true
             await openInitial()
         }
+        .onDisappear { generation = UUID() }
         .confirmationDialog("Start a new puzzle?", isPresented: $confirmNew, titleVisibility: .visible) {
             Button("Start new puzzle", role: .destructive) { load(requestedDifficulty) }
             Button("Keep playing", role: .cancel) {}
@@ -93,194 +73,24 @@ private struct SquarePracticeView: View {
         }
     }
 
-    private var header: some View {
-        VStack(spacing: 6) {
-            PanchaBrandTitle()
-            familySelector.padding(.top, 8)
-            if mode == .square {
-                Text(family == .magic ? "Magic Square" : "Pandiagonal Magic Square")
-                    .font(.title3.bold()).multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                if let session {
-                    if family == .magic {
-                        Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
-                            .font(.subheadline).multilineTextAlignment(.center)
-                    } else {
-                        Text("Use 1–16 exactly once. Each row, column and wrapping diagonal totals 34.")
-                            .font(.subheadline).multilineTextAlignment(.center)
-                    }
+    private var squareHeader: some View {
+        let entry: PracticeFamily = family == .magic ? .magic : .pandiagonal
+        return VStack(spacing: 5) {
+            Text(entry.name).font(.title2.weight(.semibold).design(.serif))
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            Text(entry.regionalName).font(.headline).foregroundStyle(goldText)
+            Text(entry.description).font(.subheadline)
+            if let session {
+                if family == .magic {
+                    Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                } else {
+                    Text("Use 1–16 exactly once. Each row, column and wrapping diagonal totals 34.")
+                        .font(.subheadline).multilineTextAlignment(.center)
                 }
             }
         }
-    }
-
-    private var familySelector: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    familyButton(.magic).id("magic")
-                    familyButton(.pandiagonal).id("pandiagonal")
-                    huntButton.id("hunt")
-                    loopButton.id("loop")
-                    knightButton.id("knight")
-                    relayButton.id("relay")
-                    millButton.id("mill")
-                }.fixedSize(horizontal: true, vertical: false)
-            }
-            .onChange(of: mode) { _,active in
-                switch active {
-                case .square:proxy.scrollTo(family.rawValue,anchor:.center)
-                case .hunt:proxy.scrollTo("hunt",anchor:.center)
-                case .loop:proxy.scrollTo("loop",anchor:.center)
-                case .knight:proxy.scrollTo("knight",anchor:.center)
-                case .relay:proxy.scrollTo("relay",anchor:.center)
-                case .mill:proxy.scrollTo("mill",anchor:.center)
-                }
-            }
-            .onChange(of: family) { _,active in
-                if mode == .square { proxy.scrollTo(active.rawValue,anchor:.center) }
-            }
-        }
-    }
-
-    private func familyButton(_ option: SquareFamily) -> some View {
-        let active = mode == .square && family == option
-        let roman = option == .magic ? "Bhadra Ganita" : "Sarvatobhadra"
-        let native = option == .magic ? "भद्रगणित" : "सर्वतोभद्र"
-        return Button { changeFamily(option) } label: {
-            VStack(spacing: 3) {
-                Text(roman).font(.subheadline.bold())
-                Text(native).font(.caption.weight(.medium)).foregroundStyle(active ? gold.opacity(0.95) : goldText)
-            }
-            .padding(.vertical, 8).padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(active ? forest : Color.clear, in: RoundedRectangle(cornerRadius: 12))
-            .foregroundStyle(active ? .white : ink)
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(forest.opacity(0.4)))
-        }
-        .buttonStyle(.plain).disabled(pending)
-        .accessibilityLabel(roman + (option == .magic ? ", Magic Square" : ", Pandiagonal Magic Square"))
-        .accessibilityAddTraits(active ? [.isSelected] : [])
-    }
-
-    private var huntButton: some View {
-        Button {
-            guard !pending, mode != .hunt else { return }
-            save(); mode = .hunt
-        } label: {
-            VStack(spacing: 3) {
-                Text("Aadu Puli Attam").font(.subheadline.bold())
-                Text("ஆடு புலி ஆட்டம்").font(.caption.weight(.medium)).foregroundStyle(mode == .hunt ? gold : goldText)
-            }
-            .padding(.vertical,8).padding(.horizontal,10)
-            .frame(minHeight:44)
-            .background(mode == .hunt ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
-            .foregroundStyle(mode == .hunt ? .white : ink)
-            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
-        }
-        .buttonStyle(.plain).disabled(pending)
-        .accessibilityAddTraits(mode == .hunt ? [.isSelected] : [])
-        .accessibilityLabel("Aadu Puli Attam, Goat and Tiger")
-    }
-
-    private var loopButton: some View {
-        Button {
-            guard !pending, mode != .loop else { return }
-            save(); mode = .loop
-        } label: {
-            VStack(spacing: 3) {
-                Text("Pulli Kolam").font(.subheadline.bold())
-                Text("புள்ளிக் கோலம்").font(.caption.weight(.medium)).foregroundStyle(mode == .loop ? gold : goldText)
-            }
-            .padding(.vertical,8).padding(.horizontal,10)
-            .frame(minHeight:44)
-            .background(mode == .loop ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
-            .foregroundStyle(mode == .loop ? .white : ink)
-            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
-        }
-        .buttonStyle(.plain).disabled(pending)
-        .accessibilityAddTraits(mode == .loop ? [.isSelected] : [])
-        .accessibilityLabel("Pulli Kolam-inspired, Single-loop practice")
-    }
-
-    private var knightButton: some View {
-        Button {
-            guard !pending, mode != .knight else { return }
-            save(); mode = .knight
-        } label: {
-            VStack(spacing: 3) {
-                Text("Turagapada").font(.subheadline.bold())
-                Text("तुरगपद").font(.caption.weight(.medium)).foregroundStyle(mode == .knight ? gold : goldText)
-            }
-            .padding(.vertical,8).padding(.horizontal,10)
-            .frame(minHeight:44)
-            .background(mode == .knight ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
-            .foregroundStyle(mode == .knight ? .white : ink)
-            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
-        }
-        .buttonStyle(.plain).disabled(pending)
-        .accessibilityAddTraits(mode == .knight ? [.isSelected] : [])
-        .accessibilityLabel("Turagapada, Knight’s Tour")
-    }
-
-    private var relayButton: some View {
-        Button {
-            guard !pending, mode != .relay else { return }
-            save(); mode = .relay
-        } label: {
-            VStack(spacing: 3) {
-                Text("Pallanguzhi").font(.subheadline.bold())
-                Text("பல்லாங்குழி").font(.caption.weight(.medium)).foregroundStyle(mode == .relay ? gold : goldText)
-            }
-            .padding(.vertical,8).padding(.horizontal,10)
-            .frame(minHeight:44)
-            .background(mode == .relay ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
-            .foregroundStyle(mode == .relay ? .white : ink)
-            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
-        }
-        .buttonStyle(.plain).disabled(pending)
-        .accessibilityAddTraits(mode == .relay ? [.isSelected] : [])
-        .accessibilityLabel("Pallanguzhi, Seed-sowing tactics")
-    }
-
-    private var millButton: some View {
-        Button {
-            guard !pending, mode != .mill else { return }
-            save(); mode = .mill
-        } label: {
-            VStack(spacing: 3) {
-                Text("Navakankari").font(.subheadline.bold())
-                Text("ಸಾಲು ಮನೆ ಆಟ").font(.caption.weight(.medium)).foregroundStyle(mode == .mill ? gold : goldText)
-            }
-            .padding(.vertical,8).padding(.horizontal,10)
-            .frame(minHeight:44)
-            .background(mode == .mill ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
-            .foregroundStyle(mode == .mill ? .white : ink)
-            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
-        }
-        .buttonStyle(.plain).disabled(pending)
-        .accessibilityAddTraits(mode == .mill ? [.isSelected] : [])
-        .accessibilityLabel("Navakankari, Nine Men’s Morris placement tactics")
-    }
-
-    private func changeFamily(_ next: SquareFamily) {
-        guard !pending else { return }
-        mode = .square
-        guard next != family else { return }
-        // Each family's existing board persists independently and never needs
-        // replacement confirmation merely for switching views.
-        save()
-        started = true
-        family = next
-        session = nil
-        selected = nil
-        checking = false
-        wrapDiagonal = nil
-        requestedDifficulty = .beginner
-        loadFailed = false
-        restoreFailed = false
-        pending = true
-        Task { @MainActor in await openInitial() }
     }
 
     // Illustrates rule geometry only; no answer, calculation or hint.
@@ -292,22 +102,29 @@ private struct SquarePracticeView: View {
     }
 
     private var diagonalControl: some View {
-        HStack {
-            Button {
-                wrapDiagonal = wrapDiagonal.map { ($0 + 1) % 8 } ?? 2
-            } label: {
-                Label(wrapDiagonal == nil ? "Show a wrapping diagonal" : "Next diagonal",
-                      systemImage: "arrow.turn.down.right")
-                    .frame(minHeight: 44)
-            }
-            .accessibilityHint("Highlights a diagonal's cells, including where it wraps across board edges")
-            if wrapDiagonal != nil {
-                Button("Hide") { wrapDiagonal = nil }
-                    .frame(minHeight: 44)
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack { showDiagonal; hideDiagonal }
+            VStack { showDiagonal; hideDiagonal }
         }
-        .buttonStyle(.bordered).tint(forest)
+        .buttonStyle(.bordered).tint(ink)
         .disabled(pending)
+    }
+
+    private var showDiagonal: some View {
+        Button {
+            wrapDiagonal = wrapDiagonal.map { ($0 + 1) % 8 } ?? 2
+        } label: {
+            Label(wrapDiagonal == nil ? "Show a wrapping diagonal" : "Next diagonal",
+                  systemImage: "arrow.turn.down.right")
+                .frame(minHeight: 44)
+        }
+        .accessibilityHint("Highlights a diagonal's cells, including where it wraps across board edges")
+    }
+
+    @ViewBuilder private var hideDiagonal: some View {
+        if wrapDiagonal != nil {
+            Button("Hide") { wrapDiagonal = nil }.frame(minHeight: 44)
+        }
     }
 
     private var difficultyControls: some View {
@@ -388,7 +205,7 @@ private struct SquarePracticeView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .tint(forest)
+                .tint(ink)
                 .accessibilityLabel("Enter \(value)")
                 .disabled(selected == nil || pending)
             }
@@ -402,7 +219,7 @@ private struct SquarePracticeView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.large)
-        .tint(forest)
+        .tint(ink)
     }
 
     private var eraser: some View {
@@ -493,7 +310,7 @@ private struct SquarePracticeView: View {
 
 /// The game title uses authored, scalable Roman and Devanagari artwork, not
 /// a system font. Ornament stays in the full brand lockup, outside gameplay.
-private struct PanchaBrandTitle: View {
+struct PanchaBrandTitle: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {

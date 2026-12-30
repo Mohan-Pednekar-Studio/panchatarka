@@ -6,8 +6,8 @@ let package = Package(
     dependencies: [.package(url: "https://github.com/mohanpednekar/puzzlecore.git", revision: "f8bcdc6a8be4d811017706b774f4b05a1a41607a")],
     targets: [
         .target(name: "PanchaPlay", dependencies: [.product(name: "PuzzleMechanics", package: "puzzlecore")],
-                path: "ios/PanchaTarka", exclude: ["PanchaTarkaApp.swift", "HuntPracticeView.swift", "LoopPracticeView.swift", "KnightPracticeView.swift", "RelayPracticeView.swift", "MillPracticeView.swift", "Assets.xcassets"],
-                sources: ["MagicSquareSession.swift", "PandiagonalSession.swift", "SquarePractice.swift", "HuntPracticeState.swift", "LoopPracticeState.swift", "KnightPracticeState.swift", "RelayPracticeState.swift", "MillPracticeState.swift"]),
+                path: "ios/PanchaTarka", exclude: ["PanchaTarkaApp.swift", "PracticeHubView.swift", "HuntPracticeView.swift", "LoopPracticeView.swift", "KnightPracticeView.swift", "RelayPracticeView.swift", "MillPracticeView.swift", "Assets.xcassets"],
+                sources: ["PracticeCatalog.swift", "MagicSquareSession.swift", "PandiagonalSession.swift", "SquarePractice.swift", "HuntPracticeState.swift", "LoopPracticeState.swift", "KnightPracticeState.swift", "RelayPracticeState.swift", "MillPracticeState.swift"]),
         .testTarget(name: "PanchaPlayTests", dependencies: ["PanchaPlay"])
     ]
 )
