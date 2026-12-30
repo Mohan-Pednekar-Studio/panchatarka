@@ -46,3 +46,29 @@ test('internal iOS preview is honest and allows large-text overflow', () => {
   assert.ok(source.includes('.accessibilityAddTraits(.isHeader)'));
   assert.doesNotMatch(source, /UIScreen\.main|\.lineLimit\(1\)|\.minimumScaleFactor\(/);
 });
+
+test('iPad multitasking archive has a real launch screen and all four orientations', () => {
+  const spec = read('ios/project.yml');
+  // These are XcodeGen Info.plist properties, not ineffective character
+  // strings in an INFOPLIST_KEY setting, and neither iPad nor multitasking
+  // is disabled to evade Apple's archive requirements.
+  assert.match(spec, /    info:\n      path: PanchaTarka\/Info\.plist\n      properties:/);
+  assert.match(spec, /        UILaunchScreen:\n          UIColorName: LaunchBackground\n/);
+  assert.match(spec, /        UIRequiresFullScreen: false\n/);
+  const iPad = spec.match(/^        UISupportedInterfaceOrientations~ipad:\n((?:          - UIInterfaceOrientation\w+\n)+)/m);
+  assert.ok(iPad, 'Explicit iPad orientation array');
+  assert.deepEqual(iPad[1].trim().split('\n').map(line => line.trim().slice(2)), [
+    'UIInterfaceOrientationPortrait', 'UIInterfaceOrientationPortraitUpsideDown',
+    'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight',
+  ]);
+  assert.match(spec, /        TARGETED_DEVICE_FAMILY: "1,2"/);
+  assert.match(spec, /        CFBundleShortVersionString: \$\(MARKETING_VERSION\)/);
+  assert.match(spec, /        CFBundleVersion: \$\(CURRENT_PROJECT_VERSION\)/);
+  assert.match(spec, /        ITSAppUsesNonExemptEncryption: false/);
+  assert.doesNotMatch(spec, /GENERATE_INFOPLIST_FILE: YES|INFOPLIST_KEY_UILaunchScreen/);
+  const colour = JSON.parse(read('ios/PanchaTarka/Assets.xcassets/LaunchBackground.colorset/Contents.json'));
+  assert.equal(colour.colors.length, 2);
+  assert.ok(colour.colors.every(entry => entry.idiom === 'universal' &&
+    entry.color.components.alpha === '1.000'));
+  assert.deepEqual(colour.colors[1].appearances, [{appearance:'luminosity',value:'dark'}]);
+});

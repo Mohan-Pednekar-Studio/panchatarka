@@ -7,7 +7,6 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
-    GENERATE_INFOPLIST_FILE: YES
     MARKETING_VERSION: 0.1.0
     CURRENT_PROJECT_VERSION: 1
 targets:
@@ -15,14 +14,31 @@ targets:
     type: application
     platform: iOS
     sources: [PanchaTarka]
+    # XcodeGen generates a real dictionary/arrays in the archive's Info.plist;
+    # App Store validation requires a launch screen and all iPad orientations.
+    info:
+      path: PanchaTarka/Info.plist
+      properties:
+        CFBundleDisplayName: PanchaTarka
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.puzzle-games
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mohanpednekar.panchatarka
-        INFOPLIST_KEY_CFBundleDisplayName: PanchaTarka
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.puzzle-games
-        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
 schemes:
   PanchaTarka:
     build:
