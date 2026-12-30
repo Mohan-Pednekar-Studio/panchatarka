@@ -9,7 +9,7 @@ This is an internal development preview, not a public release. iOS includes loca
 - `config/product.json`: product identity and isolated namespaces.
 - `docs/PRODUCT.md`: product architecture and launch gates.
 - `docs/puzzle-difficulty-matrix.md`: supported practice difficulty bands.
-- Shared puzzle engine: [PuzzleCore](https://github.com/mohanpednekar/puzzlecore). iOS pins the reviewed neutral PuzzleMechanics target at the exact revision listed in product.json. Android bridge remains separate.
+- Shared puzzle engine: [PuzzleCore](https://github.com/Mohan-Pednekar-Studio/puzzlecore). iOS pins the reviewed neutral PuzzleMechanics target at the exact revision listed in product.json. Android bridge remains separate.
 
 Local scaffold checks (and run swift test -c release for the real engine practice): `node --test tools/scaffold.test.mjs`.
 

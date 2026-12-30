@@ -12,6 +12,21 @@ test('Worldwide India-focused product has its own namespaces', () => {
   assert.match(read('ios/project.yml'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
   assert.match(read('android/app/build.gradle.kts'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
 });
+test('Neutral engine URL and immutable revision agree across consumer entry points', () => {
+  const canonical = 'https://github.com/Mohan-Pednekar-Studio/puzzlecore';
+  const gitURL = canonical + '.git';
+  const manifest = read('Package.swift');
+  const project = read('ios/project.yml');
+  const proof = read('.github/workflows/android-consumer-proof.yml');
+  assert.equal(product.engine.repository, canonical);
+  assert.equal(manifest.match(/\.package\(url: "([^"\n]+)", revision: "([0-9a-f]{40})"\)/)?.[1], gitURL);
+  assert.equal(manifest.match(/\.package\(url: "([^"\n]+)", revision: "([0-9a-f]{40})"\)/)?.[2], product.engine.revision);
+  assert.ok(project.includes('    url: ' + gitURL + '\n    revision: ' + product.engine.revision));
+  assert.equal(proof.match(/\n\s+(https:\/\/[^\s]+) "\$ENGINE_PIN"/)?.[1], gitURL);
+  assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], product.engine.revision);
+  assert.ok(read('README.md').includes('](' + canonical + ')'));
+  assert.ok(read('android/README.md').includes('`' + new URL(canonical).pathname.slice(1) + '`'));
+});
 test('Unreleased iOS practice pins only the reviewed shared mechanics package', () => {
   assert.match(product.engine.revision, /^[0-9a-f]{40}$/);
   assert.equal(product.engine.status, 'ios-practice-pinned');
