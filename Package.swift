@@ -7,7 +7,7 @@ let package = Package(
     targets: [
         .target(name: "PanchaPlay", dependencies: [.product(name: "PuzzleMechanics", package: "puzzlecore")],
                 path: "ios/PanchaTarka", exclude: ["PanchaTarkaApp.swift", "PracticeHubView.swift", "HuntPracticeView.swift", "LoopPracticeView.swift", "KnightPracticeView.swift", "RelayPracticeView.swift", "MillPracticeView.swift", "Assets.xcassets"],
-                sources: ["PracticeCatalog.swift", "LocalDaily.swift", "LocalDailyPersistence.swift", "LocalDailyFileStore.swift", "LocalDailyCoordinator.swift", "MagicSquareSession.swift", "PandiagonalSession.swift", "SquarePractice.swift", "HuntPracticeState.swift", "LoopPracticeState.swift", "KnightPracticeState.swift", "RelayPracticeState.swift", "MillPracticeState.swift"]),
+                sources: ["PracticeCatalog.swift", "LocalDaily.swift", "LocalDailyPersistence.swift", "LocalDailyFileStore.swift", "LocalDailyCoordinator.swift", "LocalDailyBoardAdapter.swift", "MagicSquareSession.swift", "PandiagonalSession.swift", "SquarePractice.swift", "HuntPracticeState.swift", "LoopPracticeState.swift", "KnightPracticeState.swift", "RelayPracticeState.swift", "MillPracticeState.swift"]),
         .testTarget(name: "PanchaPlayTests", dependencies: ["PanchaPlay"])
     ]
 )

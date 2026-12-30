@@ -274,3 +274,14 @@ test('local daily coordinator pins, admits, replays and reconciles without pract
   assert.match(file, /LocalDailyPersistence\.open/);
   assert.doesNotMatch(file, /UserDefaults|\.practice\.|URLSession|GameKit|Date\(\)/);
 });
+
+test('daily typed board adapters are candidates and adopt only authoritative replay', () => {
+  const file = read('ios/PanchaTarka/LocalDailyBoardAdapter.swift');
+  assert.match(file, /enum LocalDailyMove/);
+  assert.match(file, /enum LocalDailyFamilyState/);
+  assert.match(file, /func candidate\(_ move: LocalDailyMove\)/);
+  assert.match(file, /current\.token\.revision > token\.revision/);
+  assert.match(file, /authoritative\.board == candidate\.board/);
+  assert.match(file, /receipt\.accepted/);
+  assert.doesNotMatch(file, /UserDefaults|\.practice\.|URLSession|GameKit|\.generate\(/);
+});
