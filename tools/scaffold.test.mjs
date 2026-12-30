@@ -158,3 +158,22 @@ test('Kolam-inspired practice uses actual loop rule validation and an isolated d
   assert.match(read('Package.swift'),/"LoopPracticeState.swift"/);
   assert.match(read('docs/puzzle-difficulty-matrix.md'),/Pulli Kolam-inspired single-loop.*✓ \| ✓ \| — \| — \| —/);
 })
+
+test('Turagapada practice uses calibrated accepted-seed replay, independent state and full-size controls',()=>{
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const view=read('ios/PanchaTarka/KnightPracticeView.swift');
+  const state=read('ios/PanchaTarka/KnightPracticeState.swift');
+  assert.ok(app.includes('Turagapada'));
+  assert.ok(app.includes('तुरगपद'));
+  assert.match(app,/KnightPracticeView\(\)/);
+  assert.match(view,/Select number/);
+  assert.match(view,/Select square/);
+  assert.match(view,/frame\(width:44,height:44\)/);
+  assert.match(view,/onDisappear\{generation=UUID\(\)\}/);
+  assert.match(state,/panchatarka\.practice\.knights-tour\.v1/);
+  assert.match(state,/CalibratedPuzzleGenerator\.generate/);
+  assert.match(state,/CalibratedPuzzleGenerator\.replay/);
+  assert.match(state,/\[\.beginner,\.easy,\.medium,\.hard\]/);
+  assert.match(read('Package.swift'),/"KnightPracticeState.swift"/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Turagapada.*✓ \| ✓ \| ✓ \| ✓ \| —/);
+})
