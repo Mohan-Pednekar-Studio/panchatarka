@@ -10,12 +10,12 @@
   "bundleIdentifier": "com.mohanpednekar.panchatarka",
   "saveNamespace": "panchatarka",
   "engine": {
-    "repository": "https://github.com/mohanpednekar/puzzlecore",
+    "repository": "https://github.com/Mohan-Pednekar-Studio/puzzlecore",
     "revision": "f8bcdc6a8be4d811017706b774f4b05a1a41607a",
     "status": "ios-practice-pinned"
   },
   "crossPromotion": {
-    "sisterProduct": "pentastellar",
+    "sisterProduct": "puzzall",
     "enabled": false,
     "placement": "other-games",
     "optInNavigation": true

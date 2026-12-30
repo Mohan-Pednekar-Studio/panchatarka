@@ -6,7 +6,7 @@ Five daily puzzles become five leaves or branches. Discovery journeys visit fore
 
 ## Genuine differentiation
 
-Both apps are global; PanchaTarka has stronger Indian editorial focus, Indian-language accessibility, distinctive puzzle catalog, narrative and progression. PentaStellar retains the cosmic identity and wider international catalog. Do not ship a regional reskin; consult Apple guideline 4.3 and Google Play repetitive-content policy before public submission.
+Both apps are global; PanchaTarka has stronger Indian editorial focus, Indian-language accessibility, distinctive puzzle catalog, narrative and progression. Puzzall retains the cosmic identity and wider international catalog. Do not ship a regional reskin; consult Apple guideline 4.3 and Google Play repetitive-content policy before public submission.
 
 Reuse only deterministic mechanics, solver, validation and difficulty tooling from PuzzleCore; no shared save, currency, ranking, storefront, completion or reward namespace. Engine updates are opt-in pinned revisions and validated independently. The internal iOS practice preview deliberately enables local Magic Square, Pandiagonal Magic Square, Goat & Tiger tactical gameplay, Kolam-inspired single-loop practice Knight’s Tour, Pallanguzhi-inspired seed-sowing tactics, and Navakankari placement tactics on the pinned neutral target, each with at least two calibrated bands; switching between families preserves separate local saves. Android play remains disabled pending native bridge/device proof; public distribution still requires independent native validation and differentiated content. Product catalogs contain original or appropriately cleared content; no similarity-free originality claim.
 

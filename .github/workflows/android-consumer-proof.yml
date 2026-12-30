@@ -93,7 +93,7 @@ jobs:
           engine="$RUNNER_TEMP/pancha-proof-engine"
           git init -q "$engine"
           git -C "$engine" -c credential.helper= -c http.extraHeader= fetch --depth=1 \
-            https://github.com/mohanpednekar/puzzlecore.git "$ENGINE_PIN"
+            https://github.com/Mohan-Pednekar-Studio/puzzlecore.git "$ENGINE_PIN"
           git -C "$engine" checkout --detach FETCH_HEAD
           test "$(git -C "$engine" rev-parse HEAD)" = "$ENGINE_PIN"
           test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"

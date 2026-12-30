@@ -11,7 +11,7 @@ settings:
     CURRENT_PROJECT_VERSION: 1
 packages:
   PuzzleCore:
-    url: https://github.com/mohanpednekar/puzzlecore.git
+    url: https://github.com/Mohan-Pednekar-Studio/puzzlecore.git
     revision: f8bcdc6a8be4d811017706b774f4b05a1a41607a
 targets:
   PanchaTarka:
