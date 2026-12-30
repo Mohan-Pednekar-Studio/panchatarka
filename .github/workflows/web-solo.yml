@@ -25,7 +25,7 @@ jobs:
         run: |
           node prepare.mjs host
           swift build --package-path .build-work/host -c release
-          node --test tests/host.test.mjs
+          node --test tests/host.test.mjs tests/payload.test.mjs
       - name: Install pinned matching WebAssembly SDK
         run: swift sdk install https://download.swift.org/swift-6.4.4-release/wasm-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_wasm.artifactbundle.tar.gz --checksum 01e9c7af493f398d545050d5279901fff0fd9f3d0bd2fb345fd5ea862063a734
       - name: Build actual static game
