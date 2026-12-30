@@ -1,10 +1,10 @@
 name: PanchaTarka static solo web proof
 on:
   pull_request:
-    paths: ['web/**', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
+    paths: ['web/**', 'tools/web-production-receipt.mjs', 'tools/web-production-admission.mjs', 'tools/check-admitted-scaffold.mjs', 'tools/publish-web-production.sh', 'tools/web-production.test.mjs', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
+    paths: ['web/**', 'tools/web-production-receipt.mjs', 'tools/web-production-admission.mjs', 'tools/check-admitted-scaffold.mjs', 'tools/publish-web-production.sh', 'tools/web-production.test.mjs', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,9 +42,58 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
           npx playwright test
-      # No deployment or release signing. Root selects the validated artifact.
+      - name: Seal exact browser-proven production artifact
+        run: |
+          node --test tools/web-production.test.mjs
+          node tools/web-production-receipt.mjs seal web/dist "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+      # Artifact receipt binds source and all static bytes. PRs never publish.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: panchatarka-solo-web
+          name: panchatarka-solo-web-${{ github.run_id }}-${{ github.run_attempt }}
           path: web/dist
           if-no-files-found: error
+
+
+  admit-production:
+    name: Verify exact protected main CI
+    if: ${{ github.repository == 'Mohan-Pednekar-Studio/panchatarka' && github.repository_id == '1516889559' && vars.PANCHATARKA_PUBLIC_WEB_READY == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    needs: static-solo
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Admit only the latest exact protected-main green source
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/web-production-admission.mjs
+
+  publish-production:
+    name: Publish verified static production to generated branch
+    if: ${{ github.repository == 'Mohan-Pednekar-Studio/panchatarka' && github.repository_id == '1516889559' && vars.PANCHATARKA_PUBLIC_WEB_READY == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    needs: [static-solo, admit-production]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: panchatarka-web-production-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: panchatarka-solo-web-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/panchatarka-production
+      - name: Publish only exact current main artifact
+        run: bash tools/publish-web-production.sh "$RUNNER_TEMP/panchatarka-production" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
