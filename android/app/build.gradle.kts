@@ -29,6 +29,16 @@ android {
     packaging {
         jniLibs { useLegacyPackaging = false }
     }
+    // The isolated CI package proof must not create a debug signing key or
+    // download AGP's older default NDK. Ordinary builds keep all defaults;
+    // only the dedicated unsigned debug invocation uses the installed r30.
+    if (providers.gradleProperty("unsignedConsumerProof").orNull == "true") {
+        check(gradle.startParameter.taskNames == listOf(":app:assembleDebug")) {
+            "Unsigned consumer proof permits only the dedicated :app:assembleDebug invocation"
+        }
+        ndkVersion = "30.0.16248370"
+        buildTypes.getByName("debug").signingConfig = null
+    }
 }
 
 val verifyPuzzleCore by tasks.registering {
