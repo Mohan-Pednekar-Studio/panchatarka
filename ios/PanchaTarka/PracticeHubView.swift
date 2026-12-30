@@ -95,7 +95,7 @@ private struct HubHeading: View {
         VStack(alignment: .leading, spacing: 10) {
             PanchaBrandTitle().frame(maxWidth: .infinity)
             Divider()
-            Text(title).font(.largeTitle.weight(.semibold).design(.serif))
+            Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
         }
@@ -216,7 +216,7 @@ private struct ExplorePracticeView: View {
                             }
                             .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(trail.name).font(.title2.weight(.semibold).design(.serif))
+                                Text(trail.name).font(.system(.title2, design: .serif).weight(.semibold))
                                     .accessibilityAddTraits(.isHeader)
                                 Divider()
                                 ForEach(trail.families) { family in

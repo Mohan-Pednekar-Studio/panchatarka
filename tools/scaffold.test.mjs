@@ -305,3 +305,11 @@ test('native daily activation gates all five typed routes, isolates practice, an
   assert.doesNotMatch(native+render, /UserDefaults|\.practice\.|\.generate\(|SquarePracticeView\(|HuntPracticeView\(|LoopPracticeView\(|KnightPracticeView\(|RelayPracticeView\(|MillPracticeView\(/);
   assert.doesNotMatch(native+render, /minimumScaleFactor|UIScreen\.main/);
 });
+
+test('SwiftUI serif title fonts use supported Font.system design initializer', () => {
+  for (const file of ['PanchaTarkaApp.swift','PracticeHubView.swift','DailyNativeViews.swift']) {
+    const source = read('ios/PanchaTarka/' + file);
+    assert.doesNotMatch(source, /\.design\(\.serif\)/);
+    assert.match(source, /\.system\(\.(largeTitle|title2), design: \.serif\)\.weight\(\.semibold\)/);
+  }
+});

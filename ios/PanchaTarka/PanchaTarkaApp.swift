@@ -76,7 +76,7 @@ struct SquarePracticeView: View {
     private var squareHeader: some View {
         let entry: PracticeFamily = family == .magic ? .magic : .pandiagonal
         return VStack(spacing: 5) {
-            Text(entry.name).font(.title2.weight(.semibold).design(.serif))
+            Text(entry.name).font(.system(.title2, design: .serif).weight(.semibold))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             Text(entry.regionalName).font(.headline).foregroundStyle(goldText)

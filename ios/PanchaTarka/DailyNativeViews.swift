@@ -141,7 +141,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
             VStack(alignment: .leading, spacing: 16) {
                 PanchaBrandTitle().frame(maxWidth: .infinity)
                 Divider()
-                Text(title).font(.largeTitle.weight(.semibold).design(.serif))
+                Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 if typeSize.isAccessibilitySize {
                     difficultyPicker.pickerStyle(.menu).frame(minHeight: 44)
@@ -297,7 +297,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     var body: some View {
         PracticePage {
             VStack(spacing: 14) {
-                Text(slot.family.name).font(.title2.weight(.semibold).design(.serif))
+                Text(slot.family.name).font(.system(.title2, design: .serif).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Text(slot.family.regionalName).font(.headline)
                 Text(slot.difficulty == .beginner ? "Beginner · Daily" : "Easy · Daily").font(.subheadline)
