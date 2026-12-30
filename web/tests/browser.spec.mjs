@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
 const names={magic:'Bhadra Ganita',pandiagonal:'Sarvatobhadra',hunt:'Aadu Puli Attam',loop:'Pulli Kolam',knight:'Turagapada',relay:'Pallanguzhi',mill:'Navakankari'};
 const families=Object.keys(names);
+// Do not count focus/selection or transient busy/disabled state as a gameplay move.
+const movedPosition=({text,progress,controls})=>({text,progress,controls:controls.map(({label,text})=>({label,text}))});
 // Compare the same visible rendering and each positional accessible button label on both launches.
 // innerText uses layout line breaks; toHaveText defaults to concatenated DOM textContent.
-async function boardEvidence(page){const board=page.locator('#board');return {text:await board.innerText(),controls:await board.getByRole('button').evaluateAll(buttons=>buttons.map(b=>({label:b.getAttribute('aria-label'),text:b.innerText,disabled:b.disabled})))};}
+async function boardEvidence(page){const board=page.locator('#board');return {text:await board.innerText(),progress:await page.locator('#progress').innerText(),controls:await board.getByRole('button').evaluateAll(buttons=>buttons.map(b=>({label:b.getAttribute('aria-label'),text:b.innerText,disabled:b.disabled})))};}
 async function dismissLaunch(page){
   const notice=page.getByRole('dialog',{name:'Web preview'});
   await expect(notice).toBeVisible();
@@ -41,6 +43,7 @@ test('actual static engine opens all seven families, uses visible controls, pers
  await expect(page.locator('#status')).toHaveText('Choose a puzzle.');
  await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
  for(const family of families){await choose(page,family);const board=page.locator('#board');await expect(board.getByRole('button').first()).toBeVisible();
+  const beforeMove=movedPosition(await boardEvidence(page));
   if(['magic','pandiagonal','knight'].includes(family)){
     const cell=board.getByRole('button',{name:/empty/}).first();await cell.click();await page.getByRole('button',{name:'Enter 1',exact:true}).click();
   }else if(family==='loop'){
@@ -51,6 +54,7 @@ test('actual static engine opens all seven families, uses visible controls, pers
   else await page.locator('#inputs').getByRole('button',{name:/Place at point/}).first().click();
   await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
   await expect(page.locator('#status')).not.toHaveText(/Move unavailable|not saved/);
+  await expect.poll(async()=>movedPosition(await boardEvidence(page))).not.toEqual(beforeMove);
   const previous=await boardEvidence(page);
   await page.reload();await dismissLaunch(page);await choose(page,family);await expect.poll(()=>boardEvidence(page)).toEqual(previous);
  }
