@@ -13,7 +13,7 @@ struct PanchaTarkaApp: App {
 private struct SquarePracticeView: View {
     @State private var session: SquarePractice?
     @State private var family: SquareFamily = .magic
-    private enum PracticeMode:Equatable {case square,hunt,loop,knight}
+    private enum PracticeMode:Equatable {case square,hunt,loop,knight,relay}
     @State private var mode:PracticeMode = .square
     @State private var wrapDiagonal: Int?
     @State private var selected: Int?
@@ -43,6 +43,8 @@ private struct SquarePracticeView: View {
                     LoopPracticeView()
                 } else if mode == .knight {
                     KnightPracticeView()
+                } else if mode == .relay {
+                    RelayPracticeView()
                 } else {
                     difficultyControls
                     if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
@@ -119,6 +121,7 @@ private struct SquarePracticeView: View {
                     huntButton.id("hunt")
                     loopButton.id("loop")
                     knightButton.id("knight")
+                    relayButton.id("relay")
                 }.fixedSize(horizontal: true, vertical: false)
             }
             .onChange(of: mode) { _,active in
@@ -127,6 +130,7 @@ private struct SquarePracticeView: View {
                 case .hunt:proxy.scrollTo("hunt",anchor:.center)
                 case .loop:proxy.scrollTo("loop",anchor:.center)
                 case .knight:proxy.scrollTo("knight",anchor:.center)
+                case .relay:proxy.scrollTo("relay",anchor:.center)
                 }
             }
             .onChange(of: family) { _,active in
@@ -213,6 +217,26 @@ private struct SquarePracticeView: View {
         .buttonStyle(.plain).disabled(pending)
         .accessibilityAddTraits(mode == .knight ? [.isSelected] : [])
         .accessibilityLabel("Turagapada, Knight’s Tour")
+    }
+
+    private var relayButton: some View {
+        Button {
+            guard !pending, mode != .relay else { return }
+            save(); mode = .relay
+        } label: {
+            VStack(spacing: 3) {
+                Text("Pallanguzhi").font(.subheadline.bold())
+                Text("பல்லாங்குழி").font(.caption.weight(.medium)).foregroundStyle(mode == .relay ? gold : goldText)
+            }
+            .padding(.vertical,8).padding(.horizontal,10)
+            .frame(minHeight:44)
+            .background(mode == .relay ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
+            .foregroundStyle(mode == .relay ? .white : ink)
+            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
+        }
+        .buttonStyle(.plain).disabled(pending)
+        .accessibilityAddTraits(mode == .relay ? [.isSelected] : [])
+        .accessibilityLabel("Pallanguzhi, Seed-sowing tactics")
     }
 
     private func changeFamily(_ next: SquareFamily) {
