@@ -134,7 +134,7 @@ enum LocalDailyPayload: Codable, Equatable, Sendable {
         let seed: UInt64
     }
 
-    fileprivate var identity: Identity {
+    var identity: Identity {
         switch self {
         case .magic(let x): .init(family: .magic, recipe: x.recipeVersion, difficulty: x.difficulty, seed: x.seed)
         case .pandiagonal(let x): .init(family: .pandiagonal, recipe: x.recipeVersion, difficulty: x.difficulty, seed: x.seed)
