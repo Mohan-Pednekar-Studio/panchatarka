@@ -81,8 +81,7 @@ private struct SquarePracticeView: View {
 
     private var header: some View {
         VStack(spacing: 6) {
-            Text("PanchaTarka").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            Text("पंचतर्क").font(.title2.weight(.semibold)).foregroundStyle(goldText)
+            PanchaBrandTitle()
             familySelector.padding(.top, 8)
             Text(family == .magic ? "Magic Square" : "Pandiagonal Magic Square")
                 .font(.title3.bold()).multilineTextAlignment(.center)
@@ -349,5 +348,40 @@ private struct SquarePracticeView: View {
         }
         pending = false
         load(.beginner)
+    }
+}
+
+/// The game title uses authored, scalable Roman and Devanagari artwork, not
+/// a system font. Ornament stays in the full brand lockup, outside gameplay.
+private struct PanchaBrandTitle: View {
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                roman.frame(width: 208)
+                devanagari.frame(width: 104)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(spacing: 4) {
+                roman.frame(maxWidth: 208)
+                devanagari.frame(maxWidth: 104)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("PanchaTarka, पंचतर्क")
+        .accessibilityIdentifier("panchatarka-brand-wordmark")
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var roman: some View {
+        Image("BrandWordmarkRoman")
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
+    }
+    private var devanagari: some View {
+        Image("BrandWordmarkDevanagari")
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
     }
 }

@@ -92,3 +92,30 @@ test('iPad multitasking archive has a real launch screen and all four orientatio
     entry.color.components.alpha === '1.000'));
   assert.deepEqual(colour.colors[1].appearances, [{appearance:'luminosity',value:'dark'}]);
 });
+
+test('PanchaTarka has distinct dual-script artwork and accessible compact title', () => {
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  assert.match(app,/PanchaBrandTitle\(\)/);
+  assert.match(app,/accessibilityLabel\("PanchaTarka, पंचतर्क"\)/);
+  assert.match(app,/ViewThatFits\(in: \.horizontal\)/);
+  assert.match(app,/Image\("BrandWordmarkRoman"\)/);
+  assert.match(app,/Image\("BrandWordmarkDevanagari"\)/);
+  const paths=svg=>[...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)].map(m=>m[1]);
+  for (const [layer,name,w,h] of [['roman','Roman',1044,250],['devanagari','Devanagari',547,197]]) {
+    const dark=read('ios/Brand/wordmark-'+layer+'-dark.svg');
+    const light=read('ios/Brand/wordmark-'+layer+'-light.svg');
+    assert.doesNotMatch(dark+light,/<(?:image|text|script|foreignObject)\b|data:image/i);
+    assert.deepEqual(paths(dark),paths(light));
+    assert.ok(paths(dark).length>1);
+    const dir='ios/PanchaTarka/Assets.xcassets/BrandWordmark'+name+'.imageset/';
+    const contents=JSON.parse(read(dir+'Contents.json'));
+    assert.deepEqual(contents.images[1].appearances,[{appearance:'luminosity',value:'dark'}]);
+    for(const file of ['Light.png','Dark.png']){
+      const png=readFileSync(new URL('../'+dir+file,import.meta.url));
+      assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      assert.equal(png.readUInt32BE(16),w);
+      assert.equal(png.readUInt32BE(20),h);
+      assert.equal(png[25],6);
+    }
+  }
+});
