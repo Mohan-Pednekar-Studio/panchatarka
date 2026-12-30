@@ -42,9 +42,10 @@ test('first internal archive is only centrally admitted, exact, latest-green and
 });
 
 test('internal iOS practice is accessible and has genuine engine generation', () => {
-  const source = read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const source = read('ios/PanchaTarka/PanchaTarkaApp.swift') + read('ios/PanchaTarka/PracticeHubView.swift') + read('ios/PanchaTarka/PracticeCatalog.swift');
   const game = read('ios/PanchaTarka/MagicSquareSession.swift');
-  assert.ok(source.includes('Local practice · more puzzle families coming'));
+  assert.ok(source.includes('Local practice'));
+  assert.ok(source.includes('Practice today'));
   assert.ok(source.includes('Bhadra Ganita'));
   assert.ok(source.includes('भद्रगणित'));
   assert.ok(source.includes('Sarvatobhadra'));
@@ -94,7 +95,7 @@ test('iPad multitasking archive has a real launch screen and all four orientatio
 });
 
 test('PanchaTarka has distinct dual-script artwork and accessible compact title', () => {
-  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift') + read('ios/PanchaTarka/PracticeHubView.swift') + read('ios/PanchaTarka/PracticeCatalog.swift');
   assert.match(app,/PanchaBrandTitle\(\)/);
   assert.match(app,/accessibilityLabel\("PanchaTarka, पंचतर्क"\)/);
   assert.match(app,/ViewThatFits\(in: \.horizontal\)/);
@@ -121,7 +122,7 @@ test('PanchaTarka has distinct dual-script artwork and accessible compact title'
 });
 
 test('Aadu Puli Attam practice uses the reviewed neutral tactical engine and isolated replay',()=>{
-  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift') + read('ios/PanchaTarka/PracticeHubView.swift') + read('ios/PanchaTarka/PracticeCatalog.swift');
   const hunt=read('ios/PanchaTarka/HuntPracticeView.swift');
   const state=read('ios/PanchaTarka/HuntPracticeState.swift');
   assert.ok(app.includes('Aadu Puli Attam'));
@@ -140,7 +141,7 @@ test('Aadu Puli Attam practice uses the reviewed neutral tactical engine and iso
 })
 
 test('Kolam-inspired practice uses actual loop rule validation and an isolated durable snapshot',()=>{
-  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift') + read('ios/PanchaTarka/PracticeHubView.swift') + read('ios/PanchaTarka/PracticeCatalog.swift');
   const loop=read('ios/PanchaTarka/LoopPracticeView.swift');
   const state=read('ios/PanchaTarka/LoopPracticeState.swift');
   assert.ok(app.includes('Pulli Kolam'));
@@ -160,7 +161,7 @@ test('Kolam-inspired practice uses actual loop rule validation and an isolated d
 })
 
 test('Turagapada practice uses calibrated accepted-seed replay, independent state and full-size controls',()=>{
-  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift') + read('ios/PanchaTarka/PracticeHubView.swift') + read('ios/PanchaTarka/PracticeCatalog.swift');
   const view=read('ios/PanchaTarka/KnightPracticeView.swift');
   const state=read('ios/PanchaTarka/KnightPracticeState.swift');
   assert.ok(app.includes('Turagapada'));
@@ -179,7 +180,7 @@ test('Turagapada practice uses calibrated accepted-seed replay, independent stat
 })
 
 test('Pallanguzhi-inspired local practice is separately selectable and replayable',()=>{
-  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift') + read('ios/PanchaTarka/PracticeHubView.swift') + read('ios/PanchaTarka/PracticeCatalog.swift');
   const view=read('ios/PanchaTarka/RelayPracticeView.swift');
   const state=read('ios/PanchaTarka/RelayPracticeState.swift');
   assert.ok(app.includes('Pallanguzhi'));
@@ -195,7 +196,7 @@ test('Pallanguzhi-inspired local practice is separately selectable and replayabl
 });
 
 test('Navakankari placement tactics use independent deterministic replay and real board lines',()=>{
-  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift') + read('ios/PanchaTarka/PracticeHubView.swift') + read('ios/PanchaTarka/PracticeCatalog.swift');
   const view=read('ios/PanchaTarka/MillPracticeView.swift');
   const state=read('ios/PanchaTarka/MillPracticeState.swift');
   assert.ok(app.includes('Navakankari'));
@@ -209,4 +210,29 @@ test('Navakankari placement tactics use independent deterministic replay and rea
   assert.match(state,/MillPlacementGenerator\.replay/);
   assert.match(read('Package.swift'),/"MillPracticeState.swift"/);
   assert.match(read('docs/puzzle-difficulty-matrix.md'),/Navakankari placement tactics.*✓ \| ✓ \| — \| — \| —/);
+});
+
+
+test('native navigation exposes every engine-backed family and does not claim a daily service', () => {
+  const root = read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const hub = read('ios/PanchaTarka/PracticeHubView.swift');
+  const catalog = read('ios/PanchaTarka/PracticeCatalog.swift');
+  assert.match(root, /WindowGroup \{ PracticeHubView\(\) \}/);
+  for (const [family,view] of [['magic','SquarePracticeView(family: .magic)'], ['pandiagonal','SquarePracticeView(family: .pandiagonal)'], ['hunt','HuntPracticeView()'], ['loop','LoopPracticeView()'], ['knight','KnightPracticeView()'], ['relay','RelayPracticeView()'], ['mill','MillPracticeView()']]) {
+    assert.ok(hub.includes('case .' + family + ':'));
+    assert.ok(hub.includes(view));
+  }
+  for (const tab of ['Today','Explore','Collection']) assert.ok(hub.includes('Label("' + tab + '"'));
+  assert.match(hub, /NavigationStack/);
+  assert.match(hub, /NavigationLink\(value: family\)/);
+  assert.match(hub, /Text\("Local practice"\)/);
+  assert.match(hub, /ForEach\(PracticeFamily.allCases\)/);
+  assert.match(hub, /ForEach\(PracticeTrail.allCases\)/);
+  assert.match(hub, /typeSize.isAccessibilitySize/);
+  assert.match(hub, /ViewThatFits\(in: .horizontal\)/);
+  assert.match(hub, /BanyanArtwork\(palette: palette\).accessibilityHidden\(true\)/);
+  assert.doesNotMatch(hub, /Date\(\)|Timer\.|DailyChallenge|UserDefaults|URLSession|StoreKit|GameKit|0\s*\/\s*5/);
+  assert.match(catalog, /static let featured: \[Self\] = \[.magic, .pandiagonal, .loop, .knight, .relay\]/);
+  assert.match(root, /onDisappear \{ generation = UUID\(\) \}/);
+  assert.doesNotMatch(root, /familySelector|changeFamily/);
 });
