@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "public": {
+    "soloPractice": true,
+    "localSaves": true,
+    "daily": false,
+    "commerce": false,
+    "advertising": false,
+    "accounts": false,
+    "cloudSync": false,
+    "multiplayer": false,
+    "liveCompetition": false
+  },
+  "internalDev": {
+    "soloPractice": true,
+    "localSaves": true,
+    "daily": true,
+    "commerce": false,
+    "advertising": false,
+    "accounts": false,
+    "cloudSync": false,
+    "multiplayer": false,
+    "liveCompetition": false
+  },
+  "publicPractice": {
+    "magic": [
+      "beginner",
+      "easy"
+    ],
+    "pandiagonal": [
+      "beginner",
+      "easy"
+    ],
+    "hunt": [
+      "beginner",
+      "easy"
+    ],
+    "loop": [
+      "beginner",
+      "easy"
+    ],
+    "knight": [
+      "beginner",
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "relay": [
+      "beginner",
+      "easy"
+    ],
+    "mill": [
+      "beginner",
+      "easy"
+    ]
+  }
+}
