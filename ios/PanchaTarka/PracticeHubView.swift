@@ -1,16 +1,17 @@
 import SwiftUI
 
-/// Shared native navigation and palette; no daily service, progress counters,
-/// commerce, competitive state, network, or new save namespace.
-struct PracticeHubView: View {
+/// Separate daily and practice routes share navigation and visual language,
+/// never storage. Daily coordinator remains local-only.
+@MainActor struct PracticeHubView: View {
     private enum Tab: Hashable { case today, explore, collection }
     @State private var tab: Tab = .today
+    @StateObject private var dailyModel = DailyHubModel()
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationStack {
             TabView(selection: $tab) {
-                TodayPracticeView(showCollection: { tab = .collection })
+                DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
                     .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
                 ExplorePracticeView()
                     .tabItem { Label("Explore", systemImage: "map") }.tag(Tab.explore)
@@ -19,6 +20,12 @@ struct PracticeHubView: View {
             }
             .tint(PanchaPalette(scheme).accent)
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: LocalDailySlot.self) { slot in
+                DailyBoardScreen(slot: slot, model: dailyModel)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(.visible, for: .navigationBar)
+                    .toolbar(.hidden, for: .tabBar)
+            }
             .navigationDestination(for: PracticeFamily.self) { family in
                 PracticeDestination(family: family)
                     .navigationBarTitleDisplayMode(.inline)
@@ -277,7 +284,7 @@ private struct FamilyRow: View {
     }
 }
 
-private struct BanyanLeaf: InsettableShape {
+struct BanyanLeaf: InsettableShape {
     var insetAmount: CGFloat = 0
     func path(in rect: CGRect) -> Path {
         let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
@@ -298,7 +305,7 @@ private struct BanyanLeaf: InsettableShape {
 }
 
 /// Static decorative vector; no gestures, animation, or inaccessible hit zones.
-private struct BanyanArtwork: View {
+struct BanyanArtwork: View {
     let palette: PanchaPalette
 
     var body: some View {

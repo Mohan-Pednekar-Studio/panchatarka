@@ -1,0 +1,391 @@
+import SwiftUI
+import PuzzleMechanics
+
+private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
+
+@MainActor final class DailyHubModel: ObservableObject {
+    enum Phase {
+        case loading
+        case ready(DailyPresentation)
+        case unavailable(String)
+    }
+
+    @Published var band: Difficulty = .beginner
+    @Published private(set) var phase: Phase = .loading
+    private var serviceTask: Task<LocalDailyCoordinator, Error>?
+    private var newest: DailyPresentation?
+    private var refreshID = UUID()
+
+    private func service() async throws -> LocalDailyCoordinator {
+        if let serviceTask { return try await serviceTask.value }
+        let task = Task.detached(priority: .userInitiated) {
+            let parent = try FileManager.default.url(for: .applicationSupportDirectory,
+                                                      in: .userDomainMask,
+                                                      appropriateFor: nil, create: true)
+            return try LocalDailyCoordinator(parentDirectory: parent, clock: { Date() })
+        }
+        serviceTask = task
+        do { return try await task.value }
+        catch { serviceTask = nil; throw error }
+    }
+
+    private func validate(_ ready: LocalDailyReadySession) async throws -> DailyPresentation {
+        // Restore all five actual typed boards off MainActor. Receipt replay,
+        // especially numeric qualification, is not visual layout work.
+        guard let presentation = await Task.detached(priority: .userInitiated, operation: {
+            DailyPresentation(ready)
+        }).value else { throw DailySurfaceFailure.unavailable }
+        try checkCurrent(presentation)
+        return presentation
+    }
+
+    private func checkCurrent(_ presentation: DailyPresentation) throws {
+        let admitted = presentation.session.token.admission
+        guard LocalDailyCalendar(timeZoneID: admitted.day.timeZoneID)?.day(at: Date()) == admitted.day
+        else { throw DailySurfaceFailure.expired }
+    }
+
+    private func publish(_ presentation: DailyPresentation) throws {
+        try checkCurrent(presentation)
+        let ready = presentation.session
+        guard band == ready.token.admission.difficulty else { return }
+        if let newest, newest.session.token.admission == ready.token.admission,
+           newest.session.token.revision > ready.token.revision {
+            try checkCurrent(newest)
+            phase = .ready(newest)
+            return
+        }
+        newest = presentation
+        phase = .ready(presentation)
+    }
+
+    func refresh() async {
+        let id = UUID(), requested = band
+        refreshID = id
+        phase = .loading
+        do {
+            let coordinator = try await service()
+            let ready = try await coordinator.openDay(proposedZoneID: TimeZone.current.identifier,
+                                                      difficulty: requested)
+            let presentation = try await validate(ready)
+            guard !Task.isCancelled, refreshID == id, band == requested else { return }
+            try publish(presentation)
+        } catch {
+            guard !Task.isCancelled, refreshID == id, band == requested else { return }
+            phase = .unavailable(Self.message(error))
+        }
+    }
+
+    var secondsUntilRollover: Double? {
+        guard case .ready(let presentation) = phase,
+              let zone = TimeZone(identifier: presentation.session.token.admission.day.timeZoneID) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let now = Date()
+        guard let end = calendar.dateInterval(of: .day, for: now)?.end else { return nil }
+        return max(1, end.timeIntervalSince(now) + 0.25)
+    }
+
+    func open(slot: LocalDailySlot) async throws -> LocalDailyBoardAdapter {
+        let coordinator = try await service()
+        let ready = try await coordinator.openDay(proposedZoneID: TimeZone.current.identifier,
+                                                  difficulty: slot.difficulty)
+        guard ready.token.admission.day == slot.day else { throw DailySurfaceFailure.expired }
+        let presentation = try await validate(ready)
+        guard let adapter = presentation.adapters.first(where: { $0.slot == slot }) else { throw DailySurfaceFailure.unavailable }
+        try publish(presentation)
+        return adapter
+    }
+
+    func record(_ candidate: LocalDailyCandidate) async throws -> LocalDailyCoordinator.RecordResult {
+        let coordinator = try await service()
+        let result = try await coordinator.record(candidate.board, from: candidate.baseToken)
+        switch result {
+        case .saved(let ready), .unchanged(let ready), .conflict(let ready):
+            let presentation = try await validate(ready)
+            try publish(presentation)
+        }
+        return result
+    }
+
+    static func expired(_ error: Error) -> Bool {
+        (error as? DailySurfaceFailure) == .expired ||
+        (error as? LocalDailyCoordinator.Failure) == .dayRolledOver
+    }
+
+    static func message(_ error: Error) -> String {
+        if expired(error) { return "A new day has begun. Return to Today." }
+        if let failure = error as? LocalDailyCoordinator.Failure {
+            switch failure {
+            case .invalidBoard: return "That move is not available."
+            case .unsupportedBand: return "No daily set at this difficulty."
+            case .generationUnavailable: return "Today’s puzzles could not be prepared."
+            case .corruptProfile, .corruptRecord: return "The saved daily could not be opened."
+            default: return "Daily progress is unavailable. Try again."
+            }
+        }
+        return "Daily progress is unavailable. Try again."
+    }
+}
+
+@MainActor struct DailyTodayView: View {
+    @ObservedObject var model: DailyHubModel
+    let showCollection: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
+    private var palette: PanchaPalette { PanchaPalette(scheme) }
+
+    var body: some View {
+        PracticePage {
+            VStack(alignment: .leading, spacing: 16) {
+                PanchaBrandTitle().frame(maxWidth: .infinity)
+                Divider()
+                Text(title).font(.largeTitle.weight(.semibold).design(.serif))
+                    .accessibilityAddTraits(.isHeader)
+                if typeSize.isAccessibilitySize {
+                    difficultyPicker.pickerStyle(.menu).frame(minHeight: 44)
+                } else {
+                    difficultyPicker.pickerStyle(.segmented).frame(minHeight: 44)
+                }
+                dailyContent
+                Button(action: showCollection) {
+                    HStack {
+                        Label("Practice puzzles", systemImage: "books.vertical").font(.headline)
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                    }
+                    .padding(12).frame(minHeight: 52)
+                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 16))
+                }.buttonStyle(.plain)
+                .accessibilityHint("Opens the separate local practice collection")
+            }
+        }
+        .task(id: model.band) {
+            let band = model.band
+            await model.refresh()
+            while !Task.isCancelled && model.band == band {
+                // Check the pinned midnight, and at least once a minute
+                // while visible to handle local clock changes/resume.
+                let delay = min(model.secondsUntilRollover ?? 60, 60)
+                do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+                catch { return }
+                guard !Task.isCancelled, model.band == band else { return }
+                if case .ready(let p) = model.phase,
+                   LocalDailyCalendar(timeZoneID: p.session.token.admission.day.timeZoneID)?.day(at: Date()) != p.session.token.admission.day {
+                    await model.refresh()
+                }
+            }
+        }
+        .onChange(of: scenePhase) { _, active in
+            if active == .active { Task { await model.refresh() } }
+        }
+    }
+
+    private var difficultyPicker: some View {
+        Picker("Daily difficulty", selection: $model.band) {
+            Text("Beginner").tag(Difficulty.beginner)
+            Text("Easy").tag(Difficulty.easy)
+        }
+    }
+
+    private var title: String {
+        if case .ready = model.phase { return "Today’s five" }
+        return "Today"
+    }
+
+    @ViewBuilder private var dailyContent: some View {
+        switch model.phase {
+        case .loading:
+            ProgressView("Preparing daily puzzles…").frame(maxWidth: .infinity).padding(.vertical, 24)
+        case .unavailable(let message):
+            VStack(alignment: .leading, spacing: 10) {
+                Text(message).font(.subheadline)
+                Button("Retry") { Task { await model.refresh() } }
+                    .buttonStyle(.borderedProminent).frame(minHeight: 44)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        case .ready(let presentation):
+            if typeSize.isAccessibilitySize {
+                dailyList(presentation)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    banyan(presentation).frame(minWidth: 340)
+                    dailyList(presentation)
+                }
+            }
+        }
+    }
+
+    private func dailyList(_ p: DailyPresentation) -> some View {
+        VStack(spacing: 8) {
+            ForEach(p.session.boards, id: \.slot) { board in
+                NavigationLink(value: board.slot) {
+                    HStack {
+                        Image(systemName: board.slot.family.symbol).frame(width: 44, height: 44)
+                        Text(board.slot.family.name).font(.headline)
+                        Spacer(minLength: 4)
+                        Image(systemName: p.completed.contains(board.slot) ? "checkmark.seal.fill" : "chevron.right")
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                .accessibilityLabel(label(board, p))
+                Divider()
+            }
+            progress(p)
+        }
+    }
+
+    private func banyan(_ p: DailyPresentation) -> some View {
+        let boards = p.session.boards
+        return VStack(spacing: 15) {
+            leaf(boards[0], p)
+            HStack(alignment: .top, spacing: 58) { leaf(boards[1], p); leaf(boards[2], p) }
+            HStack(alignment: .top, spacing: 62) { leaf(boards[3], p); leaf(boards[4], p) }
+            progress(p).padding(.bottom, 12)
+        }
+        .padding(.top, 16)
+        .background { BanyanArtwork(palette: palette).accessibilityHidden(true) }
+    }
+
+    private func progress(_ p: DailyPresentation) -> some View {
+        Text("\(p.session.completedCount) / \(p.session.boards.count) solved")
+            .font(.subheadline.weight(.semibold)).monospacedDigit()
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .foregroundStyle(palette.gold)
+            .background(palette.surface, in: Capsule())
+    }
+
+    private func leaf(_ board: LocalDailyBoard, _ p: DailyPresentation) -> some View {
+        let done = p.completed.contains(board.slot)
+        return NavigationLink(value: board.slot) {
+            VStack(spacing: 6) {
+                Image(systemName: board.slot.family.symbol)
+                    .font(.system(size: 25, weight: .medium))
+                    .foregroundStyle(palette.ink)
+                    .frame(width: 76, height: 58)
+                    .background(palette.surface, in: BanyanLeaf())
+                    .overlay { BanyanLeaf().strokeBorder(palette.accent, lineWidth: 1.5) }
+                    .overlay(alignment: .topTrailing) {
+                        if done {
+                            Image(systemName: "checkmark.seal.fill").foregroundStyle(palette.accent)
+                                .padding(3).background(palette.surface, in: Circle())
+                        }
+                    }
+                Text(board.slot.family.name).font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.center).padding(4)
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: 7))
+            }.frame(maxWidth: 152, minHeight: 44)
+        }.buttonStyle(.plain).accessibilityLabel(label(board, p))
+    }
+
+    private func label(_ board: LocalDailyBoard, _ p: DailyPresentation) -> String {
+        board.slot.family.name + ", " + (p.completed.contains(board.slot) ? "solved" : "not solved")
+    }
+}
+
+@MainActor struct DailyBoardScreen: View {
+    let slot: LocalDailySlot
+    @ObservedObject var model: DailyHubModel
+    @State private var adapter: LocalDailyBoardAdapter?
+    @State private var busy = false
+    @State private var expired = false
+    @State private var requiresReload = false
+    @State private var note: String?
+    @State private var rules = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        PracticePage {
+            VStack(spacing: 14) {
+                Text(slot.family.name).font(.title2.weight(.semibold).design(.serif))
+                    .accessibilityAddTraits(.isHeader)
+                Text(slot.family.regionalName).font(.headline)
+                Text(slot.difficulty == .beginner ? "Beginner · Daily" : "Easy · Daily").font(.subheadline)
+                if let adapter {
+                    DailyBoardRenderer(adapter: adapter, disabled: busy || expired || requiresReload, perform: perform)
+                    if adapter.isComplete { Label("Solved!", systemImage: "checkmark.seal.fill").font(.headline) }
+                    ViewThatFits(in: .horizontal) {
+                        HStack { undoButton(adapter); rulesButton }
+                        VStack { undoButton(adapter); rulesButton }
+                    }.buttonStyle(.bordered)
+                } else if busy {
+                    ProgressView("Opening daily puzzle…")
+                }
+                if busy && adapter != nil { ProgressView("Saving…") }
+                if let note { Text(note).font(.subheadline).multilineTextAlignment(.center) }
+                if expired { Button("Return to Today") { dismiss() }.frame(minHeight: 44) }
+                else if !busy && (requiresReload || (adapter == nil && note != nil)) { Button("Reload puzzle") { Task { await load() } }.frame(minHeight: 44) }
+            }
+        }
+        .task { await load() }
+        .sheet(isPresented: $rules) {
+            NavigationStack {
+                ScrollView { Text(ruleText).padding(20) }
+                    .navigationTitle("Rules")
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { rules = false } } }
+            }.presentationDetents([.medium, .large])
+        }
+    }
+
+    private func undoButton(_ adapter: LocalDailyBoardAdapter) -> some View {
+        Button("Undo") { perform(.undo) }.frame(minHeight: 44)
+            .disabled(!adapter.canUndo || busy || expired || requiresReload)
+    }
+
+    private var rulesButton: some View {
+        Button("Rules") { rules = true }.frame(minHeight: 44)
+    }
+
+    private func load() async {
+        guard !busy else { return }
+        busy = true; note = nil
+        defer { busy = false }
+        do { adapter = try await model.open(slot: slot); expired = false; requiresReload = false }
+        catch { expired = DailyHubModel.expired(error); requiresReload = true; note = DailyHubModel.message(error) }
+    }
+
+    private func perform(_ move: LocalDailyMove) {
+        guard !busy, !expired, !requiresReload, let original = adapter else { return }
+        busy = true; note = nil
+        Task { @MainActor in
+            defer { busy = false }
+            guard let candidate = await Task.detached(priority: .userInitiated, operation: {
+                original.candidate(move)
+            }).value else { note = "That move is not available."; return }
+            do {
+                let result = try await model.record(candidate)
+                let adoption = await Task.detached(priority: .userInitiated) {
+                    original.reconcile(candidate, with: result)
+                }.value
+                switch adoption {
+                case .kept(let committed, _):
+                    if reduceMotion { adapter = committed }
+                    else { withAnimation(.easeInOut(duration: 0.22)) { adapter = committed } }
+                case .reloaded(let current):
+                    adapter = current; note = "Saved board reloaded."
+                case .unavailable:
+                    expired = true; note = "This daily board is no longer available."
+                    await model.refresh()
+                }
+            } catch {
+                expired = DailyHubModel.expired(error)
+                requiresReload = true
+                note = DailyHubModel.message(error)
+                if expired { await model.refresh() }
+                // Keep the last committed board. Retry via actual reopen.
+            }
+        }
+    }
+
+    private var ruleText: String {
+        switch slot.family {
+        case .magic: "Use every number once. Each row, column and diagonal must total the same target."
+        case .pandiagonal: "Use each number from 1 to 16 exactly once. Each row, column and wrapping diagonal must total 34."
+        case .hunt: "Move a tiger along a line to an empty neighboring point. To capture a goat, jump over it to an empty point on the same straight line. The defender automatically makes a legal goat move."
+        case .loop: "Connect every dot in one connected pattern without a cycle. A clue gives the number of joins touching that dot. Tap a gap to cycle joined, separated, or unknown. Complete the boundary to form one closed loop."
+        case .knight: "Use each number once. Consecutive numbers must be a knight’s move apart. The last and first need not connect."
+        case .relay: "Choose a nonempty pit in your row. Drop each seed into the next pit along the ring, continuing on the opposite row. After the last seed, lift the seeds in the following pit and relay again. If that pit is empty, collect the seeds in the pit after it and end your turn."
+        case .mill: "Place a stone on an empty intersection and form three stones along a single marked side or connecting spoke. The opponent responds and may capture. Diagonal lines do not count."
+        }
+    }
+}
