@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
 }
@@ -13,3 +15,62 @@ android {
         versionName = "0.1.0"
     }
 }
+
+val enginePin = "f8bcdc6a8be4d811017706b774f4b05a1a41607a"
+val prepared = layout.buildDirectory.dir("puzzlecore")
+android {
+    defaultConfig {
+        ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
+    }
+    sourceSets.getByName("main") {
+        java.srcDir(prepared.map { it.dir("java") })
+        jniLibs.srcDir(prepared.map { it.dir("jniLibs") })
+    }
+    packaging {
+        jniLibs { useLegacyPackaging = false }
+    }
+}
+
+val verifyPuzzleCore by tasks.registering {
+    doLast {
+        val root = prepared.get().asFile
+        check(root.resolve("revision.txt").isFile &&
+            root.resolve("revision.txt").readText().trim() == enginePin) {
+            "Prepare the pinned native engine with android/tools/prepare-engine.sh"
+        }
+        val manifest = root.resolve("sha256.txt")
+        check(manifest.isFile) { "Missing audited native closure manifest" }
+        val expected = mutableSetOf<String>()
+        manifest.readLines().filter { it.isNotBlank() }.forEach { line ->
+            val parts = line.split("  ", limit = 2)
+            check(parts.size == 2 && parts[0].matches(Regex("[0-9a-f]{64}")))
+            val path = parts[1]
+            check(path.matches(Regex("(java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative\\.java|jniLibs/(arm64-v8a|x86_64)/lib[A-Za-z0-9_.+-]+\\.so)")))
+            check(expected.add(path))
+            val file = root.resolve(path)
+            check(file.isFile)
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(65536)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count > 0) digest.update(buffer, 0, count)
+                }
+            }
+            check(digest.digest().joinToString("") { "%02x".format(it) } == parts[0]) {
+                "Prepared engine hash changed: $path"
+            }
+        }
+        check(expected.contains("java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java"))
+        for (abi in listOf("arm64-v8a", "x86_64")) {
+            check(expected.contains("jniLibs/$abi/libPuzzleMechanicsC.so"))
+            check(expected.contains("jniLibs/$abi/libpuzzle_mechanics_jni.so"))
+        }
+        val actual = listOf("java", "jniLibs").flatMap { dir ->
+            root.resolve(dir).walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
+        }.toSet()
+        check(actual == expected) { "Unexpected or missing native payload files" }
+    }
+}
+tasks.named("preBuild") { dependsOn(verifyPuzzleCore) }
