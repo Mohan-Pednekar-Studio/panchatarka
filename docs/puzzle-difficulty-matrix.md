@@ -7,7 +7,8 @@ PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size o
 | Bhadra Ganita (Magic Square) | भद्रगणित | ✓ | ✓ | — | — | — |
 | Sarvatobhadra (Pandiagonal Magic Square) | सर्वतोभद्र | ✓ | ✓ | — | — | — |
 | Aadu Puli Attam (Goat & Tiger) | ஆடு புலி ஆட்டம் | ✓ | ✓ | — | — | — |
+| Pulli Kolam-inspired single-loop | புள்ளிக் கோலம் | ✓ | ✓ | — | — | — |
 
-The two magic-square types generate unique solutions. Aadu Puli Attam generates a unique winning opening, with one immediate capture or one necessary prerequisite move against every legal defender reply; 32 seeds per supported band passed the shared proof. Bhadra Ganita uses ordinary rows, columns and diagonals, while Sarvatobhadra uses a four-by-four square with all eight cyclic diagonals. The latter's two bands are individually checked by the shared logical-difficulty proof; a 64-seed sample in each band passed. These are engineering proof categories, not empirical ratings.
+The two magic-square types generate unique solutions. Aadu Puli Attam generates a unique winning opening, with one immediate capture or one necessary prerequisite move against every legal defender reply; 32 seeds per supported band passed the shared proof. Bhadra Ganita uses ordinary rows, columns and diagonals, while Sarvatobhadra uses a four-by-four square with all eight cyclic diagonals. The latter's two bands are individually checked by the shared logical-difficulty proof; a 64-seed sample in each band passed. Pulli Kolam-inspired practice qualifies local degree deductions and necessary combined connectivity deductions with 32 procedural anchors per band. These are engineering proof categories, not empirical ratings.
 
 Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Native practice only; neither daily or competitive access nor Android gameplay is implied.
