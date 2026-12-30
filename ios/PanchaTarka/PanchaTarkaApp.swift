@@ -13,7 +13,7 @@ struct PanchaTarkaApp: App {
 private struct SquarePracticeView: View {
     @State private var session: SquarePractice?
     @State private var family: SquareFamily = .magic
-    private enum PracticeMode:Equatable {case square,hunt,loop,knight,relay}
+    private enum PracticeMode:Equatable {case square,hunt,loop,knight,relay,mill}
     @State private var mode:PracticeMode = .square
     @State private var wrapDiagonal: Int?
     @State private var selected: Int?
@@ -45,6 +45,8 @@ private struct SquarePracticeView: View {
                     KnightPracticeView()
                 } else if mode == .relay {
                     RelayPracticeView()
+                } else if mode == .mill {
+                    MillPracticeView()
                 } else {
                     difficultyControls
                     if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
@@ -122,6 +124,7 @@ private struct SquarePracticeView: View {
                     loopButton.id("loop")
                     knightButton.id("knight")
                     relayButton.id("relay")
+                    millButton.id("mill")
                 }.fixedSize(horizontal: true, vertical: false)
             }
             .onChange(of: mode) { _,active in
@@ -131,6 +134,7 @@ private struct SquarePracticeView: View {
                 case .loop:proxy.scrollTo("loop",anchor:.center)
                 case .knight:proxy.scrollTo("knight",anchor:.center)
                 case .relay:proxy.scrollTo("relay",anchor:.center)
+                case .mill:proxy.scrollTo("mill",anchor:.center)
                 }
             }
             .onChange(of: family) { _,active in
@@ -237,6 +241,26 @@ private struct SquarePracticeView: View {
         .buttonStyle(.plain).disabled(pending)
         .accessibilityAddTraits(mode == .relay ? [.isSelected] : [])
         .accessibilityLabel("Pallanguzhi, Seed-sowing tactics")
+    }
+
+    private var millButton: some View {
+        Button {
+            guard !pending, mode != .mill else { return }
+            save(); mode = .mill
+        } label: {
+            VStack(spacing: 3) {
+                Text("Navakankari").font(.subheadline.bold())
+                Text("ಸಾಲು ಮನೆ ಆಟ").font(.caption.weight(.medium)).foregroundStyle(mode == .mill ? gold : goldText)
+            }
+            .padding(.vertical,8).padding(.horizontal,10)
+            .frame(minHeight:44)
+            .background(mode == .mill ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
+            .foregroundStyle(mode == .mill ? .white : ink)
+            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
+        }
+        .buttonStyle(.plain).disabled(pending)
+        .accessibilityAddTraits(mode == .mill ? [.isSelected] : [])
+        .accessibilityLabel("Navakankari, Nine Men’s Morris placement tactics")
     }
 
     private func changeFamily(_ next: SquareFamily) {

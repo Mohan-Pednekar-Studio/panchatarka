@@ -193,3 +193,20 @@ test('Pallanguzhi-inspired local practice is separately selectable and replayabl
   assert.match(read('Package.swift'),/"RelayPracticeState.swift"/);
   assert.match(read('docs/puzzle-difficulty-matrix.md'),/Pallanguzhi-inspired relay sowing.*✓ \| ✓ \| — \| — \| —/);
 });
+
+test('Navakankari placement tactics use independent deterministic replay and real board lines',()=>{
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const view=read('ios/PanchaTarka/MillPracticeView.swift');
+  const state=read('ios/PanchaTarka/MillPracticeState.swift');
+  assert.ok(app.includes('Navakankari'));
+  assert.ok(app.includes('ಸಾಲು ಮನೆ ಆಟ'));
+  assert.match(app,/MillPracticeView\(\)/);
+  assert.match(view,/MillPlacementGenerator\.lines/);
+  assert.match(view,/Select intersection/);
+  assert.match(view,/accessibilityReduceMotion/);
+  assert.match(view,/confirmationDialog/);
+  assert.match(state,/panchatarka\.practice\.mill-placement\.v1/);
+  assert.match(state,/MillPlacementGenerator\.replay/);
+  assert.match(read('Package.swift'),/"MillPracticeState.swift"/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Navakankari placement tactics.*✓ \| ✓ \| — \| — \| —/);
+});
