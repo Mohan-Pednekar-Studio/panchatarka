@@ -14,3 +14,7 @@ This is an internal development preview, not a public release. iOS includes loca
 Local scaffold checks (and run swift test -c release for the real engine practice): `node --test tools/scaffold.test.mjs`.
 
 Publicly visible source; not open-source licensed. See [LICENSE](LICENSE).
+
+### Local-only public native preparation
+
+The XcodeGen `PanchaTarka Public` scheme uses the dedicated release-style Public configuration and the shared `config/release-profiles.json` admission contract. It opens the real collection and existing solo boards with local saves only; it never instantiates the daily model. The existing `PanchaTarka` Debug/Release scheme used by Internal Dev and its TestFlight workflow is unchanged. Do not install the local Public build over an existing Internal Dev save or distribute it; bundle identity is deliberately unchanged, and actual unsigned/device/archive verification is still pending. See [the Android practice guide](android/README.md) for independently implemented routes and device-verification status; this iOS change establishes no Android parity claim.

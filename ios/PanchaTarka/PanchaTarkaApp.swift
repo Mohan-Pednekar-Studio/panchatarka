@@ -4,7 +4,14 @@ import PuzzleMechanics
 @main
 struct PanchaTarkaApp: App {
     var body: some Scene {
-        WindowGroup { PracticeHubView() }
+        WindowGroup {
+#if PANCHATARKA_PUBLIC
+            // The dedicated public binary cannot construct the daily hub.
+            PublicPracticeHubView()
+#else
+            PracticeHubView()
+#endif
+        }
     }
 }
 
