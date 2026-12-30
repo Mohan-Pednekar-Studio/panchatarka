@@ -9,11 +9,18 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: 0.1.0
     CURRENT_PROJECT_VERSION: 1
+packages:
+  PuzzleCore:
+    url: https://github.com/mohanpednekar/puzzlecore.git
+    revision: 0b66a43863944228148525a862fcc0bc94c37831
 targets:
   PanchaTarka:
     type: application
     platform: iOS
     sources: [PanchaTarka]
+    dependencies:
+      - package: PuzzleCore
+        product: PuzzleMechanics
     # XcodeGen generates a real dictionary/arrays in the archive's Info.plist;
     # App Store validation requires a launch screen and all iPad orientations.
     info:

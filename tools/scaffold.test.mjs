@@ -12,9 +12,12 @@ test('Worldwide India-focused product has its own namespaces', () => {
   assert.match(read('ios/project.yml'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
   assert.match(read('android/app/build.gradle.kts'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
 });
-test('Unreleased shell has no live dependencies or promotion', () => {
-  assert.equal(product.engine.revision, null);
-  assert.equal(product.engine.status, 'awaiting-neutral-engine');
+test('Unreleased iOS practice pins only the reviewed shared mechanics package', () => {
+  assert.match(product.engine.revision, /^[0-9a-f]{40}$/);
+  assert.equal(product.engine.status, 'ios-practice-pinned');
+  assert.ok(read('ios/project.yml').includes('revision: '+product.engine.revision));
+  assert.ok(read('Package.swift').includes('revision: "'+product.engine.revision+'"'));
+  assert.match(read('ios/project.yml'), /product: PuzzleMechanics/);
   assert.ok(Object.values(product.release).every(value => value === false));
   assert.equal(product.crossPromotion.enabled, false);
   assert.equal(product.crossPromotion.optInNavigation, true);
@@ -38,13 +41,18 @@ test('first internal archive is only centrally admitted, exact, latest-green and
   assert.match(source,/ios-testflight\.yml@[0-9a-f]{40}/,'Require exact shared workflow before marking this source ready');
 });
 
-test('internal iOS preview is honest and allows large-text overflow', () => {
+test('internal iOS practice is accessible and has genuine engine generation', () => {
   const source = read('ios/PanchaTarka/PanchaTarkaApp.swift');
-  assert.ok(source.includes('Development preview. Puzzles are not available yet.'));
-  assert.ok(source.includes('ViewThatFits(in: .vertical)'));
-  assert.match(source, /ScrollView\s*\{\s*PreviewContent\(\)/);
+  const game = read('ios/PanchaTarka/MagicSquareSession.swift');
+  assert.ok(source.includes('Local practice · more puzzle families coming'));
+  assert.ok(source.includes('ScrollView {'));
   assert.ok(source.includes('.accessibilityAddTraits(.isHeader)'));
+  assert.ok(source.includes('confirmationDialog'));
+  assert.ok(game.includes('CalibratedPuzzleGenerator.generate'));
+  assert.ok(game.includes('CalibratedPuzzleGenerator.replay'));
+  assert.ok(game.includes('Rules.conflicts'));
   assert.doesNotMatch(source, /UIScreen\.main|\.lineLimit\(1\)|\.minimumScaleFactor\(/);
+  assert.match(read('.github/workflows/ci.yml'), /engine-practice:\s*\n\s*runs-on: ubuntu-latest/);
 });
 
 test('iPad multitasking archive has a real launch screen and all four orientations', () => {

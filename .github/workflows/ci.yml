@@ -14,3 +14,11 @@ jobs:
         with:
           node-version: 22
       - run: node --test tools/*.test.mjs
+  engine-practice:
+    runs-on: ubuntu-latest
+    container: swift:6.0-noble
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: swift test -c release
