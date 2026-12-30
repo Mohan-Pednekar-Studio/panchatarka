@@ -13,7 +13,8 @@ struct PanchaTarkaApp: App {
 private struct SquarePracticeView: View {
     @State private var session: SquarePractice?
     @State private var family: SquareFamily = .magic
-    @State private var showingHunt = false
+    private enum PracticeMode:Equatable {case square,hunt,loop}
+    @State private var mode:PracticeMode = .square
     @State private var wrapDiagonal: Int?
     @State private var selected: Int?
     @State private var checking = false
@@ -36,8 +37,10 @@ private struct SquarePracticeView: View {
         ScrollView {
             VStack(spacing: 18) {
                 header
-                if showingHunt {
+                if mode == .hunt {
                     HuntPracticeView()
+                } else if mode == .loop {
+                    LoopPracticeView()
                 } else {
                     difficultyControls
                     if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
@@ -88,7 +91,7 @@ private struct SquarePracticeView: View {
         VStack(spacing: 6) {
             PanchaBrandTitle()
             familySelector.padding(.top, 8)
-            if !showingHunt {
+            if mode == .square {
                 Text(family == .magic ? "Magic Square" : "Pandiagonal Magic Square")
                     .font(.title3.bold()).multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
@@ -112,19 +115,24 @@ private struct SquarePracticeView: View {
                     familyButton(.magic).id("magic")
                     familyButton(.pandiagonal).id("pandiagonal")
                     huntButton.id("hunt")
+                    loopButton.id("loop")
                 }.fixedSize(horizontal: true, vertical: false)
             }
-            .onChange(of: showingHunt) { _,active in
-                if active { proxy.scrollTo("hunt",anchor:.center) }
+            .onChange(of: mode) { _,active in
+                switch active {
+                case .square:proxy.scrollTo(family.rawValue,anchor:.center)
+                case .hunt:proxy.scrollTo("hunt",anchor:.center)
+                case .loop:proxy.scrollTo("loop",anchor:.center)
+                }
             }
             .onChange(of: family) { _,active in
-                if !showingHunt { proxy.scrollTo(active.rawValue,anchor:.center) }
+                if mode == .square { proxy.scrollTo(active.rawValue,anchor:.center) }
             }
         }
     }
 
     private func familyButton(_ option: SquareFamily) -> some View {
-        let active = !showingHunt && family == option
+        let active = mode == .square && family == option
         let roman = option == .magic ? "Bhadra Ganita" : "Sarvatobhadra"
         let native = option == .magic ? "भद्रगणित" : "सर्वतोभद्र"
         return Button { changeFamily(option) } label: {
@@ -145,27 +153,47 @@ private struct SquarePracticeView: View {
 
     private var huntButton: some View {
         Button {
-            guard !pending, !showingHunt else { return }
-            save(); showingHunt = true
+            guard !pending, mode != .hunt else { return }
+            save(); mode = .hunt
         } label: {
             VStack(spacing: 3) {
                 Text("Aadu Puli Attam").font(.subheadline.bold())
-                Text("ஆடு புலி ஆட்டம்").font(.caption.weight(.medium)).foregroundStyle(showingHunt ? gold : goldText)
+                Text("ஆடு புலி ஆட்டம்").font(.caption.weight(.medium)).foregroundStyle(mode == .hunt ? gold : goldText)
             }
             .padding(.vertical,8).padding(.horizontal,10)
             .frame(minHeight:44)
-            .background(showingHunt ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
-            .foregroundStyle(showingHunt ? .white : ink)
+            .background(mode == .hunt ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
+            .foregroundStyle(mode == .hunt ? .white : ink)
             .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
         }
         .buttonStyle(.plain).disabled(pending)
-        .accessibilityAddTraits(showingHunt ? [.isSelected] : [])
+        .accessibilityAddTraits(mode == .hunt ? [.isSelected] : [])
         .accessibilityLabel("Aadu Puli Attam, Goat and Tiger")
+    }
+
+    private var loopButton: some View {
+        Button {
+            guard !pending, mode != .loop else { return }
+            save(); mode = .loop
+        } label: {
+            VStack(spacing: 3) {
+                Text("Pulli Kolam").font(.subheadline.bold())
+                Text("புள்ளிக் கோலம்").font(.caption.weight(.medium)).foregroundStyle(mode == .loop ? gold : goldText)
+            }
+            .padding(.vertical,8).padding(.horizontal,10)
+            .frame(minHeight:44)
+            .background(mode == .loop ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
+            .foregroundStyle(mode == .loop ? .white : ink)
+            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
+        }
+        .buttonStyle(.plain).disabled(pending)
+        .accessibilityAddTraits(mode == .loop ? [.isSelected] : [])
+        .accessibilityLabel("Pulli Kolam-inspired, Single-loop practice")
     }
 
     private func changeFamily(_ next: SquareFamily) {
         guard !pending else { return }
-        showingHunt = false
+        mode = .square
         guard next != family else { return }
         // Each family's existing board persists independently and never needs
         // replacement confirmation merely for switching views.

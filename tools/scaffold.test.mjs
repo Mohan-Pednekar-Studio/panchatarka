@@ -138,3 +138,23 @@ test('Aadu Puli Attam practice uses the reviewed neutral tactical engine and iso
   assert.match(read('Package.swift'),/"HuntPracticeState.swift"/);
   assert.match(read('docs/puzzle-difficulty-matrix.md'),/Aadu Puli Attam.*✓ \| ✓ \| — \| — \| —/);
 })
+
+test('Kolam-inspired practice uses actual loop rule validation and an isolated durable snapshot',()=>{
+  const app=read('ios/PanchaTarka/PanchaTarkaApp.swift');
+  const loop=read('ios/PanchaTarka/LoopPracticeView.swift');
+  const state=read('ios/PanchaTarka/LoopPracticeState.swift');
+  assert.ok(app.includes('Pulli Kolam'));
+  assert.ok(app.includes('புள்ளிக் கோலம்'));
+  assert.match(app,/LoopPracticeView\(\)/);
+  assert.match(loop,/LoopPracticeGenerator\.edges/);
+  assert.match(loop,/SolvedLoop\(points:vertices/);
+  assert.match(loop,/accessibilityReduceMotion/);
+  assert.match(loop,/frame\(width:44,height:44\)/);
+  assert.match(loop,/onDisappear \{ generation=UUID\(\) \}/);
+  assert.match(state,/panchatarka\.practice\.single-loop\.v1/);
+  assert.match(state,/LoopPracticeGenerator\.replay/);
+  assert.match(state,/puzzle\.isSolved\(links\)/);
+  assert.match(state,/puzzle\.boundary\(links\)/);
+  assert.match(read('Package.swift'),/"LoopPracticeState.swift"/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Pulli Kolam-inspired single-loop.*✓ \| ✓ \| — \| — \| —/);
+})
