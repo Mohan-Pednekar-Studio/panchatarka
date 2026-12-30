@@ -21,7 +21,7 @@ test('Unreleased iOS practice pins only the reviewed shared mechanics package', 
   assert.ok(Object.values(product.release).every(value => value === false));
   assert.equal(product.crossPromotion.enabled, false);
   assert.equal(product.crossPromotion.optInNavigation, true);
-  assert.equal(product.crossPromotion.sisterProduct, 'pentastellar');
+  assert.equal(product.crossPromotion.sisterProduct, 'puzzall');
   assert.doesNotMatch(read('android/app/src/main/AndroidManifest.xml'), /uses-permission|provider/);
 });
 test('first signed shell has an opaque full-size icon',()=>{
