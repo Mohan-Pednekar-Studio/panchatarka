@@ -261,3 +261,16 @@ test('daily file backend is isolated and conditional, not a practice store or pr
   assert.match(file, /e.key == key/);
   assert.doesNotMatch(file, /UserDefaults|\.practice\.|URLSession|GameKit/);
 });
+
+test('local daily coordinator pins, admits, replays and reconciles without practice fallback', () => {
+  const file = read('ios/PanchaTarka/LocalDailyCoordinator.swift');
+  assert.match(file, /actor LocalDailyCoordinator/);
+  assert.match(file, /LocalDailyFileStore\(parentDirectory: parentDirectory\)/);
+  assert.match(file, /Task\.detached/);
+  assert.match(file, /LocalDailyPersistence\.resolveProfile/);
+  assert.match(file, /storage\.compareAndSwap/);
+  assert.match(file, /opened\.revision != token\.revision/);
+  assert.match(file, /prepared\.admission == token\.admission/);
+  assert.match(file, /LocalDailyPersistence\.open/);
+  assert.doesNotMatch(file, /UserDefaults|\.practice\.|URLSession|GameKit|Date\(\)/);
+});
