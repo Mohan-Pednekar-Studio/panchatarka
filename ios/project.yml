@@ -12,7 +12,7 @@ settings:
 packages:
   PuzzleCore:
     url: https://github.com/mohanpednekar/puzzlecore.git
-    revision: 1a47eba8e1639fc16e3732577dec20e33f8aa6b4
+    revision: 68ed96973a435a0e673e6cc7e4f8635337ee3711
 targets:
   PanchaTarka:
     type: application
