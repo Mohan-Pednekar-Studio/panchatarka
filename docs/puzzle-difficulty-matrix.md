@@ -1,6 +1,6 @@
 # Puzzle difficulty support
 
-PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size or speed. The current internal practice families use the first two qualified bands; higher common bands are not artificially offered.
+PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size or speed. Each family offers its own qualified common bands; higher common bands are not artificially offered.
 
 | Puzzle family | Native name | Beginner | Easy | Medium | Hard | Expert |
 |---|---|:---:|:---:|:---:|:---:|:---:|
@@ -8,7 +8,8 @@ PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size o
 | Sarvatobhadra (Pandiagonal Magic Square) | सर्वतोभद्र | ✓ | ✓ | — | — | — |
 | Aadu Puli Attam (Goat & Tiger) | ஆடு புலி ஆட்டம் | ✓ | ✓ | — | — | — |
 | Pulli Kolam-inspired single-loop | புள்ளிக் கோலம் | ✓ | ✓ | — | — | — |
+| Turagapada (Knight’s Tour) | तुरगपद | ✓ | ✓ | ✓ | ✓ | — |
 
-The two magic-square types generate unique solutions. Aadu Puli Attam generates a unique winning opening, with one immediate capture or one necessary prerequisite move against every legal defender reply; 32 seeds per supported band passed the shared proof. Bhadra Ganita uses ordinary rows, columns and diagonals, while Sarvatobhadra uses a four-by-four square with all eight cyclic diagonals. The latter's two bands are individually checked by the shared logical-difficulty proof; a 64-seed sample in each band passed. Pulli Kolam-inspired practice qualifies local degree deductions and necessary combined connectivity deductions with 32 procedural anchors per band. These are engineering proof categories, not empirical ratings.
+The two magic-square types generate unique solutions. Aadu Puli Attam generates a unique winning opening, with one immediate capture or one necessary prerequisite move against every legal defender reply; 32 seeds per supported band passed the shared proof. Bhadra Ganita uses ordinary rows, columns and diagonals, while Sarvatobhadra uses a four-by-four square with all eight cyclic diagonals. The latter's two bands are individually checked by the shared logical-difficulty proof; a 64-seed sample in each band passed. Pulli Kolam-inspired practice qualifies local degree deductions and necessary combined connectivity deductions with 32 procedural anchors per band. Turagapada’s first four bands each passed 3/3 exact generated/replayed anchors (seeds 1, 42, 314); Expert passed 2/3, with generation/replay taking around 27–33 seconds on the accepted seeds. Expert is not offered in this on-demand practice build; prewarming and reliability require separate validation. These are engineering proof categories, not empirical ratings.
 
 Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Native practice only; neither daily or competitive access nor Android gameplay is implied.

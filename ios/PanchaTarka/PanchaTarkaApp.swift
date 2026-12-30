@@ -13,7 +13,7 @@ struct PanchaTarkaApp: App {
 private struct SquarePracticeView: View {
     @State private var session: SquarePractice?
     @State private var family: SquareFamily = .magic
-    private enum PracticeMode:Equatable {case square,hunt,loop}
+    private enum PracticeMode:Equatable {case square,hunt,loop,knight}
     @State private var mode:PracticeMode = .square
     @State private var wrapDiagonal: Int?
     @State private var selected: Int?
@@ -41,6 +41,8 @@ private struct SquarePracticeView: View {
                     HuntPracticeView()
                 } else if mode == .loop {
                     LoopPracticeView()
+                } else if mode == .knight {
+                    KnightPracticeView()
                 } else {
                     difficultyControls
                     if pending { ProgressView("Preparing your puzzle…").padding(.vertical, 8) }
@@ -116,6 +118,7 @@ private struct SquarePracticeView: View {
                     familyButton(.pandiagonal).id("pandiagonal")
                     huntButton.id("hunt")
                     loopButton.id("loop")
+                    knightButton.id("knight")
                 }.fixedSize(horizontal: true, vertical: false)
             }
             .onChange(of: mode) { _,active in
@@ -123,6 +126,7 @@ private struct SquarePracticeView: View {
                 case .square:proxy.scrollTo(family.rawValue,anchor:.center)
                 case .hunt:proxy.scrollTo("hunt",anchor:.center)
                 case .loop:proxy.scrollTo("loop",anchor:.center)
+                case .knight:proxy.scrollTo("knight",anchor:.center)
                 }
             }
             .onChange(of: family) { _,active in
@@ -189,6 +193,26 @@ private struct SquarePracticeView: View {
         .buttonStyle(.plain).disabled(pending)
         .accessibilityAddTraits(mode == .loop ? [.isSelected] : [])
         .accessibilityLabel("Pulli Kolam-inspired, Single-loop practice")
+    }
+
+    private var knightButton: some View {
+        Button {
+            guard !pending, mode != .knight else { return }
+            save(); mode = .knight
+        } label: {
+            VStack(spacing: 3) {
+                Text("Turagapada").font(.subheadline.bold())
+                Text("तुरगपद").font(.caption.weight(.medium)).foregroundStyle(mode == .knight ? gold : goldText)
+            }
+            .padding(.vertical,8).padding(.horizontal,10)
+            .frame(minHeight:44)
+            .background(mode == .knight ? forest : Color.clear,in:RoundedRectangle(cornerRadius:12))
+            .foregroundStyle(mode == .knight ? .white : ink)
+            .overlay(RoundedRectangle(cornerRadius:12).strokeBorder(forest.opacity(0.4)))
+        }
+        .buttonStyle(.plain).disabled(pending)
+        .accessibilityAddTraits(mode == .knight ? [.isSelected] : [])
+        .accessibilityLabel("Turagapada, Knight’s Tour")
     }
 
     private func changeFamily(_ next: SquareFamily) {
