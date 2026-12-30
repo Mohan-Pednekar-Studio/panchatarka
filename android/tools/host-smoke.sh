@@ -27,6 +27,11 @@ python3 "$android/tools/host-practice-smoke.py" "$out/lib/libPuzzleMechanicsC.so
 java -m jdk.compiler/com.sun.tools.javac.Main -d "$out/classes" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/SquarePracticeTransport.java" \
-  "$android/tools/NativeSquareSmoke.java"
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/PracticeRecord.java" \
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/PracticeRecovery.java" \
+  "$android/tools/NativeSquareSmoke.java" \
+  "$android/tools/PracticeRecordSmoke.java"
 java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
   com.mohanpednekar.panchatarka.NativeSquareSmoke "$out/fixtures.json"
+java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
+  com.mohanpednekar.panchatarka.PracticeRecordSmoke
