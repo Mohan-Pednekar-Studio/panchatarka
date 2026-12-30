@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
-const families=['magic','pandiagonal','hunt','loop','knight','relay','mill'];
+const names={magic:'Bhadra Ganita',pandiagonal:'Sarvatobhadra',hunt:'Aadu Puli Attam',loop:'Pulli Kolam',knight:'Turagapada',relay:'Pallanguzhi',mill:'Navakankari'};
+const families=Object.keys(names);
+// Compare the same visible rendering and each positional accessible button label on both launches.
+// innerText uses layout line breaks; toHaveText defaults to concatenated DOM textContent.
+async function boardEvidence(page){const board=page.locator('#board');return {text:await board.innerText(),controls:await board.getByRole('button').evaluateAll(buttons=>buttons.map(b=>({label:b.getAttribute('aria-label'),text:b.innerText,disabled:b.disabled})))};}
 async function dismissLaunch(page){
   const notice=page.getByRole('dialog',{name:'Web preview'});
   await expect(notice).toBeVisible();
@@ -23,7 +27,7 @@ async function choose(page,family,difficulty='beginner'){
   for(let attempt=0;attempt<4;attempt++){
     await page.getByRole('button',{name:'Play / resume'}).click();await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
     if((await page.locator('#status').textContent()).includes('could not be prepared'))continue;
-    await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible();await expect(page.getByRole('dialog',{name:'Web preview'})).not.toBeVisible();return;
+    await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible();await expect(page.locator('#title')).toHaveText(names[family]+' · '+difficulty[0].toUpperCase()+difficulty.slice(1));await expect(page.getByRole('dialog',{name:'Web preview'})).not.toBeVisible();return;
   }
   throw Error(`No qualified ${family} puzzle`);
 }
@@ -47,8 +51,8 @@ test('actual static engine opens all seven families, uses visible controls, pers
   else await page.locator('#inputs').getByRole('button',{name:/Place at point/}).first().click();
   await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
   await expect(page.locator('#status')).not.toHaveText(/Move unavailable|not saved/);
-  const previous=await page.locator('#board').innerText();
-  await page.reload();await dismissLaunch(page);await choose(page,family);await expect(page.locator('#board')).toHaveText(previous);
+  const previous=await boardEvidence(page);
+  await page.reload();await dismissLaunch(page);await choose(page,family);await expect.poll(()=>boardEvidence(page)).toEqual(previous);
  }
  await expect(page.getByRole('button',{name:'New puzzle'})).toBeVisible();
  await expect(page.getByRole('button',{name:/buy|purchase|subscribe|sign in|league/i})).toHaveCount(0);
