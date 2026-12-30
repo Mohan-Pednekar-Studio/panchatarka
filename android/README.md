@@ -28,9 +28,11 @@ Run `bash android/tools/host-smoke.sh ENGINE JNI_INCLUDE JNI_PLATFORM_INCLUDE EM
 
 ## Deliberate unsigned Ubuntu package proof
 
-The optional `Android consumer package proof` workflow runs only on a PR
-that changes its workflow file (same-repository branches only), or on an
-explicit manual dispatch. Its standard Ubuntu runner must already provide
+The `Android consumer package proof` workflow runs on PRs from the same
+repository that change its workflow, Android application source/resources,
+Gradle build definitions, Android tooling or the graph host contract test,
+or on explicit manual dispatch. Documentation-only and iOS-only changes do
+not run this proof. Its standard Ubuntu runner must already provide
 API 35, SDK build tools 34.0.0 and 35.0.0, the actual neutral engine's
 NDK r30 and Java 17. Gradle 8.9 or a compatible installed 8.x is preferred.
 When the standard runner supplies Gradle 9.x instead, the workflow obtains

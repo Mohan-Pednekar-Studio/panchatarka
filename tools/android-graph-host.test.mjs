@@ -24,3 +24,24 @@ test('native Android graph routes remain local and separate from existing square
   for(const word of ['Legal destinations','Select a tiger','Tap a link','Undo','Reload saved practice']) assert.ok(activity.includes(word));
   assert.doesNotMatch(activity+store, /SharedPreferences|File\([^\n]*sarvatobhadra|URLSession|firebase|GameCenter/i);
 });
+
+test('Android package proof naturally runs for Android application and host proof changes only',()=>{
+  const proof=read('.github/workflows/android-consumer-proof.yml');
+  const trigger=proof.slice(0,proof.indexOf('permissions:'));
+  const paths=[...trigger.matchAll(/^      - '([^']+)'$/gm)].map(m=>m[1]);
+  assert.deepEqual(paths,[
+    '.github/workflows/android-consumer-proof.yml','android/app/src/main/**',
+    'android/app/build.gradle.kts','android/build.gradle.kts','android/settings.gradle.kts',
+    'android/tools/**','tools/android-graph-host.test.mjs','!android/**/*.md'
+  ]);
+  assert.match(trigger,/^  pull_request:$/m);
+  assert.match(trigger,/^  workflow_dispatch:$/m);
+  assert.doesNotMatch(trigger,/^  (push|schedule):/m);
+  assert.match(proof,/runs-on: ubuntu-24.04/);
+  assert.match(proof,/github.event.pull_request.head.repo.full_name == github.repository/);
+  assert.match(proof,/test "\$\(git rev-parse HEAD\)" = "\$EXPECTED_SHA"/);
+  assert.match(proof,/-PunsignedConsumerProof=true :app:assembleDebug/);
+  assert.match(proof,/app-debug-unsigned\.apk/);
+  assert.match(proof,/check-consumer-apk\.py/);
+  assert.doesNotMatch(proof,/runs-on: macos|upload-artifact|secrets: inherit/);
+});

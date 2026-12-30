@@ -1,11 +1,18 @@
 name: Android consumer package proof
 
-# Deliberate workflow-change PR only; subsequently manual. Never a required
-# PR or Mac gate. No credentials, release signing, artifact upload or deployment.
+# Android source/tooling PRs only, or a deliberate manual check. No docs-only
+# or iOS/Mac run. No credentials, release signing, artifact upload or deployment.
 on:
   pull_request:
     paths:
       - '.github/workflows/android-consumer-proof.yml'
+      - 'android/app/src/main/**'
+      - 'android/app/build.gradle.kts'
+      - 'android/build.gradle.kts'
+      - 'android/settings.gradle.kts'
+      - 'android/tools/**'
+      - 'tools/android-graph-host.test.mjs'
+      - '!android/**/*.md'
   workflow_dispatch:
 
 permissions:
