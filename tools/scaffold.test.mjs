@@ -232,7 +232,7 @@ test('native navigation exposes every engine-backed family and does not claim a 
   const root = read('ios/PanchaTarka/PanchaTarkaApp.swift');
   const hub = read('ios/PanchaTarka/PracticeHubView.swift');
   const catalog = read('ios/PanchaTarka/PracticeCatalog.swift');
-  assert.match(root, /WindowGroup \{ PracticeHubView\(\) \}/);
+  assert.match(root, /#else\s+PracticeHubView\(\)\s+#endif/);
   for (const [family,view] of [['magic','SquarePracticeView(family: .magic)'], ['pandiagonal','SquarePracticeView(family: .pandiagonal)'], ['hunt','HuntPracticeView()'], ['loop','LoopPracticeView()'], ['knight','KnightPracticeView()'], ['relay','RelayPracticeView()'], ['mill','MillPracticeView()']]) {
     assert.ok(hub.includes('case .' + family + ':'));
     assert.ok(hub.includes(view));

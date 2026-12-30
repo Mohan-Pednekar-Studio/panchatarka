@@ -36,6 +36,39 @@ import SwiftUI
     }
 }
 
+/// The public product presents real local practice directly. It uses the
+/// same titled collection, family routes, existing boards and durable saves
+/// as Internal Dev without creating a daily model or route.
+@MainActor struct PublicPracticeHubView: View {
+    private let admitted = NativePublicProfile.isAdmitted(bundle: .main)
+
+    var body: some View {
+        NavigationStack {
+            if admitted {
+                CollectionPracticeView()
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(for: PracticeFamily.self) { family in
+                        PracticeDestination(family: family)
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar(.visible, for: .navigationBar)
+                    }
+            } else {
+                PracticePage {
+                    VStack(spacing: 14) {
+                        PanchaBrandTitle()
+                        Text("Unable to open this version.")
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Please update the app.")
+                            .font(.subheadline)
+                    }
+                    .multilineTextAlignment(.center)
+                }
+            }
+        }
+    }
+}
+
 private struct PracticeDestination: View {
     let family: PracticeFamily
     var body: some View {
