@@ -285,3 +285,31 @@ test('daily typed board adapters are candidates and adopt only authoritative rep
   assert.match(file, /receipt\.accepted/);
   assert.doesNotMatch(file, /UserDefaults|\.practice\.|URLSession|GameKit|\.generate\(/);
 });
+
+test('native daily activation gates all five typed routes, isolates practice, and commits before rendering', () => {
+  const hub = read('ios/PanchaTarka/PracticeHubView.swift');
+  const native = read('ios/PanchaTarka/DailyNativeViews.swift');
+  const render = read('ios/PanchaTarka/DailyBoardRenderers.swift');
+  const gate = read('ios/PanchaTarka/LocalDailyPresentation.swift');
+  assert.match(hub, /navigationDestination\(for: LocalDailySlot.self\)/);
+  assert.match(hub, /navigationDestination\(for: PracticeFamily.self\)/);
+  assert.match(gate, /adapters.count == LocalDailyPlan.puzzleCount/);
+  assert.match(gate, /completed.count == session.completedCount/);
+  assert.match(native, /DailyPresentation\(ready\)/);
+  assert.match(native, /model.record\(candidate\)/);
+  assert.match(native, /original.reconcile\(candidate, with: result\)/);
+  assert.match(native, /requiresReload/);
+  assert.match(native, /accessibilityReduceMotion/);
+  assert.match(native, /typeSize.isAccessibilitySize/);
+  for (const kind of ['magic','pandiagonal','knight','hunt','loop','relay','mill']) assert.ok(render.includes('case .' + kind));
+  assert.doesNotMatch(native+render, /UserDefaults|\.practice\.|\.generate\(|SquarePracticeView\(|HuntPracticeView\(|LoopPracticeView\(|KnightPracticeView\(|RelayPracticeView\(|MillPracticeView\(/);
+  assert.doesNotMatch(native+render, /minimumScaleFactor|UIScreen\.main/);
+});
+
+test('SwiftUI serif title fonts use supported Font.system design initializer', () => {
+  for (const file of ['PanchaTarkaApp.swift','PracticeHubView.swift','DailyNativeViews.swift']) {
+    const source = read('ios/PanchaTarka/' + file);
+    assert.doesNotMatch(source, /\.design\(\.serif\)/);
+    assert.match(source, /\.system\(\.(largeTitle|title2), design: \.serif\)\.weight\(\.semibold\)/);
+  }
+});
