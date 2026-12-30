@@ -62,6 +62,9 @@ extension PracticeFamily {
 struct LocalDailyPlan: Sendable {
     static let version = 1
     static let puzzleCount = 5
+    // Bind admission to both immutable package pins. Change only with an
+    // explicit daily version migration.
+    static let engineRevision = "f8bcdc6a8be4d811017706b774f4b05a1a41607a"
     // Version 1 intentionally freezes the admitted family list: adding a
     // family, changing calibration or modifying generation requires a reviewed
     // version migration rather than silently replacing previously offered days.
@@ -69,6 +72,10 @@ struct LocalDailyPlan: Sendable {
     let day: LocalDailyDay
     let difficulty: Difficulty
     let slots: [LocalDailySlot]
+
+    var storageKey: String {
+        "\(LocalDailyProgress.namespace)|\(day.civilKey)|\(day.timeZoneID)|\(difficulty.rawValue)"
+    }
 
     private init(day: LocalDailyDay, difficulty: Difficulty, slots: [LocalDailySlot]) {
         self.day = day
@@ -120,7 +127,7 @@ enum LocalDailyPayload: Codable, Equatable, Sendable {
     case relay(RelayPracticeState.Snapshot)
     case mill(MillPracticeState.Snapshot)
 
-    fileprivate struct Identity: Equatable {
+    struct Identity: Codable, Equatable, Sendable {
         let family: PracticeFamily
         let recipe: Int
         let difficulty: Difficulty
@@ -174,9 +181,28 @@ struct LocalDailyBoard: Codable, Equatable, Sendable {
 
 /// Preparation is atomic, off the future UI thread: a generation miss leaves
 /// the day unavailable. No partial slate, silent fallback, or unqualified board.
+struct LocalDailyAdmission: Codable, Equatable, Sendable {
+    struct Receipt: Codable, Equatable, Sendable {
+        let slot: LocalDailySlot
+        let accepted: LocalDailyPayload.Identity
+    }
+    let version: Int
+    let engineRevision: String
+    let day: LocalDailyDay
+    let difficulty: Difficulty
+    let receipts: [Receipt]
+}
+
+/// Atomic preparation of all five validated unsolved boards.
 struct LocalDailyPrepared: Sendable {
     let plan: LocalDailyPlan
     let boards: [LocalDailyBoard]
+    var admission: LocalDailyAdmission {
+        .init(version: LocalDailyPlan.version, engineRevision: LocalDailyPlan.engineRevision,
+              day: plan.day, difficulty: plan.difficulty,
+              receipts: boards.map { .init(slot: $0.slot, accepted: $0.payload.identity) })
+    }
+
     private init(plan: LocalDailyPlan, boards: [LocalDailyBoard]) {
         self.plan = plan
         self.boards = boards
@@ -222,8 +248,7 @@ struct LocalDailyProgress: Sendable {
     }
     /// Intended per-day/per-band local key; no storage write occurs here.
     var storageKey: String {
-        let day = prepared.plan.day
-        return "\(Self.namespace)|\(day.civilKey)|\(day.timeZoneID)|\(prepared.plan.difficulty.rawValue)"
+        prepared.plan.storageKey
     }
 
     var snapshot: LocalDailySnapshot {

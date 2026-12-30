@@ -236,3 +236,17 @@ test('native navigation exposes every engine-backed family and does not claim a 
   assert.match(root, /onDisappear \{ generation = UUID\(\) \}/);
   assert.doesNotMatch(root, /familySelector|changeFamily/);
 });
+
+test('local daily admission uses immutable engine pins and opt-in heavier coverage', () => {
+  const daily = read('ios/PanchaTarka/LocalDaily.swift');
+  const pinned = daily.match(/static let engineRevision = "([0-9a-f]{40})"/);
+  assert.ok(pinned);
+  assert.ok(read('Package.swift').includes('revision: "' + pinned[1] + '"'));
+  assert.ok(read('ios/project.yml').includes('revision: ' + pinned[1]));
+  const coverage = read('Tests/PanchaPlayTests/LocalDailyCoverageTests.swift');
+  assert.match(coverage, /environment\["PANCHATARKA_FULL_DAILY_COVERAGE"\] == "1"/);
+  const persistence = read('ios/PanchaTarka/LocalDailyPersistence.swift');
+  assert.match(persistence, /compareAndSwap/);
+  assert.match(persistence, /stored.admission == prepared.admission/);
+  assert.doesNotMatch(persistence, /UserDefaults|\.practice\.|URLSession|Date\(\)/);
+});
