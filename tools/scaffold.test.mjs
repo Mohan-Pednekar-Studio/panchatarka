@@ -46,7 +46,17 @@ test('internal iOS practice is accessible and has genuine engine generation', ()
   const game = read('ios/PanchaTarka/MagicSquareSession.swift');
   assert.ok(source.includes('Local practice · more puzzle families coming'));
   assert.ok(source.includes('Bhadra Ganita'));
-  assert.ok(source.includes('भद्रगणित · Magic Square'));
+  assert.ok(source.includes('भद्रगणित'));
+  assert.ok(source.includes('Sarvatobhadra'));
+  assert.ok(source.includes('सर्वतोभद्र'));
+  assert.ok(source.includes('Pandiagonal Magic Square'));
+  assert.ok(source.includes('Show a wrapping diagonal'));
+  const other = read('ios/PanchaTarka/PandiagonalSession.swift');
+  const square = read('ios/PanchaTarka/SquarePractice.swift');
+  assert.ok(other.includes('PandiagonalPracticeGenerator.generate'));
+  assert.ok(other.includes('PandiagonalPracticeGenerator.replay'));
+  assert.ok(square.includes('panchatarka.practice.magic-square.v2'));
+  assert.ok(other.includes('panchatarka.practice.pandiagonal.v1'));
   assert.ok(source.includes('ScrollView {'));
   assert.ok(source.includes('.accessibilityAddTraits(.isHeader)'));
   assert.ok(source.includes('confirmationDialog'));

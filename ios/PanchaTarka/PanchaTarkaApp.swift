@@ -4,14 +4,16 @@ import PuzzleMechanics
 @main
 struct PanchaTarkaApp: App {
     var body: some Scene {
-        WindowGroup { MagicSquarePractice() }
+        WindowGroup { SquarePracticeView() }
     }
 }
 
 /// First playable internal practice. Engine proofs remain in PuzzleMechanics;
 /// the view, local practice progress and identity belong to PanchaTarka.
-private struct MagicSquarePractice: View {
-    @State private var session: MagicSquareSession?
+private struct SquarePracticeView: View {
+    @State private var session: SquarePractice?
+    @State private var family: SquareFamily = .magic
+    @State private var wrapDiagonal: Int?
     @State private var selected: Int?
     @State private var checking = false
     @State private var pending = false
@@ -23,9 +25,9 @@ private struct MagicSquarePractice: View {
     @State private var started = false
     @Environment(\.colorScheme) private var scheme
 
-    private let saveKey = "panchatarka.practice.magic-square.v2"
     private var forest: Color { Color(red: 0.12, green: 0.30, blue: 0.26) }
     private var gold: Color { Color(red: 0.85, green: 0.63, blue: 0.24) }
+    private var goldText: Color { scheme == .dark ? gold : Color(red: 0.55, green: 0.35, blue: 0.08) }
     private var surface: Color { scheme == .dark ? Color(red: 0.06, green: 0.12, blue: 0.10) : Color(red: 0.99, green: 0.96, blue: 0.89) }
     private var ink: Color { scheme == .dark ? .white : forest }
 
@@ -42,11 +44,12 @@ private struct MagicSquarePractice: View {
                         .buttonStyle(.borderedProminent).tint(forest)
                 }
                 if let session {
-                    board(session).id(session.puzzle.id)
+                    board(session).id(session.id)
+                    if family == .pandiagonal { diagonalControl }
                     if session.solved {
                         Label("Solved!", systemImage: "checkmark.seal.fill")
                             .font(.title2.bold()).foregroundStyle(ink)
-                        Button("Play another") { request(session.puzzle.difficulty) }
+                        Button("Play another") { request(session.difficulty) }
                             .buttonStyle(.borderedProminent).tint(forest).disabled(pending)
                     } else {
                         keypad(session)
@@ -79,24 +82,101 @@ private struct MagicSquarePractice: View {
     private var header: some View {
         VStack(spacing: 6) {
             Text("PanchaTarka").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            Text("पंचतर्क").font(.title2.weight(.semibold)).foregroundStyle(gold)
-            Label("Bhadra Ganita", systemImage: "square.grid.3x3.fill")
-                .font(.title3.bold()).padding(.top, 8)
-                .accessibilityLabel("Bhadra Ganita, Magic Square")
-            Text("भद्रगणित · Magic Square").font(.subheadline.weight(.medium))
+            Text("पंचतर्क").font(.title2.weight(.semibold)).foregroundStyle(goldText)
+            familySelector.padding(.top, 8)
+            Text(family == .magic ? "Magic Square" : "Pandiagonal Magic Square")
+                .font(.title3.bold()).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
             if let session {
-                Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
-                    .font(.subheadline).multilineTextAlignment(.center)
+                if family == .magic {
+                    Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                } else {
+                    Text("Use 1–16 exactly once. Each row, column and wrapping diagonal totals 34.")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                }
             }
         }
     }
 
+    private var familySelector: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { familyButton(.magic); familyButton(.pandiagonal) }
+            VStack(spacing: 8) { familyButton(.magic); familyButton(.pandiagonal) }
+        }
+    }
+
+    private func familyButton(_ option: SquareFamily) -> some View {
+        let active = family == option
+        let roman = option == .magic ? "Bhadra Ganita" : "Sarvatobhadra"
+        let native = option == .magic ? "भद्रगणित" : "सर्वतोभद्र"
+        return Button { changeFamily(option) } label: {
+            VStack(spacing: 3) {
+                Text(roman).font(.subheadline.bold())
+                Text(native).font(.caption.weight(.medium)).foregroundStyle(active ? gold.opacity(0.95) : goldText)
+            }
+            .padding(.vertical, 8).padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(active ? forest : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(active ? .white : ink)
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(forest.opacity(0.4)))
+        }
+        .buttonStyle(.plain).disabled(pending)
+        .accessibilityLabel(roman + (option == .magic ? ", Magic Square" : ", Pandiagonal Magic Square"))
+        .accessibilityAddTraits(active ? [.isSelected] : [])
+    }
+
+    private func changeFamily(_ next: SquareFamily) {
+        guard !pending, next != family else { return }
+        // Each family's existing board persists independently and never needs
+        // replacement confirmation merely for switching views.
+        save()
+        started = true
+        family = next
+        session = nil
+        selected = nil
+        checking = false
+        wrapDiagonal = nil
+        requestedDifficulty = .beginner
+        loadFailed = false
+        restoreFailed = false
+        pending = true
+        Task { @MainActor in await openInitial() }
+    }
+
+    // Illustrates rule geometry only; no answer, calculation or hint.
+    private func isWrappedCell(_ index: Int) -> Bool {
+        guard family == .pandiagonal, let wrapDiagonal else { return false }
+        let start = wrapDiagonal % 4, direction = wrapDiagonal < 4 ? 1 : -1
+        let row = index / 4, column = index % 4
+        return column == (start + direction * row + 4) % 4
+    }
+
+    private var diagonalControl: some View {
+        HStack {
+            Button {
+                wrapDiagonal = wrapDiagonal.map { ($0 + 1) % 8 } ?? 2
+            } label: {
+                Label(wrapDiagonal == nil ? "Show a wrapping diagonal" : "Next diagonal",
+                      systemImage: "arrow.turn.down.right")
+                    .frame(minHeight: 44)
+            }
+            .accessibilityHint("Highlights a diagonal's cells, including where it wraps across board edges")
+            if wrapDiagonal != nil {
+                Button("Hide") { wrapDiagonal = nil }
+                    .frame(minHeight: 44)
+            }
+        }
+        .buttonStyle(.bordered).tint(forest)
+        .disabled(pending)
+    }
+
     private var difficultyControls: some View {
         HStack(spacing: 10) {
-            ForEach(MagicSquareSession.supported) { level in
-                let active = level == (session?.puzzle.difficulty ?? requestedDifficulty)
+            ForEach(family.supported) { level in
+                let active = level == (session?.difficulty ?? requestedDifficulty)
                 Button {
-                    if level != session?.puzzle.difficulty { request(level) }
+                    if level != session?.difficulty { request(level) }
                 } label: {
                     Text(level == .beginner ? "Beginner" : "Easy")
                         .font(.subheadline.weight(.semibold))
@@ -112,18 +192,19 @@ private struct MagicSquarePractice: View {
         }
     }
 
-    private func board(_ game: MagicSquareSession) -> some View {
-        let size = game.puzzle.size
+    private func board(_ game: SquarePractice) -> some View {
+        let size = game.size
         let conflicts = checking ? game.conflicts : []
         return VStack(spacing: 8) {
             HStack {
                 Text("Target \(game.magicTotal)").font(.headline)
                 Spacer()
-                Text("\(game.filled)/\(game.puzzle.cellCount)").font(.subheadline.monospacedDigit())
+                Text("\(game.filled)/\(game.cellCount)").font(.subheadline.monospacedDigit())
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 5), count: size), spacing: 5) {
-                ForEach(0..<game.puzzle.cellCount, id: \.self) { cell in
-                    let given = game.puzzle.givens[cell] != nil
+                ForEach(0..<game.cellCount, id: \.self) { cell in
+                    let given = game.givens[cell] != nil
+                    let wrapped = isWrappedCell(cell)
                     Button {
                         if game.editable(cell) { selected = cell }
                     } label: {
@@ -139,11 +220,14 @@ private struct MagicSquarePractice: View {
                         .background(given ? gold.opacity(0.24) : selected == cell ? gold.opacity(0.48) : Color.primary.opacity(0.065),
                                     in: RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
-                            selected == cell ? gold : forest.opacity(0.45), lineWidth: selected == cell ? 3 : 1))
+                            selected == cell || wrapped ? goldText : forest.opacity(0.45), lineWidth: selected == cell || wrapped ? 3 : 1))
+                        .overlay(alignment: .topLeading) {
+                            if wrapped { Circle().fill(goldText).frame(width: 7,height: 7).padding(5) }
+                        }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Row \(cell / size + 1), column \(cell % size + 1), \(game.entries[cell].map(String.init) ?? "empty")")
-                    .accessibilityHint(given ? "Given" : conflicts.contains(cell) ? "Conflicts with the rules" : "Select cell")
+                    .accessibilityHint((given ? "Given" : conflicts.contains(cell) ? "Conflicts with the rules" : "Select cell") + (wrapped ? ", highlighted wrapping diagonal" : ""))
                     .accessibilityAddTraits(selected == cell ? [.isSelected] : [])
                     .disabled(given || game.solved || pending)
                 }
@@ -157,9 +241,9 @@ private struct MagicSquarePractice: View {
         }
     }
 
-    private func keypad(_ game: MagicSquareSession) -> some View {
+    private func keypad(_ game: SquarePractice) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
-            ForEach(game.puzzle.symbols, id: \.self) { value in
+            ForEach(game.symbols, id: \.self) { value in
                 Button { edit(value) } label: {
                     Text(String(value)).font(.headline.monospacedDigit())
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -172,7 +256,7 @@ private struct MagicSquarePractice: View {
         }
     }
 
-    private func controls(_ game: MagicSquareSession) -> some View {
+    private func controls(_ game: SquarePractice) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack { eraser; undo(game); check; newPuzzle(game) }
             VStack { HStack { eraser; undo(game) }; HStack { check; newPuzzle(game) } }
@@ -186,7 +270,7 @@ private struct MagicSquarePractice: View {
         Button { edit(nil) } label: { Label("Erase", systemImage: "eraser") }
             .disabled(selected == nil || pending)
     }
-    private func undo(_ game: MagicSquareSession) -> some View {
+    private func undo(_ game: SquarePractice) -> some View {
         Button { session?.undo(); checking = false; save() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
             .disabled(!game.canUndo || pending)
     }
@@ -194,8 +278,8 @@ private struct MagicSquarePractice: View {
         Button { checking.toggle() } label: { Label("Check", systemImage: "checkmark.circle") }
             .disabled(pending)
     }
-    private func newPuzzle(_ game: MagicSquareSession) -> some View {
-        Button { request(game.puzzle.difficulty) } label: { Label("New", systemImage: "arrow.clockwise") }
+    private func newPuzzle(_ game: SquarePractice) -> some View {
+        Button { request(game.difficulty) } label: { Label("New", systemImage: "arrow.clockwise") }
             .disabled(pending)
     }
 
@@ -206,14 +290,14 @@ private struct MagicSquarePractice: View {
     }
 
     private func save() {
-        guard let snapshot = session?.snapshot, let data = try? JSONEncoder().encode(snapshot) else { return }
-        UserDefaults.standard.set(data, forKey: saveKey)
+        guard let session, let data = session.snapshotData() else { return }
+        UserDefaults.standard.set(data, forKey: session.family.saveKey)
     }
 
     private func request(_ difficulty: Difficulty) {
         guard !pending else { return }
         requestedDifficulty = difficulty
-        if session?.hasProgress == true { confirmNew = true } else { load(difficulty) }
+        if session?.hasProgress == true || restoreFailed { confirmNew = true } else { load(difficulty) }
     }
 
     private func load(_ difficulty: Difficulty) {
@@ -224,16 +308,18 @@ private struct MagicSquarePractice: View {
         let id = UUID()
         generation = id
         let seed = UInt64.random(in: 1...UInt64.max)
+        let requestedFamily = family
         Task { @MainActor in
             let next = await Task.detached(priority: .userInitiated) {
-                MagicSquareSession.generate(difficulty: difficulty, seed: seed)
+                SquarePractice.generate(family: requestedFamily, difficulty: difficulty, seed: seed)
             }.value
-            guard generation == id else { return }
+            guard generation == id, family == requestedFamily else { return }
             pending = false
             if let next {
                 session = next
                 selected = nil
                 checking = false
+                wrapDiagonal = nil
                 save()
             } else {
                 loadFailed = true
@@ -243,11 +329,17 @@ private struct MagicSquarePractice: View {
 
     private func openInitial() async {
         pending = true
-        if let data = UserDefaults.standard.data(forKey: saveKey) {
-            if let snapshot = try? JSONDecoder().decode(MagicSquareSession.Snapshot.self, from: data),
-               let restored = await Task.detached(priority: .userInitiated, operation: { MagicSquareSession.restore(snapshot) }).value {
+        let requestedFamily = family
+        let token = UUID()
+        generation = token
+        if let data = UserDefaults.standard.data(forKey: requestedFamily.saveKey) {
+            let restored = await Task.detached(priority: .userInitiated) {
+                SquarePractice.restore(family: requestedFamily, data: data)
+            }.value
+            guard generation == token, family == requestedFamily else { return }
+            if let restored {
                 session = restored
-                requestedDifficulty = restored.puzzle.difficulty
+                requestedDifficulty = restored.difficulty
             } else {
                 restoreFailed = true
                 loadFailed = true
