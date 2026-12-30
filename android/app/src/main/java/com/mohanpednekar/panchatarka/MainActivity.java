@@ -11,17 +11,24 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.security.SecureRandom;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** First local Android practice slice: Sarvatobhadra, with native neutral rules. */
 public final class MainActivity extends Activity {
-    private final ExecutorService engine = Executors.newSingleThreadExecutor();
+    // Serialize actual engine and private file access across Activity recreation.
+    // A move already in flight can commit before the next Activity restores it.
+    private static final ExecutorService ENGINE = Executors.newSingleThreadExecutor();
+    private PracticeStore store;
+    private PracticeRecord savedRecord;
+    private boolean replaceInvalidRecord;
+    private final PracticeRecovery recovery = new PracticeRecovery();
     private final SecureRandom random = new SecureRandom();
     private final Button[] cells = new Button[SquarePracticeTransport.CELLS];
     private final Button[] numbers = new Button[SquarePracticeTransport.CELLS];
-    private Button beginner, easy, clear;
+    private Button beginner, easy, clear, reload;
     private TextView status;
     private int[] givens = new int[16], entries = new int[16];
     private boolean[] conflicts = new boolean[16];
@@ -53,13 +60,19 @@ public final class MainActivity extends Activity {
         status = label("Choose a difficulty to start.", 16);
         status.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
+        reload = button("Reload saved practice", this::restorePractice);
+        content.addView(reload);
 
         GridLayout board = new GridLayout(this);
         board.setColumnCount(4);
         board.setRowCount(4);
         for (int i = 0; i < cells.length; i++) {
             final int index = i;
-            cells[i] = button("·", () -> { selected = index; render(); });
+            cells[i] = button("·", () -> {
+                if (busy || !recovery.canWrite() || !ready || solved || givens[index] != 0) return;
+                selected = index;
+                render();
+            });
             addGridButton(board, cells[i]);
         }
         content.addView(board, new LinearLayout.LayoutParams(-1, -2));
@@ -77,12 +90,8 @@ public final class MainActivity extends Activity {
         content.addView(clear);
         render();
 
-        if (state != null && state.getString("seed") != null) {
-            String savedSeed = state.getString("seed");
-            String savedDifficulty = state.getString("difficulty");
-            int[] savedEntries = state.getIntArray("entries");
-            load(savedDifficulty, savedSeed, savedEntries);
-        }
+        store = new PracticeStore(getNoBackupFilesDir());
+        restorePractice();
     }
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
@@ -112,58 +121,137 @@ public final class MainActivity extends Activity {
         grid.addView(button, params);
     }
 
-    private void start(String level) {
-        load(level, Long.toUnsignedString(random.nextLong()), null);
+    private void restorePractice() {
+        if (busy) return;
+        recovery.requireReload();
+        setBusy(true, "Restoring saved practice…");
+        ENGINE.execute(() -> {
+            final PracticeRecord record;
+            try {
+                record = store.read();
+            } catch (PracticeStore.InvalidRecord corrupt) {
+                showEmptyPractice(null, true, true, "Saved practice is unreadable. Choose a difficulty to start again.");
+                return;
+            } catch (IOException | RuntimeException | LinkageError unavailable) {
+                showEmptyPractice(null, false, false, "Saved practice could not be read. Reload saved practice to reconcile.");
+                return;
+            }
+            if (record == null) {
+                showEmptyPractice(null, false, true, "Choose a difficulty to start.");
+                return;
+            }
+            try {
+                // Recreate the actual board from its exact accepted seed,
+                // then ask the same real engine to evaluate the saved entries.
+                Square generated = Square.parse(SquarePracticeTransport.generate(record.difficulty, record.seed),
+                        record.difficulty, record.seed);
+                int[] restored = record.entries();
+                if (!matchesLockedClues(generated.givens, restored)) {
+                    // A real generated clue contradicts the stored entry, so
+                    // this record is genuinely incompatible. Only an explicit
+                    // new choice may replace it using its exact expected record.
+                    showEmptyPractice(record, false, true, "Saved practice is incompatible. Choose a difficulty to start again.");
+                    return;
+                }
+                Square evaluated = Square.parse(SquarePracticeTransport.evaluate(record.difficulty, record.seed, restored),
+                        record.difficulty, record.seed);
+                requireMatchingGivens(generated.givens, evaluated, restored);
+                publish(evaluated, record, true);
+            } catch (Exception | LinkageError unavailable) {
+                // Engine failure is not proof of corrupt saved progress. Keep
+                // all writes fenced until a real restore succeeds.
+                showEmptyPractice(record, false, false, "Saved practice could not be restored. Reload saved practice to reconcile.");
+            }
+        });
     }
 
-    private void load(String level, String nextSeed, int[] restoredEntries) {
-        if (busy) return;
+    private void showEmptyPractice(PracticeRecord expected, boolean replaceInvalid, boolean writable, String message) {
+        runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            savedRecord = expected;
+            replaceInvalidRecord = replaceInvalid;
+            ready = false;
+            selected = -1;
+            solved = false;
+            // This may be an explicit reload from an uncertain commit. Never
+            // leave the previous unverified board visible as current practice.
+            givens = new int[16];
+            entries = new int[16];
+            conflicts = new boolean[16];
+            difficulty = null;
+            seed = null;
+            if (writable) recovery.reconciled(); else recovery.requireReload();
+            setBusy(false, message);
+        });
+    }
+
+    private void start(String level) {
+        if (busy || !recovery.canWrite()) return;
+        final String nextSeed = Long.toUnsignedString(random.nextLong());
+        final PracticeRecord expected = savedRecord;
+        final boolean replaceInvalid = replaceInvalidRecord;
         setBusy(true, "Preparing a puzzle…");
-        final int[] restore = restoredEntries == null ? null : restoredEntries.clone();
-        engine.execute(() -> {
+        ENGINE.execute(() -> {
             try {
                 Square result = Square.parse(SquarePracticeTransport.generate(level, nextSeed), level, nextSeed);
-                int[] candidate = result.givens.clone();
-                if (restore != null) {
-                    result = Square.parse(SquarePracticeTransport.evaluate(level, nextSeed, restore), level, nextSeed);
-                    candidate = restore;
-                }
-                final Square accepted = result;
-                final int[] acceptedEntries = candidate;
-                runOnUiThread(() -> {
-                    if (isDestroyed()) return;
-                    difficulty = level;
-                    seed = nextSeed;
-                    selected = -1;
-                    accept(accepted, acceptedEntries);
-                });
-            } catch (Exception | LinkageError e) {
+                PracticeRecord next = new PracticeRecord(level, nextSeed, result.givens);
+                // Generation itself is a successful real-engine operation, with
+                // its actual locked clues and initial blanks as the first record.
+                if (commitAccepted(expected, next, replaceInvalid)) publish(result, next, true);
+            } catch (Exception | LinkageError unavailable) {
                 reportFailure("Puzzle unavailable. Try another difficulty.");
             }
         });
     }
 
     private void edit(int value) {
-        if (busy || !ready || solved || selected < 0 || givens[selected] != 0) return;
+        if (busy || !recovery.canWrite() || !ready || solved || selected < 0 || givens[selected] != 0) return;
         final int[] candidate = entries.clone();
         candidate[selected] = value;
         final String level = difficulty, currentSeed = seed;
+        final int[] expectedGivens = givens.clone();
+        final PracticeRecord expected = savedRecord;
         setBusy(true, "Checking…");
-        engine.execute(() -> {
+        ENGINE.execute(() -> {
             try {
+                if (expected == null) throw new IllegalStateException("No accepted practice");
                 Square result = Square.parse(SquarePracticeTransport.evaluate(level, currentSeed, candidate), level, currentSeed);
-                runOnUiThread(() -> {
-                    if (isDestroyed()) return;
-                    if (!Arrays.equals(givens, result.givens)) {
-                        setBusy(false, "Puzzle data changed unexpectedly. Try again.");
-                        return;
-                    }
-                    accept(result, candidate);
-                });
-            } catch (Exception | LinkageError e) {
+                requireMatchingGivens(expectedGivens, result, candidate);
+                PracticeRecord next = new PracticeRecord(level, currentSeed, candidate);
+                if (commitAccepted(expected, next, false)) publish(result, next, false);
+            } catch (Exception | LinkageError unavailable) {
                 reportFailure("Could not check this move. Try again.");
             }
         });
+    }
+
+    private boolean commitAccepted(PracticeRecord expected, PracticeRecord next, boolean replaceInvalid) {
+        try {
+            store.commit(expected, next, replaceInvalid);
+            return true;
+        } catch (IOException | RuntimeException | LinkageError uncertain) {
+            // CAS conflict or post-finish readback can mean disk is newer than
+            // the displayed snapshot. Never retry a write from stale memory.
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                recovery.requireReload();
+                selected = -1;
+                setBusy(false, "Saved progress is uncertain. Reload saved practice before editing or starting again.");
+            });
+            return false;
+        }
+    }
+
+    private static boolean matchesLockedClues(int[] givens, int[] candidate) {
+        for (int i = 0; i < givens.length; i++) {
+            if (givens[i] != 0 && givens[i] != candidate[i]) return false;
+        }
+        return true;
+    }
+
+    private static void requireMatchingGivens(int[] expected, Square response, int[] candidate) {
+        if (!Arrays.equals(expected, response.givens)) throw new IllegalStateException("Puzzle clues changed");
+        if (!matchesLockedClues(expected, candidate)) throw new IllegalStateException("Locked clue changed");
     }
 
     private void reportFailure(String message) {
@@ -172,13 +260,24 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void accept(Square value, int[] candidate) {
-        givens = value.givens.clone();
-        entries = candidate.clone();
-        conflicts = value.conflicts.clone();
-        solved = value.solved;
-        ready = true;
-        setBusy(false, solved ? "Solved!" : "Target: 34 · Tap a blank cell, then a number.");
+    private void publish(Square value, PracticeRecord record, boolean clearSelection) {
+        runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            // Restore was engine-validated from a committed record; new or edited
+            // accepted state reaches here only after a verified atomic commit.
+            savedRecord = record;
+            replaceInvalidRecord = false;
+            difficulty = record.difficulty;
+            seed = record.seed;
+            givens = value.givens.clone();
+            entries = record.entries();
+            conflicts = value.conflicts.clone();
+            solved = value.solved;
+            ready = true;
+            recovery.reconciled();
+            if (clearSelection) selected = -1;
+            setBusy(false, solved ? "Solved!" : "Target: 34 · Tap a blank cell, then a number.");
+        });
     }
 
     private void setBusy(boolean value, String message) {
@@ -187,13 +286,16 @@ public final class MainActivity extends Activity {
         render();
     }
     private void render() {
-        beginner.setEnabled(!busy);
-        easy.setEnabled(!busy);
+        boolean writable = !busy && recovery.canWrite();
+        beginner.setEnabled(writable);
+        easy.setEnabled(writable);
+        reload.setVisibility(recovery.canWrite() ? android.view.View.GONE : android.view.View.VISIBLE);
+        reload.setEnabled(!busy && !recovery.canWrite());
         for (int i = 0; i < cells.length; i++) {
             boolean given = givens[i] != 0;
             String number = entries[i] == 0 ? "·" : Integer.toString(entries[i]);
             cells[i].setText(number);
-            cells[i].setEnabled(!busy && ready && !solved && !given);
+            cells[i].setEnabled(writable && ready && !solved && !given);
             cells[i].setSelected(selected == i);
             cells[i].setAlpha(selected == i ? .65f : 1f);
             cells[i].setTextColor(conflicts[i] ? 0xffb00020 : 0xff202020);
@@ -201,23 +303,12 @@ public final class MainActivity extends Activity {
                     ", " + (entries[i] == 0 ? "blank" : number) + (given ? ", given" : "") +
                     (conflicts[i] ? ", conflict" : "") + (selected == i ? ", selected" : ""));
         }
-        for (Button n : numbers) n.setEnabled(!busy && ready && !solved && selected >= 0);
-        clear.setEnabled(!busy && ready && !solved && selected >= 0);
+        for (Button n : numbers) n.setEnabled(writable && ready && !solved && selected >= 0);
+        clear.setEnabled(writable && ready && !solved && selected >= 0);
     }
 
-    @Override protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        if (ready) {
-            out.putString("seed", seed);
-            out.putString("difficulty", difficulty);
-            out.putIntArray("entries", entries.clone());
-        }
-    }
-    @Override protected void onDestroy() {
-        engine.shutdownNow();
-        super.onDestroy();
-    }
-
+    // No Bundle progress or Activity-bound executor: the next Activity
+    // restores the durable accepted record on the shared serial worker.
     private static final class Square {
         final int[] givens;
         final boolean[] conflicts;
