@@ -292,6 +292,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     @State private var note: String?
     @State private var rules = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -317,7 +318,23 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 else if !busy && (requiresReload || (adapter == nil && note != nil)) { Button("Reload puzzle") { Task { await load() } }.frame(minHeight: 44) }
             }
         }
-        .task { await load() }
+        .task(id: slot) {
+            await load()
+            while !Task.isCancelled && !expired {
+                let delay = pinnedDayCheckDelay
+                do { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+                catch { return }
+                if expireIfNeeded() { await model.refresh(); return }
+            }
+        }
+        .onChange(of: scenePhase) { _, active in
+            if active == .active {
+                Task { @MainActor in
+                    if expireIfNeeded() { await model.refresh() }
+                    else if !busy { await load() }
+                }
+            }
+        }
         .sheet(isPresented: $rules) {
             NavigationStack {
                 ScrollView { Text(ruleText).padding(20) }
@@ -336,27 +353,55 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         Button("Rules") { rules = true }.frame(minHeight: 44)
     }
 
+    /// Read the pinned civil day, never a fresh device-selected zone.
+    private var pinnedDayCheckDelay: Double {
+        guard let zone = TimeZone(identifier: slot.day.timeZoneID) else { return 1 }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let now = Date()
+        guard let end = calendar.dateInterval(of: .day, for: now)?.end else { return 1 }
+        return min(60, max(0.1, end.timeIntervalSince(now) + 0.1))
+    }
+
+    @discardableResult
+    private func expireIfNeeded() -> Bool {
+        guard LocalDailyCalendar(timeZoneID: slot.day.timeZoneID)?.day(at: Date()) == slot.day else {
+            expired = true
+            requiresReload = true
+            note = "A new day has begun. Return to Today."
+            return true
+        }
+        return expired
+    }
+
     private func load() async {
         guard !busy else { return }
+        if expireIfNeeded() { await model.refresh(); return }
         busy = true; note = nil
         defer { busy = false }
-        do { adapter = try await model.open(slot: slot); expired = false; requiresReload = false }
+        do {
+            let opened = try await model.open(slot: slot)
+            guard !expireIfNeeded() else { return }
+            adapter = opened; requiresReload = false
+        }
         catch { expired = DailyHubModel.expired(error); requiresReload = true; note = DailyHubModel.message(error) }
     }
 
     private func perform(_ move: LocalDailyMove) {
-        guard !busy, !expired, !requiresReload, let original = adapter else { return }
+        guard !busy, !expireIfNeeded(), !requiresReload, let original = adapter else { return }
         busy = true; note = nil
         Task { @MainActor in
             defer { busy = false }
             guard let candidate = await Task.detached(priority: .userInitiated, operation: {
                 original.candidate(move)
             }).value else { note = "That move is not available."; return }
+            guard !expireIfNeeded() else { await model.refresh(); return }
             do {
                 let result = try await model.record(candidate)
                 let adoption = await Task.detached(priority: .userInitiated) {
                     original.reconcile(candidate, with: result)
                 }.value
+                guard !expireIfNeeded() else { await model.refresh(); return }
                 switch adoption {
                 case .kept(let committed, _):
                     if reduceMotion { adapter = committed }

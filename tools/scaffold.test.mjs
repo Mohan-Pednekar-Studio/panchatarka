@@ -313,3 +313,19 @@ test('SwiftUI serif title fonts use supported Font.system design initializer', (
     assert.match(source, /\.system\(\.(largeTitle|title2), design: \.serif\)\.weight\(\.semibold\)/);
   }
 });
+
+test('daily board proactively expires on its pinned civil clock and guards candidate and adoption', () => {
+  const native = read('ios/PanchaTarka/DailyNativeViews.swift');
+  const render = read('ios/PanchaTarka/DailyBoardRenderers.swift');
+  assert.match(native, /LocalDailyCalendar\(timeZoneID: slot.day.timeZoneID\)\?\.day\(at: Date\(\)\) == slot.day/);
+  assert.match(native, /\.task\(id: slot\)/);
+  assert.match(native, /if active == \.active/);
+  assert.match(native, /guard !busy, !expireIfNeeded\(\), !requiresReload/);
+  assert.match(native, /guard !expireIfNeeded\(\) else \{ await model.refresh\(\); return \}\s*switch adoption/);
+  for (const name of ['Select number','Select square','Select tiger','Legal destinations','Select gap','Select pit','Select intersection']) {
+    assert.ok(render.includes('Text("' + name + '").frame(minHeight: 44).contentShape(Rectangle())'));
+  }
+  assert.match(render, /"Capture complete"/);
+  assert.match(render, /"Seed target reached"/);
+  assert.match(render, /"Mill formed"/);
+});
