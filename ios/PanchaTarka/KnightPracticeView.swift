@@ -223,7 +223,7 @@ struct KnightPracticeView:View {
     }
     private func propose(_ difficulty:Difficulty){
         guard !busy else{return};level=difficulty
-        if game?.hasProgress==true || restoreFailed{confirmNew=true}else{load(difficulty)}
+        if game?.hasProgress==true || !notes.isEmpty || restoreFailed{confirmNew=true}else{load(difficulty)}
     }
     private func load(_ difficulty:Difficulty){
         level=difficulty;busy=true;failed=false;restoreFailed=false

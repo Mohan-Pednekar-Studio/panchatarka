@@ -8,6 +8,8 @@ struct PanchaNotes: Codable, Equatable, Sendable {
 
     init(puzzle: String) { self.puzzle = puzzle }
 
+    var isEmpty: Bool { marks.isEmpty }
+
     subscript(_ cell: Int) -> [Int] { (marks[cell] ?? []).sorted() }
 
     mutating func toggle(_ value: Int, at cell: Int) {

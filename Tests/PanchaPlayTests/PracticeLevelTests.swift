@@ -52,6 +52,7 @@ final class PracticeLevelTests: XCTestCase {
         notes.toggle(1, at: 0)
         notes.toggle(3, at: 0)
         XCTAssertEqual(notes[0], [1])
+        XCTAssertFalse(notes.isEmpty)
         XCTAssertEqual(PanchaNotes.spoken(nil, notes: notes[0]), "empty, notes 1")
         XCTAssertEqual(PanchaNotes.spoken(4, notes: notes[0]), "4")
         notes.save(key: "notes", to: defaults)

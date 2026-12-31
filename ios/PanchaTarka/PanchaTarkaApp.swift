@@ -294,7 +294,7 @@ struct SquarePracticeView: View {
     private func request(_ difficulty: Difficulty) {
         guard !pending else { return }
         requestedDifficulty = difficulty
-        if session?.hasProgress == true || restoreFailed { confirmNew = true } else { load(difficulty) }
+        if session?.hasProgress == true || !notes.isEmpty || restoreFailed { confirmNew = true } else { load(difficulty) }
     }
 
     private func load(_ difficulty: Difficulty) {
