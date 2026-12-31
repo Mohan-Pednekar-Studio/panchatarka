@@ -9,6 +9,10 @@ import SwiftUI
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        PanchaLaunchContainer(ready: dailyModel.initialRefreshFinished) { hub }
+    }
+
+    private var hub: some View {
         NavigationStack {
             TabView(selection: $tab) {
                 ExplorePracticeView()
@@ -43,6 +47,10 @@ import SwiftUI
     private let admitted = NativePublicProfile.isAdmitted(bundle: .main)
 
     var body: some View {
+        PanchaLaunchContainer(ready: true) { hub }
+    }
+
+    private var hub: some View {
         NavigationStack {
             if admitted {
                 CollectionPracticeView()
