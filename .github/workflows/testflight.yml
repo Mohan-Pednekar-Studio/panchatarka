@@ -62,7 +62,7 @@ jobs:
     needs: [admission, preflight]
     if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.internal_only
     # Exact protected shared capture-only workflow; no change to central admission or delivery.
-    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@a13bb700dabd2c506bce7985e4f7db2b49359f47
+    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@f94708a8439c9cb66b80c72b8edef6189c176ba4
     with:
       project: ios/PanchaTarka.xcodeproj
       scheme: PanchaTarka
@@ -72,7 +72,8 @@ jobs:
       override-bundle-id: false
       ad-hoc-archive: true
       dev-group: PanchaTarka Dev
-      runner: ${{ vars.MAC_RUNNER || 'macos-26' }}
+      runner: xcode-27
+      min-sdk: '27'
       branch: main
       pinned-sha: ${{ inputs.expected_sha }}
       final-dev-recheck: true
