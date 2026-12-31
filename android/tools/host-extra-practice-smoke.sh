@@ -34,6 +34,6 @@ if command -v javac >/dev/null; then compile=(javac); else compile=(java -m jdk.
 "${compile[@]}" -d "$out" "$json/JSON.java" "$json/JSONArray.java" "$json/JSONException.java" \
   "$json/JSONObject.java" "$json/JSONStringer.java" "$json/JSONTokener.java" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
-  "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" \
+  "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" "$src/ExtraPracticeRecord.java" \
   "$android/tools/NativeExtraPracticeSmoke.java"
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExtraPracticeSmoke
