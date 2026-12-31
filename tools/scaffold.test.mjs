@@ -384,3 +384,33 @@ test('capture-only pilot pins reviewed shared workflow and exact repository/work
   assert.deepEqual([...source.matchAll(/^      ([A-Z_0-9]+): \$\{\{ secrets\.([A-Z_0-9]+) \}\}$/gm)].map(m=>[m[1],m[2]]),[['ASC_KEY_ID','ASC_KEY_ID'],['ASC_ISSUER_ID','ASC_ISSUER_ID'],['ASC_KEY_P8','ASC_KEY_P8'],['APPLE_TEAM_ID','APPLE_TEAM_ID']]);
   assert.doesNotMatch(source,/^  (?:push|schedule|pull_request):|leaseReleaseEligible|dev-upload-proof|permissions: write|contents: write|actions: write/m);
 });
+
+test('Turagapada board preserves minimum direct targets with compact and scroll fallbacks', () => {
+  const metrics = read('ios/PanchaTarka/PracticeGridMetrics.swift');
+  const page = read('ios/PanchaTarka/PracticeHubView.swift');
+  const view = read('ios/PanchaTarka/KnightPracticeView.swift');
+  assert.match(metrics, /static let minimumTouch = 44\.0/);
+  assert.match(metrics, /Double\(columns\) \* minimumCell \+ Double\(max\(0, columns - 1\)\) \* spacing \+ 2 \* inset/);
+  assert.match(metrics, /minimumCell: max\(minimumTouch, scaledCell\), spacing: 3, inset: 6/);
+  assert.match(metrics, /minimumCell: max\(minimumTouch, scaledCell\), spacing: 2, inset: 4/);
+  assert.match(page, /\.padding\(\.horizontal, 18\)/);
+  // Deterministic arithmetic of the exact constants above, without claiming
+  // actual Swift runtime, ViewThatFits selection or native rendered bounds.
+  const offered = 320 - 36;
+  assert.ok(6 * 44 + 5 * 3 + 12 > offered);
+  assert.ok(6 * 44 + 5 * 2 + 8 <= offered);
+  assert.ok(5 * 44 + 4 * 3 + 12 <= offered);
+  assert.ok(6 * 60 + 5 * 2 + 8 > offered);
+  assert.match(view, /@ScaledMetric\(relativeTo: \.headline\) private var scaledCell: CGFloat = 44/);
+  assert.match(view, /ViewThatFits\(in: \.horizontal\)/);
+  assert.match(view, /frame\(minWidth: CGFloat\(regular\.minimumWidth\), idealWidth: CGFloat\(regular\.minimumWidth\)\)/);
+  assert.match(view, /frame\(minWidth: CGFloat\(compact\.minimumWidth\), idealWidth: CGFloat\(compact\.minimumWidth\)\)/);
+  assert.match(view, /ScrollView\(\.horizontal\)/);
+  assert.match(view, /frame\(width: CGFloat\(compact\.minimumWidth\)\)/);
+  assert.match(view, /scrollIndicators\(\.visible, axes: \.horizontal\)/);
+  assert.match(view, /GridItem\(\.flexible\(minimum: minimum\), spacing: spacing\)/);
+  assert.match(view, /frame\(minWidth: minimum, minHeight: minimum\)/);
+  assert.match(view, /systemName: "lock.fill"/);
+  assert.match(view, /conflict \? ", rule conflict" : ""/);
+  assert.doesNotMatch(view, /UIScreen\.main/);
+});
