@@ -52,4 +52,34 @@ final class PanchaLaunchTimingTests: XCTestCase {
         XCTAssertFalse(PanchaLaunchTiming.shouldHandoff(elapsed: 0.22, ready: false, reducedMotion: true))
         XCTAssertTrue(PanchaLaunchTiming.shouldHandoff(elapsed: 0.9, ready: false, reducedMotion: true))
     }
+
+    func testIndependentWordmarksLandExactlyOnMeasuredHeaderFrames() {
+        for size in [CGSize(width: 320, height: 600), CGSize(width: 390, height: 844),
+                     CGSize(width: 1024, height: 768), CGSize(width: 844, height: 390)] {
+            let layout = PanchaLaunchLayout(size: size)
+            for frame in [layout.emblem, layout.roman, layout.devanagari] {
+                XCTAssertTrue(PanchaLaunchLayout.isValid(frame))
+                XCTAssertGreaterThanOrEqual(frame.minX, 0)
+                XCTAssertGreaterThanOrEqual(frame.minY, 0)
+                XCTAssertLessThanOrEqual(frame.maxX, size.width)
+                XCTAssertLessThanOrEqual(frame.maxY, size.height)
+            }
+            XCTAssertFalse(layout.roman.intersects(layout.devanagari))
+            let stacked = size.width < 360
+            let romanTarget = CGRect(x: stacked ? 56 : 28, y: 74, width: 208, height: 208 * 250 / 1044)
+            let devanagariTarget = CGRect(x: stacked ? 108 : 248, y: stacked ? 128 : 80,
+                                         width: 104, height: 104 * 197 / 547)
+            for (source, target) in [(layout.roman, romanTarget), (layout.devanagari, devanagariTarget)] {
+                XCTAssertEqual(PanchaLaunchLayout.moving(source, to: target, progress: 0), source)
+                XCTAssertEqual(PanchaLaunchLayout.moving(source, to: target, progress: 1), target)
+                let midpoint = PanchaLaunchLayout.moving(source, to: target, progress: 0.5)
+                XCTAssertEqual(midpoint.midX, (source.midX + target.midX) / 2, accuracy: 0.001)
+                XCTAssertEqual(midpoint.midY, (source.midY + target.midY) / 2, accuracy: 0.001)
+                XCTAssertEqual(midpoint.width, (source.width + target.width) / 2, accuracy: 0.001)
+                XCTAssertTrue(PanchaLaunchLayout.isValid(midpoint))
+            }
+        }
+        XCTAssertFalse(PanchaLaunchLayout.isValid(.null))
+        XCTAssertFalse(PanchaLaunchLayout.isValid(.zero))
+    }
 }

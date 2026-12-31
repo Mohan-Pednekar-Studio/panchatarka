@@ -19,14 +19,16 @@ test('launch observes the real existing internal initial terminal load, while pu
     assert.equal((daily.match(/initialRefreshFinished = true/g)??[]).length,2);
 });
 test('single mounted home remains blocked during overlay, timing and accessibility are independent of gameplay',()=>{
-    assert.match(view,/ZStack \{\s*content\s*\.disabled\(overlayVisible\)\s*\.allowsHitTesting\(!overlayVisible\)\s*\.accessibilityHidden\(overlayVisible\)\s*if overlayVisible/);
+    assert.match(view,/ZStack \{\s*content\s*\.environment\(\\.panchaLaunchDestination, overlayVisible \? destination : nil\)\s*\.environment\(\\.panchaLaunchTitleHidden, overlayVisible\)\s*\.disabled\(overlayVisible\)\s*\.allowsHitTesting\(!overlayVisible\)\s*\.accessibilityHidden\(overlayVisible\)\s*if overlayVisible/);
     assert.match(view,/if startedAt == nil \{ startedAt = ContinuousClock\.now \}/);
     assert.match(view,/if value \{ readyLatched = true \}/);
     assert.match(view,/while !PanchaLaunchTiming\.shouldHandoff/);
     assert.match(view,/guard !Task\.isCancelled else \{ return \}/);
-    assert.match(view,/if reduceMotion \{\s*overlayVisible = false\s*return/);
-    assert.match(view,/let homeTitleY: CGFloat = width >= 360 \? 39 : 59/);
-    assert.match(view,/\.offset\(x: handingOff \? -titleCenterX : 0,\s*y: handingOff \? homeTitleY - titleCenterY : 0\)/);
+    assert.match(view,/if reduceMotion \|\| !destination\.isMeasured \{\s*overlayVisible = false\s*return/);
+    assert.match(view,/!destination\.isMeasured && elapsed < PanchaLaunchTiming\.maximumDuration/);
+    assert.match(view,/handoffStartedAt = ContinuousClock\.now/);
+    assert.match(view,/remaining \+ 0\.032/);
+    assert.doesNotMatch(view,/homeTitleY|titleCenterX|titleCenterY/);
     assert.match(view,/\.accessibilityLabel\(waiting \? "PanchaTarka, पंचतर्क\. Preparing daily puzzles\."/);
     assert.doesNotMatch(view,/UserDefaults|URLSession|DailyHubModel|StoreKit|GameKit|ProgressView|\.percentage/);
     assert.match(timing,/let waiting = t >= introDuration && !ready && t < maximumDuration/);
@@ -37,13 +39,31 @@ test('animated banyan reuses exact icon geometry and two original wordmark asset
     assert.match(view,/path\.move\(to: p\(512,750\)\); path\.addLine\(to: p\(512,448\)\)/);
     assert.match(view,/path\.addQuadCurve\(to: p\(512,240\), control: p\(512,356\)\)/);
     assert.match(view,/\(512,240,48\),\(340,310,43\),\(684,310,43\),\(250,418,39\),\(774,418,39\)/);
-    assert.match(view,/revealedWordmark\("BrandWordmarkRoman", progress: drawing\.roman\)/);
-    assert.match(view,/revealedWordmark\("BrandWordmarkDevanagari", progress: drawing\.devanagari\)/);
-    assert.match(view,/AnyLayout\(HStackLayout\(spacing: 24\)\).*AnyLayout\(VStackLayout\(spacing: 10\)\)/);
+    assert.match(view,/revealedWordmark\("BrandWordmarkRoman", progress: drawing\.roman, frame: roman\)/);
+    assert.match(view,/revealedWordmark\("BrandWordmarkDevanagari", progress: drawing\.devanagari, frame: devanagari\)/);
+    assert.match(timing,/let wide = width >= 560 && width > height \* 1\.2/);
     assert.match(view,/Color\("LaunchBackground"\)/);
     const asset=JSON.parse(read('ios/PanchaTarka/Assets.xcassets/LaunchBackground.colorset/Contents.json'));
     assert.deepEqual(asset.colors.map(x=>x.color.components),[
         {alpha:'1.000',blue:'0.890',green:'0.950',red:'0.980'},
         {alpha:'1.000',blue:'0.100',green:'0.120',red:'0.060'},
     ]);
+});
+
+test('both independently measured title images stay visible during the sweep and only the real landing title is concealed',()=>{
+    const title = app.slice(app.indexOf('struct PanchaBrandTitle:'));
+    assert.equal((title.match(/onGeometryChange\(for: CGRect\.self\)/g)??[]).length,2);
+    assert.match(title,/destination\?\.roman = frame/);
+    assert.match(title,/destination\?\.devanagari = frame/);
+    assert.equal((title.match(/\.opacity\(launchDestination && launchTitleHidden \? 0 : 1\)/g)??[]).length,2);
+    assert.match(view,/@Entry var panchaLaunchLanding = false/);
+    assert.match(daily,/PanchaBrandTitle\(\)\.environment\(\\.panchaLaunchLanding, true\)/);
+    assert.match(hub,/CollectionPracticeView\(\)\s*\.environment\(\\.panchaLaunchLanding, true\)/);
+    assert.match(hub,/PanchaBrandTitle\(\)\.environment\(\\.panchaLaunchLanding, true\)/);
+    assert.match(view,/target\.offsetBy\(dx: -origin\.x, dy: -origin\.y\)/);
+    assert.match(view,/let roman = moving\(source\.roman, target: romanTarget, origin: origin\)/);
+    assert.match(view,/let devanagari = moving\(source\.devanagari, target: devanagariTarget, origin: origin\)/);
+    const words = view.slice(view.indexOf('private func revealedWordmark'),view.indexOf('/// Original banyan geometry'));
+    assert.doesNotMatch(words,/\.opacity\(/);
+    assert.match(words,/\.position\(x: frame\.midX, y: frame\.midY\)/);
 });

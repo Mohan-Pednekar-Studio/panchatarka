@@ -8,7 +8,7 @@ struct PanchaLaunchTiming {
     static let maximumDuration = 4.0
     static let reducedIntroDuration = 0.22
     static let reducedMaximumDuration = 0.9
-    static let handoffDuration = 0.40
+    static let handoffDuration = 0.65
 
     static func shouldHandoff(elapsed: Double, ready: Bool, reducedMotion: Bool) -> Bool {
         let intro = reducedMotion ? reducedIntroDuration : introDuration
@@ -42,5 +42,56 @@ struct PanchaLaunchTiming {
         let branches, roots, aerial: Double
         let nodes: [Double]
         let roman, devanagari, glow: Double
+    }
+}
+
+/// Exact geometry of the two independent splash assets. The destination
+/// rectangles are measured in the mounted home rather than guessed from
+/// device width, safe areas, or an assumed native tab/sidebar position.
+struct PanchaLaunchLayout {
+    let emblem: CGRect
+    let roman: CGRect
+    let devanagari: CGRect
+
+    init(size: CGSize) {
+        let width = max(0, size.width), height = max(0, size.height)
+        let wide = width >= 560 && width > height * 1.2
+        let side = min(wide ? width * 0.42 : width * 0.86,
+                       min(wide ? height * 0.84 : height * 0.48, 310))
+        let titleWidth = min(wide ? width * 0.42 : width * 0.66, 280)
+        let romanHeight = titleWidth * 250 / 1044
+        let devWidth = titleWidth * 0.60
+        let devHeight = devWidth * 197 / 547
+        let titleHeight = romanHeight + 8 + devHeight
+        let titleX: CGFloat
+        let titleY: CGFloat
+        if wide {
+            let left = (width - side - 24 - titleWidth) / 2
+            emblem = CGRect(x: left, y: (height - side) / 2, width: side, height: side)
+            titleX = left + side + 24
+            titleY = (height - titleHeight) / 2
+        } else {
+            let top = (height - side - 10 - titleHeight) / 2
+            emblem = CGRect(x: (width - side) / 2, y: top, width: side, height: side)
+            titleX = (width - titleWidth) / 2
+            titleY = top + side + 10
+        }
+        roman = CGRect(x: titleX, y: titleY, width: titleWidth, height: romanHeight)
+        devanagari = CGRect(x: titleX + (titleWidth - devWidth) / 2,
+                            y: titleY + romanHeight + 8, width: devWidth, height: devHeight)
+    }
+
+    static func isValid(_ rect: CGRect) -> Bool {
+        !rect.isNull && !rect.isInfinite && rect.width > 0 && rect.height > 0 &&
+        [rect.minX, rect.minY, rect.width, rect.height].allSatisfy(\.isFinite)
+    }
+
+    static func moving(_ source: CGRect, to target: CGRect, progress: Double) -> CGRect {
+        let t = CGFloat(min(1, max(0, progress)))
+        if t == 0 { return source }
+        if t == 1 { return target }
+        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * t }
+        return CGRect(x: mix(source.minX, target.minX), y: mix(source.minY, target.minY),
+                      width: mix(source.width, target.width), height: mix(source.height, target.height))
     }
 }

@@ -142,7 +142,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     var body: some View {
         PracticePage {
             VStack(alignment: .leading, spacing: 16) {
-                PanchaBrandTitle().frame(maxWidth: .infinity)
+                PanchaBrandTitle().environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
                 Divider()
                 Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)

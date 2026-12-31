@@ -1,39 +1,63 @@
 import SwiftUI
+import Observation
 
-/// The existing home remains mounted underneath, including its real initial
-/// load task. This overlay is per scene, never constructs a second home or
-/// owns game state, and the bounded wait cannot trap a player on launch.
+/// Scene-local measured title destinations. The actual mounted title views
+/// publish their frames even while their artwork is visually concealed.
+@MainActor @Observable final class PanchaLaunchDestination {
+    var roman: CGRect = .null
+    var devanagari: CGRect = .null
+    var isMeasured: Bool {
+        PanchaLaunchLayout.isValid(roman) && PanchaLaunchLayout.isValid(devanagari)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var panchaLaunchDestination: PanchaLaunchDestination? = nil
+    @Entry var panchaLaunchTitleHidden = false
+    @Entry var panchaLaunchLanding = false
+}
+
+/// Keep the existing home mounted and start the handoff only after the
+/// complete intro and both real title positions have been measured.
 @MainActor struct PanchaLaunchContainer<Content: View>: View {
     let ready: Bool
     private let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var startedAt: ContinuousClock.Instant?
     @State private var readyLatched = false
-    @State private var handingOff = false
+    @State private var handoffStartedAt: ContinuousClock.Instant?
     @State private var overlayVisible = true
+    @State private var destination = PanchaLaunchDestination()
 
     init(ready: Bool, @ViewBuilder content: () -> Content) {
         self.ready = ready
         self.content = content()
     }
 
-    private var elapsed: Double {
-        guard let startedAt else { return 0 }
-        let parts = startedAt.duration(to: ContinuousClock.now).components
+    private func secondsSince(_ start: ContinuousClock.Instant?) -> Double {
+        guard let start else { return 0 }
+        let parts = start.duration(to: ContinuousClock.now).components
         return max(0, Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
     }
+
+    private var elapsed: Double { secondsSince(startedAt) }
 
     var body: some View {
         ZStack {
             content
+                .environment(\.panchaLaunchDestination, overlayVisible ? destination : nil)
+                .environment(\.panchaLaunchTitleHidden, overlayVisible)
                 .disabled(overlayVisible)
                 .allowsHitTesting(!overlayVisible)
                 .accessibilityHidden(overlayVisible)
             if overlayVisible {
-                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion || handingOff)) { _ in
+                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { _ in
                     let drawing = PanchaLaunchTiming.frame(elapsed: elapsed, ready: readyLatched || ready,
                                                          reducedMotion: reduceMotion)
-                    PanchaLaunchArtwork(drawing: drawing, handingOff: handingOff,
+                    let progress = handoffStartedAt == nil ? 0 : PanchaLaunchTiming.fraction(
+                        secondsSince(handoffStartedAt), from: 0, duration: PanchaLaunchTiming.handoffDuration)
+                    PanchaLaunchArtwork(drawing: drawing, progress: progress,
+                                         romanTarget: destination.roman, devanagariTarget: destination.devanagari,
                                          waiting: !(readyLatched || ready))
                 }
                 .zIndex(1)
@@ -49,20 +73,26 @@ import SwiftUI
         guard overlayVisible else { return }
         if startedAt == nil { startedAt = ContinuousClock.now }
         if ready { readyLatched = true }
-        if !handingOff {
+        if handoffStartedAt == nil {
             while !PanchaLaunchTiming.shouldHandoff(elapsed: elapsed, ready: readyLatched || ready,
-                                                   reducedMotion: reduceMotion) {
+                                                   reducedMotion: reduceMotion) ||
+                    (!reduceMotion && !destination.isMeasured && elapsed < PanchaLaunchTiming.maximumDuration) {
                 do { try await Task.sleep(nanoseconds: 40_000_000) }
                 catch { return }
             }
             guard !Task.isCancelled else { return }
-            if reduceMotion {
+            // Never trap the player or animate to a guessed location. Reduced
+            // Motion and an unavailable destination use an immediate handoff.
+            if reduceMotion || !destination.isMeasured {
                 overlayVisible = false
                 return
             }
-            withAnimation(.easeInOut(duration: PanchaLaunchTiming.handoffDuration)) { handingOff = true }
+            handoffStartedAt = ContinuousClock.now
         }
-        do { try await Task.sleep(nanoseconds: UInt64(PanchaLaunchTiming.handoffDuration * 1_000_000_000)) }
+        // Hold the exact terminal frame before revealing the real header in
+        // the same state update that removes the overlay (no opacity gap).
+        let remaining = max(0, PanchaLaunchTiming.handoffDuration - secondsSince(handoffStartedAt))
+        do { try await Task.sleep(nanoseconds: UInt64((remaining + 0.032) * 1_000_000_000)) }
         catch { return }
         guard !Task.isCancelled else { return }
         overlayVisible = false
@@ -71,57 +101,50 @@ import SwiftUI
 
 private struct PanchaLaunchArtwork: View {
     let drawing: PanchaLaunchTiming.Frame
-    let handingOff: Bool
+    let progress: Double
+    let romanTarget: CGRect
+    let devanagariTarget: CGRect
     let waiting: Bool
+
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
-            let height = proxy.size.height
-            let wide = width >= 560 && width > height * 1.2
-            let side = min(wide ? width * 0.42 : width * 0.86, min(wide ? height * 0.84 : height * 0.48, 310))
-            let titleWidth = min(wide ? width * 0.42 : width * 0.66, 280)
-            let layout = wide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 10))
-            // Follow the same page margins and 208 + 12 + 104pt title fit
-            // used by PanchaBrandTitle; the home owns its actual final title.
-            let titleCenterX: CGFloat = wide ? (side + 24) / 2 : 0
-            let titleCenterY: CGFloat = height / 2 + (wide ? 0 : (side + 10) / 2)
-            let homeTitleY: CGFloat = width >= 360 ? 39 : 59
-            layout {
+            let source = PanchaLaunchLayout(size: proxy.size)
+            let origin = proxy.frame(in: .global).origin
+            let roman = moving(source.roman, target: romanTarget, origin: origin)
+            let devanagari = moving(source.devanagari, target: devanagariTarget, origin: origin)
+            ZStack {
                 PanchaBanyanEmblem(drawing: drawing)
-                    .frame(width: side, height: side)
-                    .scaleEffect(handingOff ? 0.7 : 1)
-                    .opacity(handingOff ? 0 : 1)
-                wordmarks(width: titleWidth)
-                    .offset(x: handingOff ? -titleCenterX : 0,
-                            y: handingOff ? homeTitleY - titleCenterY : 0)
-                    .scaleEffect(handingOff ? 0.86 : 1)
-                    .opacity(handingOff ? 0 : 1)
+                    .frame(width: source.emblem.width, height: source.emblem.height)
+                    .scaleEffect(1 - 0.30 * progress)
+                    .opacity(1 - progress)
+                    .position(x: source.emblem.midX, y: source.emblem.midY)
+                revealedWordmark("BrandWordmarkRoman", progress: drawing.roman, frame: roman)
+                revealedWordmark("BrandWordmarkDevanagari", progress: drawing.devanagari, frame: devanagari)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color("LaunchBackground").opacity(handingOff ? 0 : 1).ignoresSafeArea())
+        .background(Color("LaunchBackground").opacity(1 - progress).ignoresSafeArea())
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(waiting ? "PanchaTarka, पंचतर्क. Preparing daily puzzles." : "PanchaTarka, पंचतर्क")
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func wordmarks(width: CGFloat) -> some View {
-        VStack(spacing: 8) {
-            revealedWordmark("BrandWordmarkRoman", progress: drawing.roman)
-                .frame(width: width)
-            revealedWordmark("BrandWordmarkDevanagari", progress: drawing.devanagari)
-                .frame(width: width * 0.60)
-        }
+    private func moving(_ source: CGRect, target: CGRect, origin: CGPoint) -> CGRect {
+        guard PanchaLaunchLayout.isValid(target) else { return source }
+        return PanchaLaunchLayout.moving(source, to: target.offsetBy(dx: -origin.x, dy: -origin.y),
+                                         progress: progress)
     }
 
-    private func revealedWordmark(_ asset: String, progress: Double) -> some View {
+    private func revealedWordmark(_ asset: String, progress: Double, frame: CGRect) -> some View {
         Image(asset)
             .resizable()
             .scaledToFit()
+            .frame(width: frame.width, height: frame.height)
             .mask(alignment: .leading) {
                 Rectangle().scaleEffect(x: CGFloat(progress), y: 1, anchor: .leading)
             }
+            .position(x: frame.midX, y: frame.midY)
             .accessibilityHidden(true)
     }
 }

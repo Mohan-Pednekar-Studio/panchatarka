@@ -94,6 +94,7 @@ import SwiftUI
         NavigationStack {
             if admitted {
                 CollectionPracticeView()
+                    .environment(\.panchaLaunchLanding, true)
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: PracticeFamily.self) { family in
                         PracticeDestination(family: family)
@@ -103,7 +104,7 @@ import SwiftUI
             } else {
                 PracticePage {
                     VStack(spacing: 14) {
-                        PanchaBrandTitle()
+                        PanchaBrandTitle().environment(\.panchaLaunchLanding, true)
                         Text("Unable to open this version.")
                             .font(.headline)
                             .accessibilityAddTraits(.isHeader)
