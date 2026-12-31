@@ -1,3 +1,5 @@
+import Foundation
+
 /// The initial native navigation catalog. Every family below has a local,
 /// engine-backed practice implementation. This is not a daily schedule or
 /// a progression/unlock manifest.
@@ -52,6 +54,29 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .relay: "circle.grid.3x3"
         case .mill: "square.on.square"
         }
+    }
+
+    /// Filter the real catalogue by its existing Roman, regional-script and
+    /// English names. No engine identity, route or save is changed by search.
+    static func matching(_ query: String, locale: Locale = .current) -> [Self] {
+        let terms = searchTerms(query, locale: locale)
+        guard !terms.isEmpty else { return allCases }
+        return allCases.filter { family in
+            let categories = PracticeTrail.allCases.filter { $0.families.contains(family) }.map(\.name)
+            let names = ([family.name, family.regionalName, family.description] + categories).joined(separator: " ")
+            let haystack = searchTerms(names, locale: locale).joined(separator: " ")
+            return terms.allSatisfy { haystack.contains($0) }
+        }
+    }
+
+    private static func searchTerms(_ value: String, locale: Locale) -> [String] {
+        let folded = value.precomposedStringWithCanonicalMapping
+            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: locale)
+            .replacingOccurrences(of: "’", with: "")
+            .replacingOccurrences(of: "'", with: "")
+        let separators = CharacterSet.whitespacesAndNewlines
+            .union(.punctuationCharacters).union(.symbols)
+        return folded.components(separatedBy: separators).filter { !$0.isEmpty }
     }
 
     /// Five static practice shortcuts; no day schedule or completion promise.

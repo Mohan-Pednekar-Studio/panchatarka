@@ -29,7 +29,7 @@ async function choose(page,family,difficulty='beginner'){
   for(let attempt=0;attempt<4;attempt++){
     await page.getByRole('button',{name:'Play / resume'}).click();await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});
     if((await page.locator('#status').textContent()).includes('could not be prepared'))continue;
-    await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible();await expect(page.locator('#title')).toHaveText(names[family]+' · '+difficulty[0].toUpperCase()+difficulty.slice(1));await expect(page.getByRole('dialog',{name:'Web preview'})).not.toBeVisible();return;
+    await expect(page.getByRole('region',{name:'Puzzle',exact:true})).toBeVisible();await expect(page.locator('#title')).toHaveText(names[family]+' · '+difficulty[0].toUpperCase()+difficulty.slice(1));await expect(page.getByRole('dialog',{name:'Web preview'})).not.toBeVisible();return;
   }
   throw Error(`No qualified ${family} puzzle`);
 }
@@ -76,4 +76,18 @@ test('landing, web information and playable routes stay distinct and normal prog
   expect(await page.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length))).toBe(0);
   expect(gameplayRequests.every(u=>new URL(u).pathname.startsWith('/play/'))).toBeTruthy();
   const missing=await page.goto('/does-not-exist');expect(missing.status()).toBe(404);
+});
+
+test('visible family search matches real multilingual names and categories without moving or replacing a board',async({page})=>{
+  await page.goto('/play/');await dismissLaunch(page);await choose(page,'magic');
+  const search=page.getByRole('searchbox',{name:'Search puzzles'}),results=page.locator('#search-matches');
+  const board=page.locator('#board');await board.getByRole('button',{name:/empty/}).first().click();await page.getByRole('button',{name:'Enter 1',exact:true}).click();await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});const saved=await boardEvidence(page);
+  await search.fill('STRATEGY');await expect(results.getByRole('button')).toHaveCount(3);await expect(results.getByRole('button',{name:/Aadu Puli Attam/})).toBeVisible();await expect(results.getByRole('button',{name:/Turagapada/})).toBeVisible();await expect(results.getByRole('button',{name:/Navakankari/})).toBeVisible();
+  await search.fill('pándiagonal');await expect(results.getByRole('button')).toHaveCount(1);await expect(results.getByRole('button',{name:/Sarvatobhadra/})).toBeVisible();
+  await search.fill('பல்லாங்குழி');await expect(results.getByRole('button')).toHaveCount(1);await expect(results.getByRole('button',{name:/Pallanguzhi/})).toBeVisible();
+  await search.fill('no such puzzle');await expect(page.getByRole('status',{name:''}).filter({hasText:'No matching puzzles'})).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toHaveValue('magic');await expect(page.getByRole('combobox',{name:'Difficulty',exact:true})).toHaveValue('beginner');await expect.poll(()=>boardEvidence(page)).toEqual(saved);
+  await page.getByRole('button',{name:'Clear search'}).click();await expect(search).toHaveValue('');await expect(page.locator('#search-results')).not.toBeVisible();
+  await search.fill('knights tour');await expect(results.getByRole('button')).toHaveCount(1);await results.getByRole('button',{name:/Turagapada/}).click();await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toHaveValue('knight');await expect.poll(()=>boardEvidence(page)).toEqual(saved);
+  await page.getByRole('combobox',{name:'Puzzle',exact:true}).selectOption('magic');await page.getByRole('button',{name:'Play / resume'}).click();await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});await expect.poll(()=>boardEvidence(page)).toEqual(saved);
 });

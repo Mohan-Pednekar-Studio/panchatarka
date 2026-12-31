@@ -254,8 +254,10 @@ test('native navigation exposes every engine-backed family and does not claim a 
   assert.match(hub, /NavigationStack/);
   assert.match(hub, /NavigationLink\(value: family\)/);
   assert.match(hub, /Text\("Local practice"\)/);
-  assert.match(hub, /ForEach\(PracticeFamily.allCases\)/);
-  assert.match(hub, /ForEach\(PracticeTrail.allCases\)/);
+  assert.match(hub, /ForEach\(matches\)/);
+  assert.match(hub, /PracticeFamily\.matching\(query, locale: locale\)/);
+  assert.match(hub, /PracticeTrail\.allCases\.filter/);
+  assert.match(hub, /ForEach\(trails\)/);
   assert.match(hub, /typeSize.isAccessibilitySize/);
   assert.match(hub, /ViewThatFits\(in: .horizontal\)/);
   assert.match(hub, /BanyanArtwork\(palette: palette\).accessibilityHidden\(true\)/);

@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import PanchaPlay
 
@@ -15,6 +16,33 @@ final class PracticeCatalogTests: XCTestCase {
         XCTAssertEqual(PracticeFamily.featured.count, 5)
         XCTAssertEqual(Set(PracticeFamily.featured).count, 5)
         XCTAssertTrue(Set(PracticeFamily.featured).isSubset(of: Set(PracticeFamily.allCases)))
+    }
+
+    func testSearchUsesExistingMultilingualNamesAndAliases() {
+        let locale = Locale(identifier: "en_IN")
+        for family in PracticeFamily.allCases {
+            for query in [family.name, family.regionalName, family.description] {
+                XCTAssertTrue(PracticeFamily.matching(query, locale: locale).contains(family), query)
+            }
+        }
+        XCTAssertEqual(PracticeFamily.matching("  MAGIC square ", locale: locale), [.magic, .pandiagonal])
+        XCTAssertEqual(PracticeFamily.matching("pándiagonal", locale: locale), [.pandiagonal])
+        XCTAssertEqual(PracticeFamily.matching("knights tour", locale: locale), [.knight])
+        XCTAssertEqual(PracticeFamily.matching("goat tiger", locale: locale), [.hunt])
+        XCTAssertEqual(PracticeFamily.matching("பல்லாங்குழி", locale: locale), [.relay])
+        XCTAssertEqual(PracticeFamily.matching("तुरगपद", locale: locale), [.knight])
+        XCTAssertEqual(PracticeFamily.matching("ಸಾಲು ಮನೆ ಆಟ", locale: locale), [.mill])
+        XCTAssertEqual(PracticeFamily.matching("  \n ", locale: locale), PracticeFamily.allCases)
+        XCTAssertTrue(PracticeFamily.matching("nothing-like-this", locale: locale).isEmpty)
+        XCTAssertEqual(PracticeFamily.matching("", locale: locale), PracticeFamily.allCases)
+    }
+
+    func testSearchIncludesExistingVisibleTrailCategories() {
+        let locale = Locale(identifier: "en_IN")
+        for trail in PracticeTrail.allCases {
+            XCTAssertEqual(Set(PracticeFamily.matching(trail.name, locale: locale)), Set(trail.families))
+        }
+        XCTAssertEqual(PracticeFamily.matching("strategy knight", locale: locale), [.knight])
     }
 
     func testEveryFamilyHasDistinctVisibleIdentityAndRegionalName() {

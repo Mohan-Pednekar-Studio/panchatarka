@@ -5,14 +5,14 @@ import { readFileSync } from 'node:fs';
 const hub = readFileSync(new URL('../ios/PanchaTarka/PracticeHubView.swift', import.meta.url), 'utf8');
 const section = (start, end) => hub.slice(hub.indexOf(start), hub.indexOf(end));
 const explore = section('private struct ExplorePracticeView:', 'private struct CollectionPracticeView:');
-const collection = section('private struct CollectionPracticeView:', 'private struct FamilyRow:');
+const collection = section('private struct CollectionPracticeView:', 'private struct FamilySearchField:');
 const row = section('private struct FamilyRow:', 'struct BanyanLeaf:');
 
 test('public collection and existing Explore trails share a visible family row with all three names', () => {
     assert.match(hub, /if admitted \{\s*CollectionPracticeView\(\)/);
-    assert.match(collection, /ForEach\(PracticeFamily\.allCases\) \{ family in\s*FamilyRow\(family: family\)/);
-    assert.match(explore, /ForEach\(PracticeTrail\.allCases\)/);
-    assert.match(explore, /ForEach\(trail\.families\) \{ family in\s*FamilyRow\(family: family\)/);
+    assert.match(collection, /ForEach\(matches\) \{ family in\s*FamilyRow\(family: family\)/);
+    assert.match(explore, /ForEach\(trails\)/);
+    assert.match(explore, /ForEach\(trail\.families\.filter \{ matches\.contains\(\$0\) \}\) \{ family in\s*FamilyRow\(family: family\)/);
     assert.doesNotMatch(explore, /compact: true|trail\.families\[0\]/);
     const names = row.slice(row.indexOf('private var names:'), row.indexOf('private var chevron:'));
     assert.match(names, /Text\(family\.name\)\.font\(\.headline\)/);

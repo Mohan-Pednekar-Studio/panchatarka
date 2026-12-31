@@ -15,6 +15,40 @@ const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
 let ready=false,busy=false,board=null,selected=null,seq=0,active=null,pending=null;
 function refreshDifficulty(){const chosen=$('difficulty').value;$('difficulty').replaceChildren();for(const band of publicPractice[$('family').value]||[]){const option=document.createElement('option');option.value=band;option.textContent=band[0].toUpperCase()+band.slice(1);$('difficulty').append(option)}if(publicPractice[$('family').value]?.includes(chosen))$('difficulty').value=chosen}
 $('family').addEventListener('change',refreshDifficulty);refreshDifficulty();
+// Search existing catalogue labels locally. A query never changes the selected
+// family, active board, difficulty or save; choosing a result is an explicit
+// equivalent of selecting that same existing family in the chooser.
+function searchTerms(value){
+  return value.normalize('NFKD').toLocaleLowerCase(navigator.language||document.documentElement.lang)
+    .replace(/\p{M}/gu,'').replace(/['’]/g,'').split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+}
+function renderFamilySearch(){
+  const query=$('puzzle-search').value,terms=searchTerms(query),results=$('search-matches');
+  $('clear-search').disabled=query.length===0;
+  $('search-results').hidden=terms.length===0;
+  results.replaceChildren();
+  if(!terms.length){$('search-count').textContent='';return}
+  const matches=Array.from($('family').options).filter(option=>{
+    const haystack=searchTerms([option.textContent,option.dataset.regional,option.dataset.alias,option.dataset.category].join(' ')).join(' ');
+    return terms.every(term=>haystack.includes(term));
+  });
+  $('search-count').textContent=matches.length?`${matches.length} matching puzzle ${matches.length===1?'family':'families'}`:'No matching puzzles';
+  for(const option of matches){
+    const item=document.createElement('li');
+    const name=`${option.textContent} · ${option.dataset.regional}`;
+    item.append(button(name,`Choose ${name}`,()=>{
+      if(!launchDismissed||busy)return;
+      $('family').value=option.value;
+      refreshDifficulty();
+      $('puzzle-search').value='';renderFamilySearch();$('family').focus();
+    },busy));
+    results.append(item);
+  }
+}
+$('puzzle-search').addEventListener('input',renderFamilySearch);
+$('clear-search').addEventListener('click',()=>{$('puzzle-search').value='';renderFamilySearch();$('puzzle-search').focus()});
+renderFamilySearch();
+
 const storageKey=(family,band)=>`panchatarka.web.practice.v1.${family}.${band}`;
 function setStatus(text){$('status').textContent=text}
 function button(text,label,click,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=text;if(label)b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',click);return b}
@@ -47,6 +81,7 @@ $('undo').addEventListener('click',()=>action('undo'));
 
 function render(){
   $('open').disabled=!ready||busy; $('new').disabled=!ready||busy; $('family').disabled=busy; $('difficulty').disabled=busy;
+  for(const result of $('search-matches').querySelectorAll('button'))result.disabled=busy;
   $('game').hidden=!board;if(!board)return;
   $('title').textContent=`${catalog[board.family][0]} · ${board.difficulty[0].toUpperCase()+board.difficulty.slice(1)}`;
   $('rules').textContent=catalog[board.family][1];$('board').replaceChildren();$('inputs').replaceChildren();
