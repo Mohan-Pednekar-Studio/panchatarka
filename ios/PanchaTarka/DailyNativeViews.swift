@@ -156,8 +156,8 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                         Image(systemName: "chevron.right").font(.caption.weight(.bold))
                     }
                     .padding(12).frame(minHeight: 52)
-                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 16))
-                }.buttonStyle(.plain)
+                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }.buttonStyle(PanchaPressStyle())
                 .accessibilityHint("Opens the separate local practice collection")
             }
         }
@@ -247,11 +247,21 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     }
 
     private func progress(_ p: DailyPresentation) -> some View {
-        Text("\(p.session.completedCount) / \(p.session.boards.count) solved")
-            .font(.subheadline.weight(.semibold)).monospacedDigit()
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .foregroundStyle(palette.gold)
-            .background(palette.surface, in: Capsule())
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                ForEach(p.session.boards.indices, id: \.self) { i in
+                    Capsule()
+                        .fill(i < p.session.completedCount ? palette.gold : palette.line)
+                        .frame(width: 22, height: 6)
+                }
+            }
+            .accessibilityHidden(true)
+            Text("\(p.session.completedCount) / \(p.session.boards.count) solved")
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(palette.gold)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func leaf(_ board: LocalDailyBoard, _ p: DailyPresentation) -> some View {
@@ -260,9 +270,9 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
             VStack(spacing: 6) {
                 Image(systemName: board.slot.family.symbol)
                     .font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(palette.ink)
+                    .foregroundStyle(done ? palette.surface : palette.ink)
                     .frame(width: 76, height: 58)
-                    .background(palette.surface, in: BanyanLeaf())
+                    .background(done ? palette.accent : palette.surface, in: BanyanLeaf())
                     .overlay { BanyanLeaf().strokeBorder(palette.accent, lineWidth: 1.5) }
                     .overlay(alignment: .topTrailing) {
                         if done {
@@ -274,7 +284,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     .multilineTextAlignment(.center).padding(4)
                     .background(palette.surface, in: RoundedRectangle(cornerRadius: 7))
             }.frame(maxWidth: 152, minHeight: 44)
-        }.buttonStyle(.plain).accessibilityLabel(label(board, p))
+        }.buttonStyle(PanchaPressStyle()).accessibilityLabel(label(board, p))
     }
 
     private func label(_ board: LocalDailyBoard, _ p: DailyPresentation) -> String {
@@ -298,17 +308,16 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     var body: some View {
         PracticePage {
             VStack(spacing: 14) {
-                Text(slot.family.name).font(.system(.title2, design: .serif).weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Text(slot.family.regionalName).font(.headline)
-                Text(slot.difficulty == .beginner ? "Beginner · Daily" : "Easy · Daily").font(.subheadline)
+                PanchaPuzzleHeader(family: slot.family, subtitle: "Daily", level: slot.difficulty) {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules = true }
+                }
                 if let adapter {
                     DailyBoardRenderer(adapter: adapter, disabled: busy || expired || requiresReload, perform: perform)
-                    if adapter.isComplete { Label("Solved!", systemImage: "checkmark.seal.fill").font(.headline) }
-                    ViewThatFits(in: .horizontal) {
-                        HStack { undoButton(adapter); rulesButton }
-                        VStack { undoButton(adapter); rulesButton }
-                    }.buttonStyle(.bordered)
+                    if adapter.isComplete {
+                        PanchaSolvedCard(title: "Daily complete!", nextTitle: "Back to Today", next: { dismiss() })
+                    }
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
+                        .disabled(!adapter.canUndo || busy || expired || requiresReload)
                 } else if busy {
                     ProgressView("Opening daily puzzle…")
                 }
@@ -318,6 +327,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 else if !busy && (requiresReload || (adapter == nil && note != nil)) { Button("Reload puzzle") { Task { await load() } }.frame(minHeight: 44) }
             }
         }
+        .panchaSolvedFeedback(adapter?.isComplete)
         .task(id: slot) {
             await load()
             while !Task.isCancelled && !expired {
@@ -338,19 +348,10 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         .sheet(isPresented: $rules) {
             NavigationStack {
                 ScrollView { Text(ruleText).padding(20) }
-                    .navigationTitle("Rules")
+                    .navigationTitle("How to play")
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { rules = false } } }
             }.presentationDetents([.medium, .large])
         }
-    }
-
-    private func undoButton(_ adapter: LocalDailyBoardAdapter) -> some View {
-        Button("Undo") { perform(.undo) }.frame(minHeight: 44)
-            .disabled(!adapter.canUndo || busy || expired || requiresReload)
-    }
-
-    private var rulesButton: some View {
-        Button("Rules") { rules = true }.frame(minHeight: 44)
     }
 
     /// Read the pinned civil day, never a fresh device-selected zone.

@@ -19,17 +19,17 @@ struct MillPracticeView:View {
     private var gold:Color{scheme == .dark ? Color(red:0.91,green:0.75,blue:0.44):Color(red:0.54,green:0.35,blue:0.11)}
     var body:some View{
         VStack(spacing:12){
-            Text("Navakankari").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("ಸಾಲು ಮನೆ ಆಟ").font(.headline).foregroundStyle(gold)
-            Text("Nine Men’s Morris · placement tactics").font(.subheadline).multilineTextAlignment(.center)
-            HStack{
-                ForEach(MillPlacementGenerator.supportedDifficulties){level in
-                    Button{if level != game?.session.puzzle.difficulty{request(level)}}label:{
-                        Text(level == .beginner ? "Beginner":"Easy").frame(maxWidth:.infinity,minHeight:44)
-                    }.buttonStyle(.bordered).disabled(loading)
-                        .accessibilityAddTraits(level == (game?.session.puzzle.difficulty ?? difficulty) ? [.isSelected]:[])
+            PanchaPuzzleHeader(family: .mill, subtitle: "Nine Men’s Morris · placement tactics") {
+                if let game {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaHeaderTool(symbol: "arrow.clockwise", label: "New puzzle") {
+                        request(game.session.puzzle.difficulty)
+                    }.disabled(loading)
                 }
             }
+            PanchaDifficultyBar(levels: MillPlacementGenerator.supportedDifficulties,
+                                selected: game?.session.puzzle.difficulty ?? difficulty,
+                                disabled: loading) { if $0 != game?.session.puzzle.difficulty { request($0) } }
             if loading{ProgressView("Preparing your puzzle…")}
             if failed{
                 Text(restoreFailed ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it.":"Could not prepare this puzzle yet.").font(.subheadline).multilineTextAlignment(.center)
@@ -42,6 +42,7 @@ struct MillPracticeView:View {
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
                     .background(green.opacity(scheme == .dark ? 0.5:0.14),in:RoundedRectangle(cornerRadius:16))
                 board(game)
+                if game.session.status == .won { PanchaSolvedCard(next: { request(game.session.puzzle.difficulty) }) }
                 HStack{Label("Your stones",systemImage:"circle.circle").foregroundStyle(gold);Spacer();Label("Opponent",systemImage:"diamond.circle")}.font(.subheadline)
                 if game.session.status == .playing {
                     Text("Your turn · place a stone").font(.headline)
@@ -54,12 +55,12 @@ struct MillPracticeView:View {
                 }else if game.session.status == .failed{
                     Text("Try a different opening.").font(.headline)
                 }
-                ViewThatFits(in:.horizontal){
-                    HStack{ruleButton;undoButton(game);newButton(game)}
-                    VStack{HStack{ruleButton;undoButton(game)};newButton(game)}
-                }.buttonStyle(.bordered)
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                    guard var next=self.game,next.undo() else{return};self.game=next;save()
+                }.disabled(!game.canUndo || loading)
             }
         }.foregroundStyle(ink)
+            .panchaSolvedFeedback(game.map { $0.session.status == .won })
             .task{guard !opened else{return};opened=true;await reopen()}
             .onDisappear{token=UUID()}
             .confirmationDialog("Start a new puzzle?",isPresented:$confirmNew,titleVisibility:.visible){
@@ -74,7 +75,7 @@ struct MillPracticeView:View {
                             Text("Place a stone on an empty intersection. Form three stones along a single complete marked side of a square or along a connecting spoke. Diagonal lines do not count.")
                             Text("The starting positions are reachable during the placement phase. In this practice, form a new mill in one or two placements. After an unsuccessful first placement, the opponent places a stone and may remove one of yours if it forms a mill. A protected stone is removed only when no unprotected stone remains. The game ends at your first new mill, not a complete match.")
                         }.padding(20)
-                    }.navigationTitle("Rules").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
+                    }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])
             }
     }
@@ -147,15 +148,6 @@ struct MillPracticeView:View {
             if yours{Circle().strokeBorder(Color.white.opacity(0.85),lineWidth:1.5).padding(5)}
             if theirs{Image(systemName:"diamond").font(.caption.bold()).foregroundStyle(Color.white.opacity(0.85))}
         }.frame(width:diameter,height:diameter)
-    }
-    private var ruleButton:some View{Button("Rules"){rules=true}.frame(minHeight:44)}
-    private func undoButton(_ s:MillPracticeState)->some View{
-        Button("Undo"){guard var next=game,next.undo() else{return};game=next;save()}
-            .frame(minHeight:44).disabled(!s.canUndo || loading)
-    }
-    private func newButton(_ s:MillPracticeState)->some View{
-        Button(s.session.status == .won ? "Play another":"New puzzle"){request(s.session.puzzle.difficulty)}
-            .frame(minHeight:44).disabled(loading)
     }
     private func place(_ point:Int){
         guard !loading,var next=game,next.play(point:point) != nil else{return}

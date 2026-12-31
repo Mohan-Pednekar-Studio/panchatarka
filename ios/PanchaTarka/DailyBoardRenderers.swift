@@ -58,7 +58,12 @@ import PuzzleMechanics
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(goal).font(.headline).multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                Text(goal).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
+                    checking.toggle()
+                }.disabled(disabled)
+            }
             Text("\(entries.compactMap { $0 }.count) / \(entries.count)")
                 .font(.subheadline.monospacedDigit())
             ViewThatFits(in: .horizontal) {
@@ -72,6 +77,7 @@ import PuzzleMechanics
             }
             controls
             keypad
+            eraseTool
             if checking {
                 Text(conflicts.isEmpty ? "No rule conflicts so far." : "Review the marked squares.")
                     .font(.subheadline)
@@ -115,9 +121,8 @@ import PuzzleMechanics
 
     private var controls: some View {
         ViewThatFits(in: .horizontal) {
-            HStack { numberMenu; squareMenu; erase; check }
-            VStack { HStack { numberMenu; squareMenu }; HStack { erase; check } }
-            VStack { numberMenu; squareMenu; erase; check }
+            HStack { numberMenu; squareMenu }
+            VStack { numberMenu; squareMenu }
         }.buttonStyle(.bordered)
     }
 
@@ -137,13 +142,11 @@ import PuzzleMechanics
                 Text("Select square").frame(minHeight: 44).contentShape(Rectangle())
             }.disabled(disabled)
     }
-    private var erase: some View {
-        Button("Erase") { if let selected { send(nil, at: selected) } }
-            .frame(minHeight: 44).disabled(disabled || selected == nil)
+    private var eraseTool: some View {
+        PanchaTool(title: "Erase", symbol: "eraser") { if let selected { send(nil, at: selected) } }
+            .disabled(disabled || selected == nil)
     }
-    private var check: some View {
-        Button("Check") { checking.toggle() }.frame(minHeight: 44).disabled(disabled)
-    }
+
     private var keypad: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
             ForEach(symbols, id: \.self) { value in

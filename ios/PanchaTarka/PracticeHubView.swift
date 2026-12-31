@@ -3,7 +3,7 @@ import SwiftUI
 /// Separate daily and practice routes share navigation and visual language,
 /// never storage. Daily coordinator remains local-only.
 @MainActor struct PracticeHubView: View {
-    private enum Tab: Hashable { case today, explore, collection }
+    private enum Tab: Hashable { case explore, today, collection }
     @State private var tab: Tab = .today
     @StateObject private var dailyModel = DailyHubModel()
     @Environment(\.colorScheme) private var scheme
@@ -11,10 +11,10 @@ import SwiftUI
     var body: some View {
         NavigationStack {
             TabView(selection: $tab) {
-                DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
-                    .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
                 ExplorePracticeView()
                     .tabItem { Label("Explore", systemImage: "map") }.tag(Tab.explore)
+                DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
+                    .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
                 CollectionPracticeView()
                     .tabItem { Label("Collection", systemImage: "books.vertical") }.tag(Tab.collection)
             }
@@ -164,9 +164,9 @@ private struct TodayPracticeView: View {
                     }
                     .padding(12)
                     .frame(minHeight: 52)
-                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 16))
+                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PanchaPressStyle())
                 .accessibilityLabel("All \(PracticeFamily.allCases.count) puzzles")
             }
         }
@@ -174,10 +174,9 @@ private struct TodayPracticeView: View {
 
     private var practiceList: some View {
         // Equivalent access in compact widths and accessibility text sizes.
-        VStack(spacing: 0) {
+        VStack(spacing: 10) {
             ForEach(PracticeFamily.featured) { family in
                 FamilyRow(family: family)
-                Divider()
             }
         }
     }
@@ -221,7 +220,7 @@ private struct TodayPracticeView: View {
             }
             .frame(maxWidth: 152, minHeight: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PanchaPressStyle())
         .accessibilityLabel(family.name + ", " + family.description)
         .accessibilityHint("Opens local practice")
     }
@@ -271,10 +270,9 @@ private struct CollectionPracticeView: View {
         PracticePage {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "The collection", subtitle: "\(PracticeFamily.allCases.count) playable puzzle families")
-                VStack(spacing: 0) {
+                VStack(spacing: 10) {
                     ForEach(PracticeFamily.allCases) { family in
                         FamilyRow(family: family)
-                        Divider()
                     }
                 }
             }
@@ -294,7 +292,7 @@ private struct FamilyRow: View {
                 Image(systemName: family.symbol)
                     .font(compact ? .body : .title3)
                     .frame(width: compact ? 28 : 44, height: compact ? 28 : 44)
-                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 9))
+                    .background(compact ? palette.tint : palette.surface, in: RoundedRectangle(cornerRadius: 9))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(family.name).font(.headline)
@@ -307,11 +305,14 @@ private struct FamilyRow: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     .foregroundStyle(palette.muted).accessibilityHidden(true)
             }
-            .padding(.vertical, 5)
+            .padding(.vertical, compact ? 5 : 10)
+            .padding(.horizontal, compact ? 0 : 12)
             .frame(minHeight: 44)
+            .background(compact ? Color.clear : palette.tint.opacity(0.55),
+                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PanchaPressStyle())
         .accessibilityLabel(family.name + ", " + family.regionalName + ", " + family.description)
         .accessibilityHint("Opens local practice")
     }
