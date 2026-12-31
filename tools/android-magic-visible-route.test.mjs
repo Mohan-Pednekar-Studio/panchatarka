@@ -10,7 +10,7 @@ test('normal visible More puzzles route opens genuine non-exported Bhadra Activi
   assert.match(manifest,/<activity android:name="\.MagicPracticeActivity" android:exported="false" \/>/);
   assert.match(manifest,/<activity android:name="\.GraphPracticeActivity" android:exported="false" \/>/);
   assert.match(manifest,/<activity android:name="\.MainActivity" android:exported="true">/);
-  assert.equal((manifest.match(/<activity /g)??[]).length,5);
+  assert.equal((manifest.match(/<activity /g)??[]).length,6);
   assert.doesNotMatch(manifest,/uses-permission|<provider|android:allowBackup="true"/);
   assert.match(main,/content\.addView\(button\("Pulli Kolam", \(\) -> openGraph\("loop"\)\)\)/);
   assert.match(main,/content\.addView\(button\("Aadu Puli Attam", \(\) -> openGraph\("hunt"\)\)\)/);
