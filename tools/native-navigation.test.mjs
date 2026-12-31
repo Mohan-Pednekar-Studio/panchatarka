@@ -32,6 +32,11 @@ test('Native tab labels use the existing heritage contours with original colour 
   const palette = new Set(['#1A4236','#265E4A','#854F17','#E3EBD4','#FAF2E3','#AD5436','#FAF0D6','#F0BF66','#F2BF66','#1F3B30']);
   const geometry = svg => [...svg.matchAll(/<path d="([^"]+)"/g)].map(match => match[1]);
   const circles = svg => [...svg.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map(match => match.slice(1));
+  const detailPaths = {
+    Today: ['M13 5.8 C11.4 8 11.5 10.2 12.5 12.2', 'M5.4 11.4 C7.1 13.1 9.2 14.9 11.7 16.1 M20.6 11.4 C18.9 13.1 16.8 14.9 14.3 16.1'],
+    Explore: ['M4.6 7.2 L7.9 5.9 M11.2 5.7 L14.8 7 M18 7.1 L21.4 5.8', 'M4.6 18.7 L7.9 17.5 M11.2 17.4 L14.8 18.7 M18 18.7 L21.4 17.4'],
+    Collection: ['M9.7 5.2 H17.2 M9.7 12.3 H17.2 M9.7 19.4 H17.2', 'M10.5 6.8 H14.8 M10.5 13.9 H14.8 M10.5 21 H14.8']
+  };
   const glyphs = names.map(name => {
     const path = 'ios/PanchaTarka/Assets.xcassets/Nav' + name + '.imageset/';
     const contents = JSON.parse(read(path + 'Contents.json'));
@@ -55,8 +60,9 @@ test('Native tab labels use the existing heritage contours with original colour 
       assert.equal(colourMeta.properties['preserves-vector-representation'], true);
       for (const image of colourMeta.images) {
         const svg = read(colourPath + image.filename);
-        assert.match(svg, /<svg[^>]+width="26" height="26" viewBox="0 0 26 26"/);
-        assert.deepEqual(geometry(svg), geometry(glyph));
+        assert.match(svg, /<svg[^>]+width="30" height="30" viewBox="0 0 26 26"/);
+        assert.deepEqual(geometry(svg), [...geometry(glyph), ...detailPaths[name]]);
+        if (selection === 'Color') assert.match(svg, /fill-opacity="0\.[0-9]+"/);
         assert.deepEqual(circles(svg), circles(glyph));
         assert.doesNotMatch(svg, /<image|<text|<script|linearGradient|radialGradient|href=/);
         const colours = new Set(svg.match(/#[0-9A-F]{6}/g));
