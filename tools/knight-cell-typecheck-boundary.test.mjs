@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const view=readFileSync(new URL('../ios/PanchaTarka/KnightPracticeView.swift',import.meta.url),'utf8');
+const grid=view.slice(view.indexOf('private func boardGrid('),view.indexOf('private func keypad('));
+const cell=view.slice(view.indexOf('private struct KnightBoardCell:'));
+test('numeric grid uses typed independent cells, preserving action and disabled state',()=>{
+  assert.match(grid,/let conflicts: Set<Int> = checking \? game\.conflicts : \[\]/);
+  assert.match(grid,/ForEach\(0\.\.<game\.puzzle\.cellCount, id: \\.self\) \{ i in\s*boardCell\(game, index: i, minimum: minimum, conflict: conflicts\.contains\(i\)\)/);
+  assert.match(grid,/minimum: CGFloat, conflict: Bool\) -> KnightBoardCell/);
+  assert.match(grid,/value: game\.entries\[index\], row: index \/ n \+ 1,\s*column: index % n \+ 1/);
+  assert.match(grid,/unavailable: given \|\| game\.solved \|\| busy/);
+  assert.match(grid,/selectedCell = index\s*if let chosen \{ edit\(chosen\) \}/);
+  assert.doesNotMatch(grid,/Button|\.overlay|accessibilityLabel/);
+  assert.match(cell,/Button\(action: select\) \{ decoratedTile \}/);
+  assert.match(cell,/\.disabled\(unavailable\)/);
+  assert.match(cell,/\.accessibilityLabel\(spokenLabel\)/);
+  assert.match(cell,/given \? ", given" : ""\) \+ \(conflict \? ", rule conflict" : ""\)/);
+  assert.match(cell,/\.accessibilityAddTraits\(selected \? \[\.isSelected\] : \[\]\)/);
+});
+test('cell retains exact checkerboard, size, border and overlays in small type-checkable expressions',()=>{
+  assert.match(cell,/if given \{ return gold\.opacity\(0\.28\) \}/);
+  assert.match(cell,/\(row \+ column\) % 2 == 0 \? 0\.06 : 0\.11/);
+  for(const n of [5,6])for(let i=0;i<n*n;i++)assert.equal((Math.floor(i/n)+i%n)%2,(Math.floor(i/n)+1+i%n+1)%2);
+  assert.match(cell,/\.frame\(minWidth: minimum, minHeight: minimum\)/);
+  assert.match(cell,/let color: Color = selected \? gold : forest\.opacity\(0\.36\)/);
+  assert.match(cell,/let width: CGFloat = selected \? 3 : 1/);
+  assert.match(cell,/borderedTile\.overlay\(alignment: \.topLeading\) \{ lockBadge \}/);
+  assert.match(cell,/lockedTile\.overlay\(alignment: \.topTrailing\) \{ conflictBadge \}/);
+  assert.match(cell,/@ViewBuilder private var lockBadge: some View/);
+  assert.match(cell,/@ViewBuilder private var conflictBadge: some View/);
+  assert.match(cell,/systemName: "lock.fill"/);
+  assert.match(cell,/systemName: "exclamationmark.circle.fill"/);
+});
