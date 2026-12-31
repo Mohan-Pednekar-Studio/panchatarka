@@ -2,7 +2,7 @@ import SwiftUI
 import PuzzleMechanics
 
 /// The tactical adaptation uses only legal shared-engine transitions.
-/// No hidden controls, hint currency, rewards or competitive submission.
+/// No hidden controls, hint currency or competitive submission.
 struct HuntPracticeView: View {
     @State private var practice: HuntPracticeState?
     @State private var selected: Int?
@@ -75,8 +75,12 @@ struct HuntPracticeView: View {
                     } label: { Label("Select tiger",systemImage:"hand.point.up.left").frame(minHeight:44) }
                     .disabled(busy)
                 }
-                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
-                    .disabled(!game.canUndo || busy)
+                HStack(spacing: 10) {
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
+                        .disabled(!game.canUndo || busy)
+                    PanchaHintTool(next: { practice?.hint }, apply: applyHint)
+                        .disabled(game.session.status == .won || busy)
+                }
             }
         }
         .foregroundStyle(ink)
@@ -162,6 +166,10 @@ struct HuntPracticeView: View {
         guard !busy,var game=practice else{return}
         guard game.play(from:from,to:to) != nil else {notice="That move is not legal.";return}
         practice=game;selected=nil;notice=nil;save()
+    }
+    private func applyHint(_ move:LocalDailyMove) {
+        guard case .hunt(let from, let to)=move else{return}
+        perform(from:from,to:to)
     }
     private func save() {
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}

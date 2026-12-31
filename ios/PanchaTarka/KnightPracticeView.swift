@@ -60,6 +60,8 @@ struct KnightPracticeView:View {
                     }.disabled(!game.canUndo || busy)
                     PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
                         .disabled(selectedCell==nil || busy)
+                    PanchaHintTool(next: hint, apply: applyHint)
+                        .disabled(game.solved || busy)
                 }
             }
         }.foregroundStyle(ink)
@@ -201,6 +203,15 @@ struct KnightPracticeView:View {
     private func edit(_ value:Int?){
         guard !busy,let cell=selectedCell,game?.enter(value,at:cell)==true else{return}
         chosen=nil;selectedCell=nil;checking=false;save()
+    }
+    private func hint()->LocalDailyMove?{
+        guard let game else{return nil}
+        return PracticeHint.cell(entries:game.entries,solution:game.puzzle.solution,selected:selectedCell,editable:game.editable)
+            .map{.knightEnter(index:$0.index,value:$0.value)}
+    }
+    private func applyHint(_ move:LocalDailyMove){
+        guard !busy,case .knightEnter(let index,let value)=move,game?.enter(value,at:index)==true else{return}
+        chosen=nil;selectedCell=index;checking=false;save()
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}

@@ -247,7 +247,32 @@ struct SquarePracticeView: View {
             .disabled(!game.canUndo || pending)
             PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
                 .disabled(selected == nil || pending)
+            PanchaHintTool(next: hint, apply: applyHint)
+                .disabled(game.solved || pending)
         }
+    }
+
+    private func hint() -> LocalDailyMove? {
+        switch session {
+        case .magic(let x)?: cellHint(x.puzzle.solution)
+        case .pandiagonal(let x)?: cellHint(x.puzzle.solution)
+        case nil: nil
+        }
+    }
+
+    private func cellHint(_ solution: [Int]) -> LocalDailyMove? {
+        guard let session else { return nil }
+        return PracticeHint.cell(entries: session.entries, solution: solution,
+                                 selected: selected, editable: session.editable)
+            .map { .squareEnter(index: $0.index, value: $0.value) }
+    }
+
+    private func applyHint(_ move: LocalDailyMove) {
+        guard !pending, case .squareEnter(let index, let value) = move,
+              session?.enter(value, at: index) == true else { return }
+        selected = index
+        checking = false
+        save()
     }
 
     private func edit(_ value: Int?) {

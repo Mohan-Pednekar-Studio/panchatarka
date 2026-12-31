@@ -50,8 +50,12 @@ struct LoopPracticeView:View {
                 if game.solved {
                     PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
                 }
-                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                    .disabled(!game.canUndo || pending)
+                HStack(spacing: 10) {
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
+                        .disabled(!game.canUndo || pending)
+                    PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
+                        .disabled(game.solved || pending)
+                }
             }
         }
         .foregroundStyle(ink)
@@ -146,6 +150,10 @@ struct LoopPracticeView:View {
     }
     private func cycle(_ i:Int) {
         guard !pending,game?.cycle(at:i)==true else{return}
+        save()
+    }
+    private func applyHint(_ move:LocalDailyMove){
+        guard !pending,case .loopSet(let edge,let value)=move,game?.set(value,at:edge)==true else{return}
         save()
     }
     private func editUndo() {
