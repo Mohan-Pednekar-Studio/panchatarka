@@ -7,5 +7,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".GraphPracticeActivity" android:exported="false" />
+        <activity android:name=".MagicPracticeActivity" android:exported="false" />
+        <activity android:name=".KnightPracticeActivity" android:exported="false" />
+        <activity android:name=".RelayPracticeActivity" android:exported="false" />
+        <activity android:name=".MillPracticeActivity" android:exported="false" />
     </application>
 </manifest>

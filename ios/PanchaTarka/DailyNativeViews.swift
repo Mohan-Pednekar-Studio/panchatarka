@@ -12,6 +12,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
 
     @Published var band: Difficulty = .beginner
     @Published private(set) var phase: Phase = .loading
+    @Published private(set) var initialRefreshFinished = false
     private var serviceTask: Task<LocalDailyCoordinator, Error>?
     private var newest: DailyPresentation?
     private var refreshID = UUID()
@@ -70,9 +71,11 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
             let presentation = try await validate(ready)
             guard !Task.isCancelled, refreshID == id, band == requested else { return }
             try publish(presentation)
+            if case .ready = phase { initialRefreshFinished = true }
         } catch {
             guard !Task.isCancelled, refreshID == id, band == requested else { return }
             phase = .unavailable(Self.message(error))
+            initialRefreshFinished = true
         }
     }
 

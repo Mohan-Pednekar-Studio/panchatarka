@@ -36,23 +36,49 @@ struct PanchaPuzzleHeader<Tools: View>: View {
     }
 
     var body: some View {
-        let palette = PanchaPalette(scheme)
-        // Large text gets the full width, with the tools on their own row.
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        layout {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title ?? family.name)
-                    .font(.system(.title2, design: .serif).weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Text(family.regionalName).font(.headline).foregroundStyle(palette.gold)
-                Text(subtitle ?? family.description).font(.subheadline).foregroundStyle(palette.muted)
-                if let level { PanchaDifficultyBadge(level: level) }
+        Group {
+            if typeSize.isAccessibilitySize {
+                stacked
+            } else {
+                // Use a single row only if all three names and the real
+                // tools fit; do not squeeze titles next to three buttons.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 8) {
+                        names.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        toolRow
+                    }
+                    stacked
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 0) { tools }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            names
+                .fixedSize(horizontal: false, vertical: true)
+            toolRow
+        }
+    }
+
+    private var names: some View {
+        let palette = PanchaPalette(scheme)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(title ?? family.name)
+                .font(.system(.title2, design: .serif).weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Text(family.regionalName).font(.headline).foregroundStyle(palette.gold)
+            Text(subtitle ?? family.description).font(.subheadline).foregroundStyle(palette.muted)
+            if let level { PanchaDifficultyBadge(level: level) }
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    private var toolRow: some View {
+        HStack(spacing: 0) { tools }
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -96,11 +122,13 @@ struct PanchaTool: View {
         let palette = PanchaPalette(scheme)
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.title3)
-                Text(title).font(.caption2.weight(.medium))
+                Image(systemName: symbol).font(.title3).accessibilityHidden(true)
+                Text(title).font(.caption.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(palette.ink)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
             .padding(.vertical, 8)
             .background(palette.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.line))
@@ -159,6 +187,7 @@ struct PanchaDifficultyBar: View {
     private let disabled: Bool
     private let choose: (Difficulty) -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init<Levels: Sequence>(levels: Levels, selected: Difficulty, disabled: Bool,
                            choose: @escaping (Difficulty) -> Void) where Levels.Element == Difficulty {
@@ -169,10 +198,16 @@ struct PanchaDifficultyBar: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            chips(meter: true)
-            chips(meter: false)
-            menu
+        Group {
+            if typeSize.isAccessibilitySize {
+                menu
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    chips(meter: true)
+                    chips(meter: false)
+                    menu
+                }
+            }
         }
         .opacity(disabled ? 0.6 : 1)
     }
@@ -189,10 +224,11 @@ struct PanchaDifficultyBar: View {
                                 .accessibilityHidden(true)
                         }
                         Text(PanchaDifficultyBadge.title(level))
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
                     .background(active ? palette.accent : Color.clear, in: Capsule())
                     .foregroundStyle(active ? palette.surface : palette.ink)
                     .contentShape(Capsule())
@@ -209,12 +245,33 @@ struct PanchaDifficultyBar: View {
     private var menu: some View {
         Menu {
             ForEach(levels) { level in
-                Button(PanchaDifficultyBadge.title(level)) { choose(level) }
+                Button { choose(level) } label: {
+                    if level == selected {
+                        Label(PanchaDifficultyBadge.title(level), systemImage: "checkmark")
+                    } else {
+                        Text(PanchaDifficultyBadge.title(level))
+                    }
+                }
+                .accessibilityLabel(PanchaDifficultyBadge.title(level) + (level == selected ? ", selected" : ""))
             }
         } label: {
-            PanchaDifficultyBadge(level: selected).frame(minHeight: 44)
+            HStack(spacing: 8) {
+                if typeSize.isAccessibilitySize {
+                    Text("Difficulty: " + PanchaDifficultyBadge.title(selected))
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Difficulty").font(.subheadline.weight(.semibold))
+                    PanchaDifficultyBadge(level: selected)
+                }
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.bordered)
+        .accessibilityLabel("Difficulty: " + PanchaDifficultyBadge.title(selected))
+        .accessibilityHint("Choose a difficulty")
         .disabled(disabled)
     }
 }

@@ -12,12 +12,19 @@ Reuse only deterministic mechanics, solver, validation and difficulty tooling fr
 
 Cross-promotion is an optional other-games section linking the verified store listing, unavailable until that listing exists; no tracking, forced install, competition bonus or paid inducement.
 
+## Friends-first social direction (future)
+
+PanchaTarka is designed principally for solo play, cultural discovery and puzzle mastery. Its expected niche audience makes broad matchmaking, public league ladders and global competitive rankings out of scope for the current product direction. Future friendly challenges, if introduced, should be limited to consenting friends; they may live within an existing contextual social destination rather than requiring an Arena or League tab.
+
+The current Internal Dev navigation is Explore, Today and Collection. Today is local daily play, not competitive play. The public profile opens the local practice collection directly; multiplayer and live competition are disabled in both release profiles. Do not show an empty or placeholder Arena/League destination, ranking or claim of availability. A future friends-only feature requires independently verified privacy, fairness and anti-abuse safeguards and explicit release-profile admission; this document does not enable accounts, multiplayer, commerce, provider access or competitive advantage.
+
 ## Monetisation
 
 Ads only, with one purchase that removes them. See [MONETISATION](MONETISATION.md).
 
 ## Launch gates
 
+- Native iPhone and iPad app deployment minimum is iOS/iPadOS 26, built using Xcode 27. The independent portable practice verification package and shared engine retain their existing platform contracts; this is not a release or device-validation claim.
 - Separate trademark clearance, verified signing and store identity.
 - Cleared distinct puzzle content and an approved, accessible theme.
 - Independent local and cloud save, purchases and competition safety tests before enabling those systems.

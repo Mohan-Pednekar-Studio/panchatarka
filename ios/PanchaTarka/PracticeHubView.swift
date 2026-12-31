@@ -3,39 +3,59 @@ import SwiftUI
 /// Separate daily and practice routes share navigation and visual language,
 /// never storage. Daily coordinator remains local-only.
 @MainActor struct PracticeHubView: View {
-    private enum Tab: Hashable { case explore, today, collection }
-    @State private var tab: Tab = .today
+    private enum HubTab: Hashable { case today, explore, collection }
+    @State private var tab: HubTab = .today
     @StateObject private var dailyModel = DailyHubModel()
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        PanchaLaunchContainer(ready: dailyModel.initialRefreshFinished) { hub }
+    }
+
+    private var hub: some View {
         NavigationStack {
-            TabView(selection: $tab) {
-                ExplorePracticeView()
-                    .panchaAdBanner()
-                    .tabItem { Label("Explore", systemImage: "map") }.tag(Tab.explore)
+            nativeTabs
+                .tint(PanchaPalette(scheme).accent)
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: LocalDailySlot.self) { slot in
+                    DailyBoardScreen(slot: slot, model: dailyModel)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar(.hidden, for: .tabBar)
+                }
+                .navigationDestination(for: PracticeFamily.self) { family in
+                    PracticeDestination(family: family)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar(.hidden, for: .tabBar)
+                }
+        }
+    }
+
+    /// All supported iOS/iPadOS versions use the native tab and adaptive
+    /// sidebar APIs; the system owns selection, accessibility and chrome.
+    @ViewBuilder private var nativeTabs: some View {
+        TabView(selection: $tab) {
+            Tab(value: HubTab.today) {
                 DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
                     .panchaAdBanner()
-                    .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
+            } label: {
+                Label("Today", image: "NavToday")
+            }
+            Tab(value: HubTab.explore) {
+                ExplorePracticeView()
+                    .panchaAdBanner()
+            } label: {
+                Label("Explore", image: "NavExplore")
+            }
+            Tab(value: HubTab.collection) {
                 CollectionPracticeView()
                     .panchaAdBanner()
-                    .tabItem { Label("Collection", systemImage: "books.vertical") }.tag(Tab.collection)
-            }
-            .tint(PanchaPalette(scheme).accent)
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: LocalDailySlot.self) { slot in
-                DailyBoardScreen(slot: slot, model: dailyModel)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(.visible, for: .navigationBar)
-                    .toolbar(.hidden, for: .tabBar)
-            }
-            .navigationDestination(for: PracticeFamily.self) { family in
-                PracticeDestination(family: family)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(.visible, for: .navigationBar)
-                    .toolbar(.hidden, for: .tabBar)
+            } label: {
+                Label("Collection", image: "NavCollection")
             }
         }
+        .tabViewStyle(.sidebarAdaptable)
     }
 }
 
@@ -46,6 +66,10 @@ import SwiftUI
     private let admitted = NativePublicProfile.isAdmitted(bundle: .main)
 
     var body: some View {
+        PanchaLaunchContainer(ready: true) { hub }
+    }
+
+    private var hub: some View {
         NavigationStack {
             if admitted {
                 CollectionPracticeView()
@@ -235,36 +259,34 @@ private struct TodayPracticeView: View {
 
 private struct ExplorePracticeView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.locale) private var locale
+    @State private var query = ""
     private var palette: PanchaPalette { PanchaPalette(scheme) }
+
     var body: some View {
+        let matches = Set(PracticeFamily.matching(query, locale: locale))
+        let trails = PracticeTrail.allCases.filter { trail in
+            trail.families.contains { matches.contains($0) }
+        }
         PracticePage {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "Explore", subtitle: "Discover India’s puzzle traditions")
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(PracticeTrail.allCases) { trail in
-                        HStack(alignment: .top, spacing: 12) {
-                            // Each trail remains connected even as the children
-                            // wrap or expand at larger text sizes.
-                            VStack(spacing: 0) {
-                                Image(systemName: trail.families[0].symbol)
-                                    .font(.title3)
-                                    .frame(width: 44, height: 44)
-                                    .background(palette.tint, in: Circle())
-                                    .overlay { Circle().strokeBorder(palette.line) }
-                                Rectangle().fill(palette.gold.opacity(0.45)).frame(width: 2)
-                            }
-                            .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(trail.name).font(.system(.title2, design: .serif).weight(.semibold))
+                FamilySearchField(query: $query)
+                if trails.isEmpty {
+                    Text("No matching puzzles").font(.headline)
+                } else {
+                    VStack(alignment: .leading, spacing: 20) {
+                        ForEach(trails) { trail in
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(trail.name)
+                                    .font(.system(.title2, design: .serif).weight(.semibold))
+                                    .foregroundStyle(palette.gold)
                                     .accessibilityAddTraits(.isHeader)
-                                Divider()
-                                ForEach(trail.families) { family in
-                                    FamilyRow(family: family, compact: true)
-                                    Divider()
+                                ForEach(trail.families.filter { matches.contains($0) }) { family in
+                                    FamilyRow(family: family)
                                 }
                             }
                         }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -273,13 +295,23 @@ private struct ExplorePracticeView: View {
 }
 
 private struct CollectionPracticeView: View {
+    @Environment(\.locale) private var locale
+    @State private var query = ""
+
     var body: some View {
+        let matches = PracticeFamily.matching(query, locale: locale)
+        let subtitle = matches.count == 1 ? "1 playable puzzle family" : "\(matches.count) playable puzzle families"
         PracticePage {
             VStack(alignment: .leading, spacing: 12) {
-                HubHeading(title: "The collection", subtitle: "\(PracticeFamily.allCases.count) playable puzzle families")
-                VStack(spacing: 10) {
-                    ForEach(PracticeFamily.allCases) { family in
-                        FamilyRow(family: family)
+                HubHeading(title: "The collection", subtitle: subtitle)
+                FamilySearchField(query: $query)
+                if matches.isEmpty {
+                    Text("No matching puzzles").font(.headline)
+                } else {
+                    VStack(spacing: 10) {
+                        ForEach(matches) { family in
+                            FamilyRow(family: family)
+                        }
                     }
                 }
                 PanchaRemoveAdsRow()
@@ -288,41 +320,103 @@ private struct CollectionPracticeView: View {
     }
 }
 
+/// Inline search stays visible even in the existing hidden-navigation-bar hub.
+private struct FamilySearchField: View {
+    @Binding var query: String
+    @Environment(\.colorScheme) private var scheme
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let palette = PanchaPalette(scheme)
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(palette.muted)
+                .accessibilityHidden(true)
+            TextField("Search puzzles", text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($focused)
+                .onSubmit { focused = false }
+                .accessibilityLabel("Search puzzles")
+                .frame(minHeight: 44)
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(palette.muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 12)
+        .background(palette.tint, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(palette.line))
+    }
+}
+
 private struct FamilyRow: View {
     let family: PracticeFamily
-    var compact = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
         NavigationLink(value: family) {
-            HStack(spacing: 10) {
-                Image(systemName: family.symbol)
-                    .font(compact ? .body : .title3)
-                    .frame(width: compact ? 28 : 44, height: compact ? 28 : 44)
-                    .background(compact ? palette.tint : palette.surface, in: RoundedRectangle(cornerRadius: 9))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(family.name).font(.headline)
-                    if !compact {
-                        Text(family.regionalName).font(.subheadline).foregroundStyle(palette.gold)
-                        Text(family.description).font(.caption).foregroundStyle(palette.muted)
+            Group {
+                if typeSize.isAccessibilitySize {
+                    // Keep the entire width available for names at large sizes.
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack { icon; Spacer(minLength: 8); chevron }
+                        names
+                    }
+                } else {
+                    HStack(spacing: 10) {
+                        icon
+                        names
+                        chevron
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                    .foregroundStyle(palette.muted).accessibilityHidden(true)
             }
-            .padding(.vertical, compact ? 5 : 10)
-            .padding(.horizontal, compact ? 0 : 12)
-            .frame(minHeight: 44)
-            .background(compact ? Color.clear : palette.tint.opacity(0.55),
-                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(palette.tint.opacity(0.55),
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PanchaPressStyle())
-        .accessibilityLabel(family.name + ", " + family.regionalName + ", " + family.description)
+        .accessibilityLabel(family.name + ", " + family.description + ", " + family.regionalName)
         .accessibilityHint("Opens local practice")
+    }
+
+    private var icon: some View {
+        Image(systemName: family.symbol)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(palette.accent)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityHidden(true)
+    }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(family.name).font(.headline)
+            Text(family.description).font(.subheadline).foregroundStyle(palette.muted)
+            Text(family.regionalName).font(.subheadline).foregroundStyle(palette.gold)
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .layoutPriority(1)
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+            .foregroundStyle(palette.muted)
+            .accessibilityHidden(true)
     }
 }
 

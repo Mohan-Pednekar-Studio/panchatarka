@@ -3,14 +3,13 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { packWasm } from './pack-wasm.mjs';
+import { assembleShell } from './assemble-static-shell.mjs';
 const web=path.dirname(fileURLToPath(import.meta.url));
 const generated=path.join(web,'.build-work/wasm/.build/plugins/PackageToJS/outputs/Package');
-const dist=path.join(web,'dist'),engine=path.join(dist,'engine');
+const dist=path.join(web,'dist'),game=path.join(dist,'play'),engine=path.join(game,'engine');
 if(existsSync(dist))throw Error('Use a fresh build directory; do not mix old artifacts');
 mkdirSync(engine,{recursive:true});
-for(const name of ['index.html','style.css','app.js','worker.js','wasm-payload.js'])cpSync(path.join(web,name),path.join(dist,name));
-const profile=JSON.parse(readFileSync(path.join(web,'../config/release-profiles.json'),'utf8'));
-writeFileSync(path.join(dist,'release-profile.js'),'export const publicPractice='+JSON.stringify(profile.publicPractice)+';\n');
+assembleShell(dist);
 cpSync(generated,engine,{recursive:true});
 for(const name of ['index.js','PanchaWeb.wasm','package.json'])if(!existsSync(path.join(engine,name)))throw Error(`Missing engine ${name}`);
 // Same generated Swift WASI shim as the existing game. Ship it locally,

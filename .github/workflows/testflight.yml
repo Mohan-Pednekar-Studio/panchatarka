@@ -36,7 +36,7 @@ jobs:
           test "$DEV_GROUP" = 'PanchaTarka Dev'
           test "$INTERNAL_ONLY" = true
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@9181459f7a64eedcdef1e5236ccee9e332a63e35
+        uses: mohanpednekar/.github/actions/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
@@ -61,8 +61,8 @@ jobs:
   testflight:
     needs: [admission, preflight]
     if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.internal_only
-    # Must pin the actual merged shared workflow containing the new exact project contract.
-    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@3c8756c124f49890d82b55a1237e2741083c079f
+    # Exact protected shared capture-only workflow; no change to central admission or delivery.
+    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@f94708a8439c9cb66b80c72b8edef6189c176ba4
     with:
       project: ios/PanchaTarka.xcodeproj
       scheme: PanchaTarka
@@ -72,13 +72,20 @@ jobs:
       override-bundle-id: false
       ad-hoc-archive: true
       dev-group: PanchaTarka Dev
-      runner: ${{ vars.MAC_RUNNER || 'macos-26' }}
+      runner: xcode-27
+      min-sdk: '27'
       branch: main
       pinned-sha: ${{ inputs.expected_sha }}
       final-dev-recheck: true
       central-queue-id: ${{ inputs.queue_id }}
       admitted-attempt: ${{ needs.admission.outputs.attempt }}
       internal-only: true
+      # First pilot: collect exact successful automatic Dev upload metadata only.
+      # Manual grants are excluded by the shared preflight; no lease release.
+      capture-upload-evidence: true
+      capture-repository: Mohan-Pednekar-Studio/panchatarka
+      capture-repository-id: '1516889559'
+      capture-workflow-id: '473535141'
     # The reusable workflow is in a different owner namespace. Forward only
     # its declared signing inputs; never depend on cross-owner inheritance.
     secrets:

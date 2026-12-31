@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
+const prefix='android/app/src/main/java/com/mohanpednekar/panchatarka/';
+const manifest=read('android/app/src/main/AndroidManifest.xml'),main=read(prefix+'MainActivity.java'),magic=read(prefix+'MagicPracticeActivity.java'),coordinator=read(prefix+'MagicPracticeCoordinator.java');
+test('normal visible More puzzles route opens genuine non-exported Bhadra Activity without changing prior routes or permissions',()=>{
+  assert.match(main,/content\.addView\(label\("More puzzles", 20\)\);\s*Button magic = button\("Bhadra Ganita · भद्रगणित · Magic Square", this::openMagic\);\s*magic\.setAllCaps\(false\);\s*content\.addView\(magic\);/);
+  assert.match(main,/private void openMagic\(\) \{[\s\S]*?startActivity\(new android\.content\.Intent\(this, MagicPracticeActivity\.class\)\);\s*\}/);
+  assert.match(manifest,/<activity android:name="\.MagicPracticeActivity" android:exported="false" \/>/);
+  assert.match(manifest,/<activity android:name="\.GraphPracticeActivity" android:exported="false" \/>/);
+  assert.match(manifest,/<activity android:name="\.MainActivity" android:exported="true">/);
+  assert.equal((manifest.match(/<activity /g)??[]).length,6);
+  assert.doesNotMatch(manifest,/uses-permission|<provider|android:allowBackup="true"/);
+  assert.match(main,/content\.addView\(button\("Pulli Kolam", \(\) -> openGraph\("loop"\)\)\)/);
+  assert.match(main,/content\.addView\(button\("Aadu Puli Attam", \(\) -> openGraph\("hunt"\)\)\)/);
+});
+test('routed Activity owns only existing V2 magic family and normal visible recovery controls',()=>{
+  assert.match(magic,/page\.addView\(label\("Bhadra Ganita · भद्रगणित",20\)\)/);
+  assert.match(magic,/new MagicPracticeCoordinator\(wire,ExtraPracticeAtomicFile\.openPrivate\(\s*getNoBackupFilesDir\(\),ExtraPracticeWire\.Family\.MAGIC,wire\)\)/);
+  assert.match(magic,/restore\(\);\s*\}/);
+  assert.match(magic,/button\("Beginner",\(\)->propose\("beginner"\)\)/);
+  assert.match(magic,/button\("Easy",\(\)->propose\("easy"\)\)/);
+  assert.match(magic,/button\("Reload saved practice",this::restore\)/);
+  assert.match(magic,/button\("Return to Sarvatobhadra",this::finish\)/);
+  assert.match(magic,/visible\.needsReplacementConfirmation\(\)/);
+  assert.match(magic,/coordinator\.edit\(cell,value\)/);
+  assert.match(magic,/coordinator::reload/);
+  assert.match(magic,/isDestroyed\(\)\|\|isFinishing\(\)/);
+  assert.match(coordinator,/super\(ExtraPracticeWire\.Family\.MAGIC,wire,store\)/);
+  assert.doesNotMatch(magic,/getIntent\(\)|SharedPreferences|URL|provider|startActivity\(/);
+});

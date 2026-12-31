@@ -1,11 +1,18 @@
 name: Android consumer package proof
 
-# Deliberate workflow-change PR only; subsequently manual. Never a required
-# PR or Mac gate. No credentials, release signing, artifact upload or deployment.
+# Android source/tooling PRs only, or a deliberate manual check. No docs-only
+# or iOS/Mac run. No credentials, release signing, artifact upload or deployment.
 on:
   pull_request:
     paths:
       - '.github/workflows/android-consumer-proof.yml'
+      - 'android/app/src/main/**'
+      - 'android/app/build.gradle.kts'
+      - 'android/build.gradle.kts'
+      - 'android/settings.gradle.kts'
+      - 'android/tools/**'
+      - 'tools/android-graph-host.test.mjs'
+      - '!android/**/*.md'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +28,7 @@ jobs:
     timeout-minutes: 30
     env:
       # Same independently verified public revision as the Android application.
-      ENGINE_PIN: f8bcdc6a8be4d811017706b774f4b05a1a41607a
+      ENGINE_PIN: 33fca131a56add37ab0338e6dc127391cb0123e8
       SWIFT_IMAGE: swift:6.4.4-noble@sha256:bebbd782deedca01bba833c13bc9c59fdedfe021d6ef297d257e2ea316998a64
       PYTHONDONTWRITEBYTECODE: '1'
       GIT_TERMINAL_PROMPT: '0'
@@ -85,6 +92,17 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
           echo "ANDROID_NDK=$ndk" >> "$GITHUB_ENV"
           echo "GRADLE_USER_HOME=$RUNNER_TEMP/pancha-proof-gradle" >> "$GITHUB_ENV"
+
+      - name: Check strict graph response syntax on host Java
+        shell: bash
+        run: |
+          set -euo pipefail
+          classes="$RUNNER_TEMP/pancha-strict-graph-json"
+          mkdir -p "$classes"
+          "$JAVA_HOME/bin/javac" -d "$classes" \
+            android/app/src/main/java/com/mohanpednekar/panchatarka/StrictGraphJson.java \
+            android/tools/StrictGraphJsonSmoke.java
+          "$JAVA_HOME/bin/java" -cp "$classes" com.mohanpednekar.panchatarka.StrictGraphJsonSmoke
 
       - name: Read exact public neutral mechanics checkout
         shell: bash

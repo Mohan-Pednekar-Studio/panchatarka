@@ -88,10 +88,50 @@ public final class MainActivity extends Activity {
         content.addView(keypad, new LinearLayout.LayoutParams(-1, -2));
         clear = button("Clear selected cell", () -> edit(0));
         content.addView(clear);
+        // Keep the original square route, controller and durable record.
+        // Graph practice has its own non-exported Activity and files.
+        content.addView(label("More puzzles", 20));
+        Button magic = button("Bhadra Ganita · भद्रगणित · Magic Square", this::openMagic);
+        magic.setAllCaps(false);
+        content.addView(magic);
+        Button knight = button("Turagapada · तुरगपद · Knight’s Tour", this::openKnight);
+        knight.setAllCaps(false);
+        content.addView(knight);
+        Button relay = button("Pallanguzhi · பல்லாங்குழி · Seed-sowing tactics", this::openRelay);
+        relay.setAllCaps(false);
+        content.addView(relay);
+        Button mill = button("Navakankari · ಸಾಲು ಮನೆ ಆಟ · Nine Men’s Morris placement tactics", this::openMill);
+        mill.setAllCaps(false);
+        content.addView(mill);
+        content.addView(button("Pulli Kolam", () -> openGraph("loop")));
+        content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
 
         store = new PracticeStore(getNoBackupFilesDir());
         restorePractice();
+    }
+
+    private void openMagic() {
+        // Normal player-visible local route; no intent extras or provider state.
+        startActivity(new android.content.Intent(this, MagicPracticeActivity.class));
+    }
+
+    private void openKnight() {
+        startActivity(new android.content.Intent(this, KnightPracticeActivity.class));
+    }
+
+    private void openRelay() {
+        startActivity(new android.content.Intent(this, RelayPracticeActivity.class));
+    }
+
+    private void openMill() {
+        startActivity(new android.content.Intent(this, MillPracticeActivity.class));
+    }
+
+    private void openGraph(String family) {
+        android.content.Intent intent = new android.content.Intent(this, GraphPracticeActivity.class);
+        intent.putExtra(GraphPracticeActivity.ROUTE, family);
+        startActivity(intent);
     }
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }

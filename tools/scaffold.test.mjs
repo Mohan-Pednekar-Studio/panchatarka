@@ -12,7 +12,7 @@ test('Worldwide India-focused product has its own namespaces', () => {
   assert.match(read('ios/project.yml'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
   assert.match(read('android/app/build.gradle.kts'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
 });
-test('Neutral engine URL and immutable revision agree across consumer entry points', () => {
+test('Neutral engine URL and immutable revision agree within each consumer platform', () => {
   const canonical = 'https://github.com/Mohan-Pednekar-Studio/puzzlecore';
   const gitURL = canonical + '.git';
   const manifest = read('Package.swift');
@@ -23,7 +23,20 @@ test('Neutral engine URL and immutable revision agree across consumer entry poin
   assert.equal(manifest.match(/\.package\(url: "([^"\n]+)", revision: "([0-9a-f]{40})"\)/)?.[2], product.engine.revision);
   assert.ok(project.includes('    url: ' + gitURL + '\n    revision: ' + product.engine.revision));
   assert.equal(proof.match(/\n\s+(https:\/\/[^\s]+) "\$ENGINE_PIN"/)?.[1], gitURL);
-  assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], product.engine.revision);
+  // Android advances independently to the reviewed V2 ABI. iOS/web keep the
+  // existing product engine revision until their own integrated proof is ready.
+  const androidPin = '33fca131a56add37ab0338e6dc127391cb0123e8';
+  assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], androidPin);
+  assert.equal(read('android/app/build.gradle.kts').match(/val enginePin = "([0-9a-f]{40})"/)?.[1], androidPin);
+  for (const path of ['android/tools/check-consumer-apk.py','android/tools/stage-engine.py',
+    'android/tools/prepare-engine.sh','android/tools/host-smoke.sh',
+    'android/tools/host-graph-session-smoke.sh','android/tools/host-extra-practice-smoke.sh']) {
+    assert.ok(read(path).includes(androidPin), path + ' must select the reviewed Android revision');
+    assert.ok(!read(path).includes(product.engine.revision), path + ' must not fall back to the iOS revision');
+  }
+  assert.match(read('android/tools/check-consumer-apk.py'), /practice_wire_v2_handle/);
+  assert.match(read('android/tools/check-consumer-apk.py'), /PuzzleMechanicsNative_handlePracticeV2/);
+  assert.ok(read('android/README.md').includes(androidPin));
   assert.ok(read('README.md').includes('](' + canonical + ')'));
   assert.ok(read('android/README.md').includes('`' + new URL(canonical).pathname.slice(1) + '`'));
 });
@@ -241,8 +254,10 @@ test('native navigation exposes every engine-backed family and does not claim a 
   assert.match(hub, /NavigationStack/);
   assert.match(hub, /NavigationLink\(value: family\)/);
   assert.match(hub, /Text\("Local practice"\)/);
-  assert.match(hub, /ForEach\(PracticeFamily.allCases\)/);
-  assert.match(hub, /ForEach\(PracticeTrail.allCases\)/);
+  assert.match(hub, /ForEach\(matches\)/);
+  assert.match(hub, /PracticeFamily\.matching\(query, locale: locale\)/);
+  assert.match(hub, /PracticeTrail\.allCases\.filter/);
+  assert.match(hub, /ForEach\(trails\)/);
   assert.match(hub, /typeSize.isAccessibilitySize/);
   assert.match(hub, /ViewThatFits\(in: .horizontal\)/);
   assert.match(hub, /BanyanArtwork\(palette: palette\).accessibilityHidden\(true\)/);
@@ -354,7 +369,7 @@ test('cross-owner TestFlight caller forwards only four declared signing values',
   assert.ok(mapping,'Require explicit secret mapping only at pinned reusable caller');
   const expected=['ASC_KEY_ID','ASC_ISSUER_ID','ASC_KEY_P8','APPLE_TEAM_ID'];
   assert.deepEqual(mapping[1].trimEnd().split('\n').map(line=>line.trim()),expected.map(name=>name+': '+ '$'+'{{ secrets.'+name+' }}'));
-  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@3c8756c124f49890d82b55a1237e2741083c079f/);
+  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@f94708a8439c9cb66b80c72b8edef6189c176ba4/);
   assert.equal((source.match(/\$\{\{ secrets\./g)||[]).length,4);
 });
 
@@ -377,4 +392,49 @@ test('ads stay off puzzle screens and the public build, with demo IDs only', () 
   assert.equal(profiles.public.commerce, false);
   assert.equal(profiles.internalDev.advertising, true);
   assert.equal(profiles.internalDev.commerce, true);
+});
+
+test('capture-only pilot pins reviewed shared workflow and exact repository/workflow without expanding authority',()=>{
+  const source=read('.github/workflows/testflight.yml');
+  assert.match(source,/^permissions:\n  contents: read\n  actions: read\njobs:/m);
+  assert.match(source,/uses: mohanpednekar\/\.github\/actions\/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5/);
+  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@f94708a8439c9cb66b80c72b8edef6189c176ba4/);
+  assert.match(source,/^      runner: xcode-27\n      min-sdk: '27'$/m);
+  assert.doesNotMatch(source,/MAC_RUNNER|xlarge|macos-26/);
+  assert.match(source,/^  testflight:\n    needs: \[admission, preflight\]\n    if: needs\.admission\.outputs\.attempt == format\('\{0\}', github\.run_attempt\) && inputs\.internal_only/m);
+  assert.match(source,/      final-dev-recheck: true\n      central-queue-id: \$\{\{ inputs\.queue_id \}\}\n      admitted-attempt: \$\{\{ needs\.admission\.outputs\.attempt \}\}\n      internal-only: true/);
+  const capture=source.split('      capture-upload-evidence: true\n')[1].split('    # The reusable')[0];
+  assert.equal(capture,"      capture-repository: Mohan-Pednekar-Studio/panchatarka\n      capture-repository-id: '1516889559'\n      capture-workflow-id: '473535141'\n");
+  assert.deepEqual([...source.matchAll(/^      ([A-Z_0-9]+): \$\{\{ secrets\.([A-Z_0-9]+) \}\}$/gm)].map(m=>[m[1],m[2]]),[['ASC_KEY_ID','ASC_KEY_ID'],['ASC_ISSUER_ID','ASC_ISSUER_ID'],['ASC_KEY_P8','ASC_KEY_P8'],['APPLE_TEAM_ID','APPLE_TEAM_ID']]);
+  assert.doesNotMatch(source,/^  (?:push|schedule|pull_request):|leaseReleaseEligible|dev-upload-proof|permissions: write|contents: write|actions: write/m);
+});
+
+test('Turagapada board preserves minimum direct targets with compact and scroll fallbacks', () => {
+  const metrics = read('ios/PanchaTarka/PracticeGridMetrics.swift');
+  const page = read('ios/PanchaTarka/PracticeHubView.swift');
+  const view = read('ios/PanchaTarka/KnightPracticeView.swift');
+  assert.match(metrics, /static let minimumTouch = 44\.0/);
+  assert.match(metrics, /Double\(columns\) \* minimumCell \+ Double\(max\(0, columns - 1\)\) \* spacing \+ 2 \* inset/);
+  assert.match(metrics, /minimumCell: max\(minimumTouch, scaledCell\), spacing: 3, inset: 6/);
+  assert.match(metrics, /minimumCell: max\(minimumTouch, scaledCell\), spacing: 2, inset: 4/);
+  assert.match(page, /\.padding\(\.horizontal, 18\)/);
+  // Deterministic arithmetic of the exact constants above, without claiming
+  // actual Swift runtime, ViewThatFits selection or native rendered bounds.
+  const offered = 320 - 36;
+  assert.ok(6 * 44 + 5 * 3 + 12 > offered);
+  assert.ok(6 * 44 + 5 * 2 + 8 <= offered);
+  assert.ok(5 * 44 + 4 * 3 + 12 <= offered);
+  assert.ok(6 * 60 + 5 * 2 + 8 > offered);
+  assert.match(view, /@ScaledMetric\(relativeTo: \.headline\) private var scaledCell: CGFloat = 44/);
+  assert.match(view, /ViewThatFits\(in: \.horizontal\)/);
+  assert.match(view, /frame\(minWidth: CGFloat\(regular\.minimumWidth\), idealWidth: CGFloat\(regular\.minimumWidth\)\)/);
+  assert.match(view, /frame\(minWidth: CGFloat\(compact\.minimumWidth\), idealWidth: CGFloat\(compact\.minimumWidth\)\)/);
+  assert.match(view, /ScrollView\(\.horizontal\)/);
+  assert.match(view, /frame\(width: CGFloat\(compact\.minimumWidth\)\)/);
+  assert.match(view, /scrollIndicators\(\.visible, axes: \.horizontal\)/);
+  assert.match(view, /GridItem\(\.flexible\(minimum: minimum\), spacing: spacing\)/);
+  assert.match(view, /frame\(minWidth: minimum, minHeight: minimum\)/);
+  assert.match(view, /systemName: "lock.fill"/);
+  assert.match(view, /conflict \? ", rule conflict" : ""/);
+  assert.doesNotMatch(view, /UIScreen\.main/);
 });
