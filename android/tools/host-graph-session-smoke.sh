@@ -9,15 +9,15 @@ json_sources="$(realpath "${2:?Original API26 org/json source directory required
 host="$(realpath "${3:?Successful host-smoke output directory required}")"
 out="$(realpath "${4:?Empty scratch classes directory required}")"
 android="$(cd "$(dirname "$0")/.." && pwd)"
-test "$(git -C "$engine" rev-parse HEAD)" = f8bcdc6a8be4d811017706b774f4b05a1a41607a
+test "$(git -C "$engine" rev-parse HEAD)" = 33fca131a56add37ab0338e6dc127391cb0123e8
 test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"
 test -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)"
 test -s "$host/graph-fixtures.tsv"
 (
   cd "$json_sources"
-  sha256sum -c <<'CHECKSUMS'
+  sha256sum --strict -c <<'CHECKSUMS'
 a2cc5e4bf64bfe3edd73c6a14409f3200640454051d9947ee79f16a2396a19b1  JSON.java
-dd2e3db3deb9cd2b6b2d8e945c84a71ae9e353b9da1d3047bf1ea0dca9ea54  JSONArray.java
+dd2e3db3deb9cd2b6b2b2d8e945c84a71ae9e353b9da1d3047bf1ea0dca9ea54  JSONArray.java
 2c3ef7315003a16886ec43588534c0bac2371e052a30574065afb01579de1faf  JSONException.java
 ea0e722f977844ee4c21da140b054150c3300520682dc16ce2332e196d7c6e9b  JSONObject.java
 c3e7c8cf9195e01a6851fb9b9fdf1c6c57801778e20400f858def1ac65ebff77  JSONStringer.java
