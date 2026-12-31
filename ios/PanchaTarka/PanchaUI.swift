@@ -1,8 +1,9 @@
 import SwiftUI
 import PuzzleMechanics
 
-/// Shared native polish: press feedback, puzzle headings, difficulty chips
-/// and the solved moment. Presentation only; no game or save state.
+/// Shared controls, laid out like the sister game Puzzall in PanchaTarka's own
+/// colours: help beside the puzzle title, plain play tools under the board,
+/// rounded cards and a difficulty meter. Presentation only.
 struct PanchaPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -15,29 +16,135 @@ struct PanchaPressStyle: ButtonStyle {
     }
 }
 
-struct PanchaPuzzleHeader: View {
-    let family: PracticeFamily
-    var title: String? = nil
-    var subtitle: String? = nil
+/// Title leading; help (Check, How to play, New puzzle) trailing.
+struct PanchaPuzzleHeader<Tools: View>: View {
+    private let family: PracticeFamily
+    private let title: String?
+    private let subtitle: String?
+    private let level: Difficulty?
+    private let tools: Tools
     @Environment(\.colorScheme) private var scheme
+
+    init(family: PracticeFamily, title: String? = nil, subtitle: String? = nil,
+         level: Difficulty? = nil, @ViewBuilder tools: () -> Tools) {
+        self.family = family
+        self.title = title
+        self.subtitle = subtitle
+        self.level = level
+        self.tools = tools()
+    }
 
     var body: some View {
         let palette = PanchaPalette(scheme)
-        VStack(spacing: 4) {
-            Image(systemName: family.symbol)
-                .font(.title2)
-                .foregroundStyle(palette.ink)
-                .frame(width: 76, height: 52)
-                .background(palette.tint, in: BanyanLeaf())
-                .overlay { BanyanLeaf().strokeBorder(palette.accent, lineWidth: 1.5) }
-                .accessibilityHidden(true)
-            Text(title ?? family.name)
-                .font(.system(.title2, design: .serif).weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            Text(family.regionalName).font(.headline).foregroundStyle(palette.gold)
-            Text(subtitle ?? family.description).font(.subheadline).foregroundStyle(palette.muted)
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title ?? family.name)
+                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(family.regionalName).font(.headline).foregroundStyle(palette.gold)
+                Text(subtitle ?? family.description).font(.subheadline).foregroundStyle(palette.muted)
+                if let level { PanchaDifficultyBadge(level: level) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) { tools }
         }
-        .multilineTextAlignment(.center)
+    }
+}
+
+/// A round button beside the title, drawn small with a full-size tap target.
+struct PanchaHeaderTool: View {
+    let symbol: String
+    let label: String
+    var isOn = false
+    let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let palette = PanchaPalette(scheme)
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isOn ? palette.surface : palette.ink)
+                .frame(width: 34, height: 34)
+                .background(isOn ? palette.accent : palette.tint, in: Circle())
+                .overlay(Circle().strokeBorder(palette.line))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .opacity(isEnabled ? 1 : 0.4)
+        }
+        .buttonStyle(PanchaPressStyle())
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// A play tool under the board: icon over caption, sharing the row equally.
+struct PanchaTool: View {
+    let title: String
+    let symbol: String
+    let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let palette = PanchaPalette(scheme)
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.title3)
+                Text(title).font(.caption2.weight(.medium))
+            }
+            .foregroundStyle(palette.ink)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.vertical, 8)
+            .background(palette.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.line))
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? 1 : 0.4)
+        }
+        .buttonStyle(PanchaPressStyle())
+    }
+}
+
+/// Rising bars out of five beside the tier's name, so it reads without colour.
+struct PanchaDifficultyBadge: View {
+    let level: Difficulty
+    var showsLabel = true
+    @ScaledMetric(relativeTo: .caption2) private var height: CGFloat = 10
+
+    var body: some View {
+        HStack(spacing: 5) {
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(1...5, id: \.self) { bar in
+                    RoundedRectangle(cornerRadius: 1)
+                        .frame(width: height * 0.3, height: height * (0.2 + 0.2 * CGFloat(bar)))
+                        .opacity(bar <= Self.rank(level) ? 1 : 0.25)
+                }
+            }
+            if showsLabel { Text(Self.title(level)).font(.caption.weight(.semibold)) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.title(level) + " difficulty")
+    }
+
+    static func title(_ level: Difficulty) -> String {
+        switch level {
+        case .beginner: "Beginner"
+        case .easy: "Easy"
+        case .medium: "Medium"
+        case .hard: "Hard"
+        case .expert: "Expert"
+        }
+    }
+
+    private static func rank(_ level: Difficulty) -> Int {
+        switch level {
+        case .beginner: 1
+        case .easy: 2
+        case .medium: 3
+        case .hard: 4
+        case .expert: 5
+        }
     }
 }
 
@@ -62,7 +169,11 @@ struct PanchaDifficultyBar: View {
             ForEach(levels) { level in
                 let active = level == selected
                 Button { choose(level) } label: {
-                    Text(Self.title(level))
+                    HStack(spacing: 6) {
+                        PanchaDifficultyBadge(level: level, showsLabel: false)
+                            .accessibilityHidden(true)
+                        Text(PanchaDifficultyBadge.title(level))
+                    }
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(active ? palette.accent : Color.clear, in: Capsule())
@@ -78,19 +189,12 @@ struct PanchaDifficultyBar: View {
         .background(palette.tint, in: Capsule())
         .opacity(disabled ? 0.6 : 1)
     }
-
-    private static func title(_ level: Difficulty) -> String {
-        switch level {
-        case .beginner: "Beginner"
-        case .easy: "Easy"
-        case .medium: "Medium"
-        case .hard: "Hard"
-        case .expert: "Expert"
-        }
-    }
 }
 
 struct PanchaSolvedCard: View {
+    var title = "Solved!"
+    var nextTitle = "Play another"
+    var next: (() -> Void)? = nil
     @State private var shown = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -103,11 +207,23 @@ struct PanchaSolvedCard: View {
                 .foregroundStyle(palette.gold)
                 .scaleEffect(shown || reduceMotion ? 1 : 0.4)
                 .accessibilityHidden(true)
-            Text("Solved!").font(.system(.title2, design: .serif).weight(.semibold))
+            Text(title).font(.system(.title2, design: .serif).weight(.semibold))
+            if let next {
+                Button(action: next) {
+                    Text(nextTitle).font(.headline)
+                        .foregroundStyle(palette.surface)
+                        .padding(.horizontal, 28)
+                        .frame(minHeight: 44)
+                        .background(palette.accent, in: Capsule())
+                }
+                .buttonStyle(PanchaPressStyle())
+                .padding(.top, 4)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(14)
-        .background(palette.tint, in: RoundedRectangle(cornerRadius: 16))
+        .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(palette.line))
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.55)) {
                 shown = true

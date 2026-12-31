@@ -156,8 +156,8 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                         Image(systemName: "chevron.right").font(.caption.weight(.bold))
                     }
                     .padding(12).frame(minHeight: 52)
-                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 16))
-                }.buttonStyle(.plain)
+                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }.buttonStyle(PanchaPressStyle())
                 .accessibilityHint("Opens the separate local practice collection")
             }
         }
@@ -308,15 +308,16 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     var body: some View {
         PracticePage {
             VStack(spacing: 14) {
-                PanchaPuzzleHeader(family: slot.family,
-                                   subtitle: slot.difficulty == .beginner ? "Beginner · Daily" : "Easy · Daily")
+                PanchaPuzzleHeader(family: slot.family, subtitle: "Daily", level: slot.difficulty) {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules = true }
+                }
                 if let adapter {
                     DailyBoardRenderer(adapter: adapter, disabled: busy || expired || requiresReload, perform: perform)
-                    if adapter.isComplete { PanchaSolvedCard() }
-                    ViewThatFits(in: .horizontal) {
-                        HStack { undoButton(adapter); rulesButton }
-                        VStack { undoButton(adapter); rulesButton }
-                    }.buttonStyle(.bordered)
+                    if adapter.isComplete {
+                        PanchaSolvedCard(title: "Daily complete!", nextTitle: "Back to Today", next: { dismiss() })
+                    }
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
+                        .disabled(!adapter.canUndo || busy || expired || requiresReload)
                 } else if busy {
                     ProgressView("Opening daily puzzle…")
                 }
@@ -347,19 +348,10 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         .sheet(isPresented: $rules) {
             NavigationStack {
                 ScrollView { Text(ruleText).padding(20) }
-                    .navigationTitle("Rules")
+                    .navigationTitle("How to play")
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { rules = false } } }
             }.presentationDetents([.medium, .large])
         }
-    }
-
-    private func undoButton(_ adapter: LocalDailyBoardAdapter) -> some View {
-        Button("Undo") { perform(.undo) }.frame(minHeight: 44)
-            .disabled(!adapter.canUndo || busy || expired || requiresReload)
-    }
-
-    private var rulesButton: some View {
-        Button("Rules") { rules = true }.frame(minHeight: 44)
     }
 
     /// Read the pinned civil day, never a fresh device-selected zone.

@@ -3,7 +3,7 @@ import SwiftUI
 /// Separate daily and practice routes share navigation and visual language,
 /// never storage. Daily coordinator remains local-only.
 @MainActor struct PracticeHubView: View {
-    private enum Tab: Hashable { case today, explore, collection }
+    private enum Tab: Hashable { case explore, today, collection }
     @State private var tab: Tab = .today
     @StateObject private var dailyModel = DailyHubModel()
     @Environment(\.colorScheme) private var scheme
@@ -11,10 +11,10 @@ import SwiftUI
     var body: some View {
         NavigationStack {
             TabView(selection: $tab) {
-                DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
-                    .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
                 ExplorePracticeView()
                     .tabItem { Label("Explore", systemImage: "map") }.tag(Tab.explore)
+                DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
+                    .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
                 CollectionPracticeView()
                     .tabItem { Label("Collection", systemImage: "books.vertical") }.tag(Tab.collection)
             }
@@ -164,9 +164,9 @@ private struct TodayPracticeView: View {
                     }
                     .padding(12)
                     .frame(minHeight: 52)
-                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 16))
+                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PanchaPressStyle())
                 .accessibilityLabel("All \(PracticeFamily.allCases.count) puzzles")
             }
         }
@@ -309,7 +309,7 @@ private struct FamilyRow: View {
             .padding(.horizontal, compact ? 0 : 12)
             .frame(minHeight: 44)
             .background(compact ? Color.clear : palette.tint.opacity(0.55),
-                        in: RoundedRectangle(cornerRadius: 16))
+                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PanchaPressStyle())
