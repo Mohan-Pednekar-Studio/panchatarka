@@ -24,6 +24,7 @@ struct PanchaPuzzleHeader<Tools: View>: View {
     private let level: Difficulty?
     private let tools: Tools
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(family: PracticeFamily, title: String? = nil, subtitle: String? = nil,
          level: Difficulty? = nil, @ViewBuilder tools: () -> Tools) {
@@ -36,7 +37,11 @@ struct PanchaPuzzleHeader<Tools: View>: View {
 
     var body: some View {
         let palette = PanchaPalette(scheme)
-        HStack(alignment: .top, spacing: 8) {
+        // Large text gets the full width, with the tools on their own row.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        layout {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title ?? family.name)
                     .font(.system(.title2, design: .serif).weight(.semibold))
@@ -164,21 +169,33 @@ struct PanchaDifficultyBar: View {
     }
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            chips(meter: true)
+            chips(meter: false)
+            menu
+        }
+        .opacity(disabled ? 0.6 : 1)
+    }
+
+    private func chips(meter: Bool) -> some View {
         let palette = PanchaPalette(scheme)
-        HStack(spacing: 4) {
+        return HStack(spacing: 4) {
             ForEach(levels) { level in
                 let active = level == selected
                 Button { choose(level) } label: {
                     HStack(spacing: 6) {
-                        PanchaDifficultyBadge(level: level, showsLabel: false)
-                            .accessibilityHidden(true)
+                        if meter {
+                            PanchaDifficultyBadge(level: level, showsLabel: false)
+                                .accessibilityHidden(true)
+                        }
                         Text(PanchaDifficultyBadge.title(level))
                     }
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(active ? palette.accent : Color.clear, in: Capsule())
-                        .foregroundStyle(active ? palette.surface : palette.ink)
-                        .contentShape(Capsule())
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(active ? palette.accent : Color.clear, in: Capsule())
+                    .foregroundStyle(active ? palette.surface : palette.ink)
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(PanchaPressStyle())
                 .accessibilityAddTraits(active ? [.isSelected] : [])
@@ -187,15 +204,28 @@ struct PanchaDifficultyBar: View {
         }
         .padding(4)
         .background(palette.tint, in: Capsule())
-        .opacity(disabled ? 0.6 : 1)
+    }
+
+    private var menu: some View {
+        Menu {
+            ForEach(levels) { level in
+                Button(PanchaDifficultyBadge.title(level)) { choose(level) }
+            }
+        } label: {
+            PanchaDifficultyBadge(level: selected).frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .disabled(disabled)
     }
 }
 
 struct PanchaSolvedCard: View {
+    private static let anchor = "pancha-solved"
     var title = "Solved!"
     var nextTitle = "Play another"
     var next: (() -> Void)? = nil
     @State private var shown = false
+    @Environment(\.panchaScroll) private var scroll
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -224,11 +254,29 @@ struct PanchaSolvedCard: View {
         .padding(14)
         .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(palette.line))
+        .id(Self.anchor)
+        .task {
+            // The card sits under the board, which can be below the fold.
+            await Task.yield()
+            withAnimation(reduceMotion ? nil : .easeInOut) { scroll?.scrollTo(Self.anchor) }
+        }
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.55)) {
                 shown = true
             }
         }
+    }
+}
+
+private struct PanchaScrollKey: EnvironmentKey {
+    static let defaultValue: ScrollViewProxy? = nil
+}
+
+extension EnvironmentValues {
+    /// The enclosing `PracticePage` scroller.
+    var panchaScroll: ScrollViewProxy? {
+        get { self[PanchaScrollKey.self] }
+        set { self[PanchaScrollKey.self] = newValue }
     }
 }
 

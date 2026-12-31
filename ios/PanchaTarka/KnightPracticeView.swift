@@ -31,19 +31,14 @@ struct KnightPracticeView:View {
                         }.disabled(busy)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
-                    PanchaHeaderTool(symbol: "arrow.clockwise", label: "New puzzle") {
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
                     }.disabled(busy)
                 }
             }
-            Menu {
-                ForEach(KnightPracticeState.supported){difficulty in
-                    Button(label(difficulty)){if difficulty != game?.puzzle.difficulty{propose(difficulty)}}
-                }
-            }label:{
-                Label(label(game?.puzzle.difficulty ?? level),systemImage:"chevron.down")
-                    .frame(minHeight:44)
-            }.buttonStyle(.bordered).disabled(busy)
+            PanchaDifficultyBar(levels: KnightPracticeState.supported,
+                                selected: game?.puzzle.difficulty ?? level,
+                                disabled: busy) { if $0 != game?.puzzle.difficulty { propose($0) } }
             if busy {ProgressView("Preparing your puzzle…")}
             if failed {
                 Text(restoreFailed ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle yet.").multilineTextAlignment(.center)
@@ -90,9 +85,6 @@ struct KnightPracticeView:View {
                     }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])
             }
-    }
-    private func label(_ difficulty:Difficulty)->String{
-        switch difficulty {case .beginner:"Beginner";case .easy:"Easy";case .medium:"Medium";case .hard:"Hard";case .expert:"Expert"}
     }
     private func board(_ game:KnightPracticeState)->some View {
         let n=game.puzzle.size

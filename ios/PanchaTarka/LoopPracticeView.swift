@@ -17,14 +17,14 @@ struct LoopPracticeView:View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var ink:Color {scheme == .dark ? .white : Color(red:0.13,green:0.29,blue:0.22)}
     private var gold:Color {scheme == .dark ? Color(red:0.91,green:0.72,blue:0.37) : Color(red:0.54,green:0.34,blue:0.10)}
-    private var muted:Color {ink.opacity(0.50)}
+    private var muted:Color {ink.opacity(0.60)}
 
     var body:some View {
         VStack(spacing:12){
             PanchaPuzzleHeader(family: .loop, title: "Pulli Kolam-inspired") {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
-                    PanchaHeaderTool(symbol: "arrow.clockwise", label: "New puzzle") {
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
                     }.disabled(pending)
                 }
@@ -42,7 +42,7 @@ struct LoopPracticeView:View {
                 HStack {
                     Text(game.solved ? "Your completed loop":"Join the dots").font(.headline)
                     Spacer()
-                    if !game.solved {Text("\(game.decided)/\(game.links.count)").monospacedDigit()}
+                    if !game.solved {Text("\(game.decided)/\(game.links.count) gaps").monospacedDigit()}
                 }
                 board(game)
                 Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
@@ -106,7 +106,7 @@ struct LoopPracticeView:View {
                                 var cross=Path()
                                 cross.move(to:CGPoint(x:m.x-5,y:m.y-5));cross.addLine(to:CGPoint(x:m.x+5,y:m.y+5))
                                 cross.move(to:CGPoint(x:m.x+5,y:m.y-5));cross.addLine(to:CGPoint(x:m.x-5,y:m.y+5))
-                                context.stroke(cross,with:.color(.orange),lineWidth:2)
+                                context.stroke(cross,with:.color(PanchaPalette(scheme).alert),lineWidth:2)
                             }
                         }
                     }.accessibilityHidden(true)

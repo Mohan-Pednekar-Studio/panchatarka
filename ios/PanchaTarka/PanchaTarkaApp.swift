@@ -31,6 +31,7 @@ struct SquarePracticeView: View {
     @State private var generation = UUID()
     @State private var requestedDifficulty: Difficulty = .beginner
     @State private var confirmNew = false
+    @State private var showRules = false
     @State private var started = false
     @Environment(\.colorScheme) private var scheme
 
@@ -63,6 +64,17 @@ struct SquarePracticeView: View {
                 }
             }
         }
+        .sheet(isPresented: $showRules) {
+            NavigationStack {
+                ScrollView {
+                    Text(rulesText)
+                        .padding(20)
+                }
+                .navigationTitle("How to play")
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showRules = false } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
         .sensoryFeedback(.selection, trigger: selected)
         .panchaSolvedFeedback(session?.solved)
         .task {
@@ -79,6 +91,13 @@ struct SquarePracticeView: View {
         }
     }
 
+    private var rulesText: String {
+        let goal = family == .magic
+            ? "Use every number once. Each row, column and diagonal totals the target above the board."
+            : "Use 1 to 16 once each. Each row, column and diagonal totals 34, including diagonals that wrap around the edges."
+        return goal + " Tap an empty square, then a number. Check marks squares that break a rule."
+    }
+
     private var squareHeader: some View {
         let entry: PracticeFamily = family == .magic ? .magic : .pandiagonal
         return VStack(spacing: 8) {
@@ -89,7 +108,8 @@ struct SquarePracticeView: View {
                             checking.toggle()
                         }.disabled(pending)
                     }
-                    PanchaHeaderTool(symbol: "arrow.clockwise", label: "New puzzle") {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         request(session.difficulty)
                     }.disabled(pending)
                 }
@@ -198,16 +218,23 @@ struct SquarePracticeView: View {
     }
 
     private func keypad(_ game: SquarePractice) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
-            ForEach(game.symbols, id: \.self) { value in
-                Button { edit(value) } label: {
-                    Text(String(value)).font(.headline.monospacedDigit())
-                        .frame(maxWidth: .infinity, minHeight: 44)
+        let used = Set((0..<game.cellCount).compactMap { game.entries[$0] })
+        return VStack(spacing: 8) {
+        Text(selected == nil ? "Tap an empty square, then a number." : "Now tap a number.")
+            .font(.subheadline)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
+                ForEach(game.symbols, id: \.self) { value in
+                    Button { edit(value) } label: {
+                        Text(String(value)).font(.headline.monospacedDigit())
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(ink)
+                    .opacity(used.contains(value) ? 0.4 : 1)
+                    .accessibilityLabel("Enter \(value)")
+                    .accessibilityValue(used.contains(value) ? "Already on the board" : "")
+                    .disabled(selected == nil || pending)
                 }
-                .buttonStyle(.bordered)
-                .tint(ink)
-                .accessibilityLabel("Enter \(value)")
-                .disabled(selected == nil || pending)
             }
         }
     }

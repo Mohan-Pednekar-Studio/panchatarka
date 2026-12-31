@@ -143,11 +143,8 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 Divider()
                 Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                if typeSize.isAccessibilitySize {
-                    difficultyPicker.pickerStyle(.menu).frame(minHeight: 44)
-                } else {
-                    difficultyPicker.pickerStyle(.segmented).frame(minHeight: 44)
-                }
+                PanchaDifficultyBar(levels: [Difficulty.beginner, .easy], selected: model.band,
+                                    disabled: false) { model.band = $0 }
                 dailyContent
                 Button(action: showCollection) {
                     HStack {
@@ -179,13 +176,6 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         }
         .onChange(of: scenePhase) { _, active in
             if active == .active { Task { await model.refresh() } }
-        }
-    }
-
-    private var difficultyPicker: some View {
-        Picker("Daily difficulty", selection: $model.band) {
-            Text("Beginner").tag(Difficulty.beginner)
-            Text("Easy").tag(Difficulty.easy)
         }
     }
 
@@ -314,7 +304,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 if let adapter {
                     DailyBoardRenderer(adapter: adapter, disabled: busy || expired || requiresReload, perform: perform)
                     if adapter.isComplete {
-                        PanchaSolvedCard(title: "Daily complete!", nextTitle: "Back to Today", next: { dismiss() })
+                        PanchaSolvedCard(nextTitle: "Back to Today", next: { dismiss() })
                     }
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
                         .disabled(!adapter.canUndo || busy || expired || requiresReload)

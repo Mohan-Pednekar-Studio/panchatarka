@@ -27,7 +27,7 @@ struct RelayPracticeView:View {
             PanchaPuzzleHeader(family: .relay) {
                 if let game=practice {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
-                    PanchaHeaderTool(symbol: "arrow.clockwise", label: "New puzzle") {
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.session.puzzle.difficulty)
                     }.disabled(locked)
                 }
@@ -56,7 +56,7 @@ struct RelayPracticeView:View {
                 } else if animating {
                     Text("Sowing…").font(.subheadline).accessibilityLabel("Sowing move")
                 } else if game.session.status == .failed {
-                    Text("Try a different opening.").font(.headline)
+                    Text("Not this one. Tap Undo.").font(.headline)
                 } else {
                     PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) })
                 }
@@ -92,11 +92,11 @@ struct RelayPracticeView:View {
         let target=game.session.puzzle.target
         return VStack(alignment:.leading,spacing:8){
             HStack{
-                Text("Collect \(target) more seeds").font(.headline)
+                Text("Collect \(max(0, target - collected)) more seed\(target - collected == 1 ? "" : "s")").font(.headline)
                 Spacer(minLength:4)
                 Text("\(collected)/\(target)").font(.title3.monospacedDigit().bold()).foregroundStyle(gold)
             }
-            Text("\(game.session.turnsRemaining) turns remaining").font(.subheadline)
+            Text("\(game.session.turnsRemaining) turn\(game.session.turnsRemaining == 1 ? "" : "s") remaining").font(.subheadline)
             ProgressView(value:Double(min(collected,target)),total:Double(target)).tint(gold)
         }.padding(12).background(forest,in:RoundedRectangle(cornerRadius:15))
     }

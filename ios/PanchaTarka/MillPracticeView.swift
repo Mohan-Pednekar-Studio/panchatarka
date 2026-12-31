@@ -22,7 +22,7 @@ struct MillPracticeView:View {
             PanchaPuzzleHeader(family: .mill, subtitle: "Nine Men’s Morris · placement tactics") {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
-                    PanchaHeaderTool(symbol: "arrow.clockwise", label: "New puzzle") {
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         request(game.session.puzzle.difficulty)
                     }.disabled(loading)
                 }
@@ -53,7 +53,7 @@ struct MillPracticeView:View {
                     }label:{Label("Select intersection",systemImage:"hand.point.up.left").frame(minHeight:44)}
                         .disabled(loading)
                 }else if game.session.status == .failed{
-                    Text("Try a different opening.").font(.headline)
+                    Text("Not this one. Tap Undo.").font(.headline)
                 }
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                     guard var next=self.game,next.undo() else{return};self.game=next;save()
