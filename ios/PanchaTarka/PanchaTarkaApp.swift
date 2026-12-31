@@ -322,6 +322,10 @@ struct SquarePracticeView: View {
 /// The game title uses authored, scalable Roman and Devanagari artwork, not
 /// a system font. Ornament stays in the full brand lockup, outside gameplay.
 struct PanchaBrandTitle: View {
+    @Environment(\.panchaLaunchLanding) private var launchDestination
+    @Environment(\.panchaLaunchDestination) private var destination
+    @Environment(\.panchaLaunchTitleHidden) private var launchTitleHidden
+
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
@@ -344,12 +348,20 @@ struct PanchaBrandTitle: View {
         Image("BrandWordmarkRoman")
             .resizable()
             .scaledToFit()
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                if launchDestination, PanchaLaunchLayout.isValid(frame) { destination?.roman = frame }
+            }
+            .opacity(launchDestination && launchTitleHidden ? 0 : 1)
             .accessibilityHidden(true)
     }
     private var devanagari: some View {
         Image("BrandWordmarkDevanagari")
             .resizable()
             .scaledToFit()
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                if launchDestination, PanchaLaunchLayout.isValid(frame) { destination?.devanagari = frame }
+            }
+            .opacity(launchDestination && launchTitleHidden ? 0 : 1)
             .accessibilityHidden(true)
     }
 }
