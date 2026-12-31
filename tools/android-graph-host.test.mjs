@@ -21,6 +21,8 @@ test('native Android graph routes remain local and separate from existing square
   assert.match(activity,/recovery\.requireReload\(\)/);
   assert.match(activity,/return to Sarvatobhadra/i);
   assert.match(activity,/புள்ளிக் கோலம்/); assert.match(activity,/ஆடு புலி ஆட்டம்/);
+  assert.match(activity,/Connect every dot into one network without any cycles\. Each number tells you how many links touch that dot\./);
+  assert.doesNotMatch(activity,/required closed pattern/);
   for(const word of ['Legal destinations','Select a tiger','Tap a link','Undo','Reload saved practice']) assert.ok(activity.includes(word));
   assert.doesNotMatch(activity+store, /SharedPreferences|File\([^\n]*sarvatobhadra|URLSession|firebase|GameCenter/i);
 });

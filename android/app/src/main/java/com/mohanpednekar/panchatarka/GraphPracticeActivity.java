@@ -51,7 +51,7 @@ public final class GraphPracticeActivity extends Activity {
         page.addView(label(family == GraphPracticeTransport.Family.LOOP
                 ? "Pulli Kolam · புள்ளிக் கோலம்" : "Aadu Puli Attam · ஆடு புலி ஆட்டம்", 20));
         page.addView(label(family == GraphPracticeTransport.Family.LOOP
-                ? "Choose links to make the required closed pattern. Match the numbered dots."
+                ? "Connect every dot into one network without any cycles. Each number tells you how many links touch that dot."
                 : "Capture the fifth goat in the displayed number of tiger moves.", 16));
         LinearLayout levels = row();
         beginner = button("Beginner", () -> propose("beginner"));
