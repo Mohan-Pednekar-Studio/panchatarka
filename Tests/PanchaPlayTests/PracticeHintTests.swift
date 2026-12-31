@@ -4,7 +4,9 @@ import PuzzleMechanics
 
 final class PracticeHintTests: XCTestCase {
     private func first<T>(_ make: (UInt64) -> T?) throws -> T {
-        try XCTUnwrap((1...200).lazy.compactMap { make(UInt64($0)) }.first)
+        var found: T?
+        for seed in 1...200 where found == nil { found = make(UInt64(seed)) }
+        return try XCTUnwrap(found)
     }
 
     func testCellPrefersSelectionThenEmptyThenWrong() {

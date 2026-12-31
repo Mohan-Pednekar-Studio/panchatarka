@@ -14,7 +14,8 @@ struct PanchaHintTool: View {
     var body: some View {
         if PanchaAds.enabled {
             PanchaTool(title: watching == nil ? "Hint" : "Loading…", symbol: "lightbulb", action: ask)
-                .disabled(watching != nil)
+                // Ownership must be known, or a buyer could be offered a video.
+                .disabled(watching != nil || store.status == .unknown)
                 .confirmationDialog("Watch a video for a hint?", isPresented: $offering, titleVisibility: .visible) {
                     Button("Watch video", action: watch)
                     Button("Not now", role: .cancel) {}
@@ -39,6 +40,12 @@ struct PanchaHintTool: View {
 
     private func watch() {
         watching = Task { @MainActor in
+            await store.refresh()
+            if store.status == .owned {
+                watching = nil
+                give()
+                return
+            }
             let earned = await PanchaAds.shared.watchRewarded()
             watching = nil
             switch earned {
