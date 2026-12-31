@@ -14,8 +14,8 @@ import java.security.SecureRandom;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Prepared player-facing screen, deliberately unregistered and unrouted
- * until isolated Android physical layout/accessibility/relaunch proof. */
+/** Internal local Bhadra Ganita screen, reached from the normal practice menu.
+ * Physical Android layout, accessibility and relaunch proof remain pending. */
 public final class MagicPracticeActivity extends Activity {
     private static final ExecutorService ENGINE=Executors.newSingleThreadExecutor();
     private final SecureRandom random=new SecureRandom();

@@ -1,12 +1,12 @@
 # PanchaTarka Android internal development
 
-Android local practice uses the neutral engine. Sarvatobhadra (सर्वतोभद्र) is a 4×4 practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. A separate internal non-exported Android graph Activity implements Aadu Puli Attam and Pulli Kolam with the existing graph mechanics. No account, commerce, competitive scoring or provider state is implemented. Four other puzzle families are not yet Android playable; package/device validation of the new graph screen is pending. The local practice resumes its last accepted board across Activity recreation and
+Android local practice uses the neutral engine. Sarvatobhadra (सर्वतोभद्र) is a 4×4 practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. A separate internal non-exported Android graph Activity implements Aadu Puli Attam and Pulli Kolam with the existing graph mechanics. No account, commerce, competitive scoring or provider state is implemented. Bhadra Ganita (भद्रगणित, Magic Square) now has a normal visible internal development route using the separate schema-2 adapter and private family record. Three other puzzle families are not yet Android playable; package/device validation of Bhadra and graph screens remains required. The local practice resumes its last accepted board across Activity recreation and
 relaunch through private local storage; this behavior is implemented but still
 requires actual Android storage and device verification.
 
 ## Engine provenance and local build
 
-PuzzleCore revision `33fca131a56add37ab0338e6dc127391cb0123e8` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. The app limits mechanics work to a single background thread and accepts a candidate entry only after the engine returns a matching practice identity. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited for a non-UI adapter foundation for additional families; all existing practice screens still use their original V1 wire. No extra routes, storage, accounts, purchases or provider integrations are activated by this pin.
+PuzzleCore revision `33fca131a56add37ab0338e6dc127391cb0123e8` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. The app limits mechanics work to a single background thread and accepts a candidate entry only after the engine returns a matching practice identity. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited; Bhadra uses the existing schema-2 adapter and private input-only family store. Sarvatobhadra and graph practice keep their original V1 wire. No accounts, purchases, provider integrations or public release are enabled.
 
 For a pre-provisioned Linux Android toolchain matching PuzzleCore's reviewed release: official Swift 6.4.4 host, exact verified Android SDK bundle and NDK r30 (30.0.16248370), API 26; Android SDK platform 35 and AGP 8.7.3's compatible Gradle/JDK are also required. Start from a clean checked-out engine revision and a fresh existing scratch directory containing its already verified `swift-sdks` directory, then run:
 
@@ -70,7 +70,8 @@ device execution, runtime page-size proof and release readiness.
 
 ## Durable local practice contract
 
-Only Sarvatobhadra practice is saved. No daily/league, account, commercial,
+This section describes the independent Sarvatobhadra V1 record; graph and
+Bhadra family records are described below. No daily/league, account, commercial,
 cloud or cross-platform state is involved. A version-1 private
 `getNoBackupFilesDir()` [native storage](https://developer.android.com/reference/android/content/Context#getNoBackupFilesDir())
 record is limited to 192 bytes: canonical difficulty, unsigned decimal seed and
@@ -149,8 +150,9 @@ and exact input replay for both graph routes. The Android screen and existing sq
 record remain unchanged; graph routes still need separate visible board controls
 and actual private atomic persistence with device/relaunch proof. A canonical input-only graph record codec now provides independent family/version/seed-bound bytes and separate fixed file names, checksummed corruption detection, family-mismatch rejection, defensive input copies, and actual JNI evaluation after encode/decode. A checksummed invalid move or changed locked link is still an engine rejection. The graph Activity replays the input codec and validates actual engine results before committing; bounded corrupt records require explicit replacement against their exact observed bytes, whereas unavailable/oversized records are not overwritten. The existing square record remains independent.
 
-Parity for Bhadra Ganita, Turagapada, Pallanguzhi and Navakankari needs additional
-versioned neutral practice wire support in PuzzleCore before Android integration.
+The separate versioned schema-2 practice wire now supports Bhadra Ganita,
+Turagapada, Pallanguzhi and Navakankari. Bhadra has an internal visible route;
+the other three still need their own normal player-visible Android screens.
 The legacy generation-only PuzzleWire response returns a solution and cannot
 evaluate interactive input; do not repurpose it as a Java solver or reconstruct
 rules outside the shared mechanics. No public Android parity or distribution claim.
@@ -190,12 +192,13 @@ from the requested root, edited/terminal state, malformed records and valid
 checksums over incompatible inputs. This is Linux JVM evidence only; it does
 not activate routes, create storage or establish Android device/relaunch proof.
 
-### Schema-2 atomic practice persistence boundary (inactive)
+### Schema-2 atomic practice persistence boundary
 
 The Android-only `ExtraPracticeStore` and `ExtraPracticeAtomicFile.openPrivate`
-prepare a private no-backup, per-family persistence boundary. They are not
-connected to an Activity, app startup, a route or a release. Future callers
-must supply the actual no-backup directory and engine, and use the boundary
+provide a private no-backup, per-family persistence boundary. Bhadra's normal
+internal development Activity supplies its own Magic family and actual no-backup
+directory; other schema-2 families remain unrouted, and none is publicly released.
+Callers must use the boundary
 off the UI thread. The process-wide lock serializes independent store instances
 within the app's single writer process; it is not a multi-process/distributed
 lock. No directory creation or fallback is performed.
@@ -225,7 +228,7 @@ adapter compiles against API35 public
 stubs. Host atomic-file evidence is not Android AtomicFile runtime behavior;
 an isolated Android device and relaunch/interruption proof is still required.
 
-### Bhadra Ganita (भद्रगणित) Android screen preparation (inactive)
+### Bhadra Ganita (भद्रगणित) internal Android practice route
 
 The player-facing Bhadra Ganita Activity and its worker-only coordinator
 prepare normal Beginner/Easy practice using the actual calibrated 3×3–5×5
@@ -237,10 +240,11 @@ persistence has been atomically verified. Uncertain commits fence the board
 until a successful reload, and a recreated Activity restores the private
 family record rather than Bundle or cached inputs.
 
-This is **not activated**: neither the Android manifest nor visible launcher
-navigation is changed. The Activity is compiled source for a future reviewed
-visible route. There is no concealed navigation, hidden test UI, storage
-migration, provider integration or release activation.
+The normal internal Android launcher “More puzzles” menu now includes Bhadra
+Ganita · भद्रगणित · Magic Square and opens the same non-exported Activity
+with no intent extras. Only this route is added to the manifest. No concealed
+navigation, hidden test UI, storage migration, provider integration or public
+release activation is introduced. This is a development route, not device proof.
 
 The host suite checks both bands using real V2 JNI, temporary host atomic
 rename, normal editable input/clear (including larger calibrated Easy
@@ -248,9 +252,9 @@ geometry), actual solved Beginner board, locked and no-op rejection, explicit
 new/damaged record replacement, stale screen CAS, uncertain commit/reload and
 unavailable engine. API35 stub compilation verifies the actual Activity Java.
 
-Before routing this screen in any distributed build, use a separately
-reviewed isolated Android development build with a normal visible Bhadra
-Ganita route. Verify real unsigned packaging and physical-device compact
+Before publishing or distributing outside isolated development, use the normal
+visible Bhadra Ganita route in a separately reviewed development build. Verify
+real unsigned packaging and physical-device compact
 layout (320dp width, portrait/landscape; all 3×3–5×5 geometry), touch targets,
 TalkBack focus and labels for clues, selection and conflicts, visible input
 and clear, both bands and a genuine solved terminal board. Use the ordinary
@@ -264,7 +268,7 @@ or public Android parity.
 ### Turagapada (तुरगपद) Android numeric coordinator (inactive)
 
 The numeric worker boundary is now shared by Bhadra Ganita and Turagapada.
-The Bhadra Activity and visible navigation are unchanged. Turagapada uses
+The Turagapada coordinator does not change the existing Bhadra Activity or route. Turagapada uses
 the pinned schema-2 recipe 2 numbered knight's-tour mechanics (modern numeric
 adaptation inspired by the documented tradition, not a claim of originality).
 It supports the same on-demand Beginner/Easy/Medium/Hard bands as the native
@@ -303,4 +307,4 @@ normal visible Knight route must be reviewed and physically exercised on
 Android, including compact 5×5/6×6 layout and scrollable keypad with reachable
 targets, TalkBack, actual conflict and completed board, undo/clear,
 rotation/force-stop/relaunch, and independent family progress. The existing
-Bhadra route remains separately gated pending its physical proof.
+Bhadra internal development route still requires its separate physical proof.
