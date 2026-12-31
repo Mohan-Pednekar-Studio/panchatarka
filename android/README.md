@@ -224,3 +224,39 @@ separately proves the calibrated root-to-accepted-seed transition. The Android
 adapter compiles against API35 public
 stubs. Host atomic-file evidence is not Android AtomicFile runtime behavior;
 an isolated Android device and relaunch/interruption proof is still required.
+
+### Bhadra Ganita (भद्रगणित) Android screen preparation (inactive)
+
+The player-facing Bhadra Ganita Activity and its worker-only coordinator
+prepare normal Beginner/Easy practice using the actual calibrated 3×3–5×5
+geometry, target/difficulty, visible selection and numeric keypad, distinct
+clue/conflict text and accessible cell descriptions, clear, explicit
+replacement confirmation and reload recovery. The coordinator accepts only
+actual engine-generated, replay-validated observations and candidates whose
+persistence has been atomically verified. Uncertain commits fence the board
+until a successful reload, and a recreated Activity restores the private
+family record rather than Bundle or cached inputs.
+
+This is **not activated**: neither the Android manifest nor visible launcher
+navigation is changed. The Activity is compiled source for a future reviewed
+visible route. There is no concealed navigation, hidden test UI, storage
+migration, provider integration or release activation.
+
+The host suite checks both bands using real V2 JNI, temporary host atomic
+rename, normal editable input/clear (including larger calibrated Easy
+geometry), actual solved Beginner board, locked and no-op rejection, explicit
+new/damaged record replacement, stale screen CAS, uncertain commit/reload and
+unavailable engine. API35 stub compilation verifies the actual Activity Java.
+
+Before routing this screen in any distributed build, use a separately
+reviewed isolated Android development build with a normal visible Bhadra
+Ganita route. Verify real unsigned packaging and physical-device compact
+layout (320dp width, portrait/landscape; all 3×3–5×5 geometry), touch targets,
+TalkBack focus and labels for clues, selection and conflicts, visible input
+and clear, both bands and a genuine solved terminal board. Use the ordinary
+new-puzzle confirmation, Back, rotation and app-info Force stop/relaunch to
+verify independent durable practice. Test interrupted-write/recovery with
+isolated data, never genuine player data; stale or uncertain save must not
+become editable until reload. Verify Sarvatobhadra, Aadu Puli Attam and Pulli
+Kolam are still independent. Host proof is not device/rendering, APK delivery
+or public Android parity.
