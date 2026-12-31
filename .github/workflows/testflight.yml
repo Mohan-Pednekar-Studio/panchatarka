@@ -61,8 +61,8 @@ jobs:
   testflight:
     needs: [admission, preflight]
     if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.internal_only
-    # Must pin the actual merged shared workflow containing the new exact project contract.
-    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@b879a5e2ec7d106497f5ea2313a54145726eb8b7
+    # Exact protected shared capture-only workflow; no change to central admission or delivery.
+    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@a13bb700dabd2c506bce7985e4f7db2b49359f47
     with:
       project: ios/PanchaTarka.xcodeproj
       scheme: PanchaTarka
@@ -79,6 +79,12 @@ jobs:
       central-queue-id: ${{ inputs.queue_id }}
       admitted-attempt: ${{ needs.admission.outputs.attempt }}
       internal-only: true
+      # First pilot: collect exact successful automatic Dev upload metadata only.
+      # Manual grants are excluded by the shared preflight; no lease release.
+      capture-upload-evidence: true
+      capture-repository: Mohan-Pednekar-Studio/panchatarka
+      capture-repository-id: '1516889559'
+      capture-workflow-id: '473535141'
     # The reusable workflow is in a different owner namespace. Forward only
     # its declared signing inputs; never depend on cross-owner inheritance.
     secrets:

@@ -367,6 +367,20 @@ test('cross-owner TestFlight caller forwards only four declared signing values',
   assert.ok(mapping,'Require explicit secret mapping only at pinned reusable caller');
   const expected=['ASC_KEY_ID','ASC_ISSUER_ID','ASC_KEY_P8','APPLE_TEAM_ID'];
   assert.deepEqual(mapping[1].trimEnd().split('\n').map(line=>line.trim()),expected.map(name=>name+': '+ '$'+'{{ secrets.'+name+' }}'));
-  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@b879a5e2ec7d106497f5ea2313a54145726eb8b7/);
+  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@a13bb700dabd2c506bce7985e4f7db2b49359f47/);
   assert.equal((source.match(/\$\{\{ secrets\./g)||[]).length,4);
+});
+
+
+test('capture-only pilot pins reviewed shared workflow and exact repository/workflow without expanding authority',()=>{
+  const source=read('.github/workflows/testflight.yml');
+  assert.match(source,/^permissions:\n  contents: read\n  actions: read\njobs:/m);
+  assert.match(source,/uses: mohanpednekar\/\.github\/actions\/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5/);
+  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@a13bb700dabd2c506bce7985e4f7db2b49359f47/);
+  assert.match(source,/^  testflight:\n    needs: \[admission, preflight\]\n    if: needs\.admission\.outputs\.attempt == format\('\{0\}', github\.run_attempt\) && inputs\.internal_only/m);
+  assert.match(source,/      final-dev-recheck: true\n      central-queue-id: \$\{\{ inputs\.queue_id \}\}\n      admitted-attempt: \$\{\{ needs\.admission\.outputs\.attempt \}\}\n      internal-only: true/);
+  const capture=source.split('      capture-upload-evidence: true\n')[1].split('    # The reusable')[0];
+  assert.equal(capture,"      capture-repository: Mohan-Pednekar-Studio/panchatarka\n      capture-repository-id: '1516889559'\n      capture-workflow-id: '473535141'\n");
+  assert.deepEqual([...source.matchAll(/^      ([A-Z_0-9]+): \$\{\{ secrets\.([A-Z_0-9]+) \}\}$/gm)].map(m=>[m[1],m[2]]),[['ASC_KEY_ID','ASC_KEY_ID'],['ASC_ISSUER_ID','ASC_ISSUER_ID'],['ASC_KEY_P8','ASC_KEY_P8'],['APPLE_TEAM_ID','APPLE_TEAM_ID']]);
+  assert.doesNotMatch(source,/^  (?:push|schedule|pull_request):|leaseReleaseEligible|dev-upload-proof|permissions: write|contents: write|actions: write/m);
 });
