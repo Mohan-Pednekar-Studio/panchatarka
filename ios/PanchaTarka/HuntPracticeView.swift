@@ -26,7 +26,7 @@ struct HuntPracticeView: View {
             PanchaPuzzleHeader(family: .hunt, subtitle: "Goat & Tiger · Tactical practice") {
                 if let game=practice {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
-                    PanchaHeaderTool(symbol: "arrow.clockwise", label: "New puzzle") {
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.session.puzzle.difficulty)
                     }.disabled(busy)
                 }
@@ -42,10 +42,10 @@ struct HuntPracticeView: View {
             }
             if let game=practice {
                 HStack {
-                    Text(game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Try a different move" : "Capture one more goat")
+                    Text(game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat")
                         .font(.headline)
                     Spacer()
-                    Text("\(game.session.remainingHunterTurns) moves").font(.subheadline.monospacedDigit())
+                    Text("\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s")").font(.subheadline.monospacedDigit())
                 }
                 .padding(12).frame(maxWidth:.infinity)
                 .background(forest,in:RoundedRectangle(cornerRadius:12))
@@ -126,7 +126,7 @@ struct HuntPracticeView: View {
                     Button { tapPoint(i,game:game) } label:{
                         ZStack {
                             Circle().fill(tiger ? Color(red:0.84,green:0.64,blue:0.30):goat ? Color(red:0.84,green:0.90,blue:0.78):forest)
-                            Circle().strokeBorder(selected==i ? Color.orange:lineColor,lineWidth:selected==i ? 3:1.5)
+                            Circle().strokeBorder(selected==i ? PanchaPalette(scheme).alert:lineColor,lineWidth:selected==i ? 3:1.5)
                             if tiger || goat { HuntToken(tiger:tiger).foregroundStyle(Color(red:0.12,green:0.24,blue:0.20)).padding(5) }
                         }
                         .frame(width:tiger || goat ? 27:12,height:tiger || goat ? 27:12)

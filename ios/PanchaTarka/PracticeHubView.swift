@@ -97,6 +97,7 @@ struct PanchaPalette {
     var gold: Color { dark ? Color(red: 0.95, green: 0.75, blue: 0.40) : Color(red: 0.52, green: 0.31, blue: 0.09) }
     var tint: Color { dark ? Color(red: 0.12, green: 0.23, blue: 0.19) : Color(red: 0.89, green: 0.92, blue: 0.83) }
     var line: Color { ink.opacity(0.22) }
+    var alert: Color { dark ? .orange : Color(red: 0.68, green: 0.33, blue: 0.21) }
 }
 
 /// A consistent board/screen container, not a panel around the whole game.
@@ -108,12 +109,15 @@ struct PracticePage<Content: View>: View {
 
     var body: some View {
         let palette = PanchaPalette(scheme)
-        ScrollView {
-            content()
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity)
+        ScrollViewReader { proxy in
+            ScrollView {
+                content()
+                    .environment(\.panchaScroll, proxy)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+            }
         }
         .background(palette.surface.ignoresSafeArea())
         .foregroundStyle(palette.ink)
