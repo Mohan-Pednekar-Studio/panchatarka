@@ -189,3 +189,38 @@ and replay in all ten supported routes, including a calibrated seed different
 from the requested root, edited/terminal state, malformed records and valid
 checksums over incompatible inputs. This is Linux JVM evidence only; it does
 not activate routes, create storage or establish Android device/relaunch proof.
+
+### Schema-2 atomic practice persistence boundary (inactive)
+
+The Android-only `ExtraPracticeStore` and `ExtraPracticeAtomicFile.openPrivate`
+prepare a private no-backup, per-family persistence boundary. They are not
+connected to an Activity, app startup, a route or a release. Future callers
+must supply the actual no-backup directory and engine, and use the boundary
+off the UI thread. The process-wide lock serializes independent store instances
+within the app's single writer process; it is not a multi-process/distributed
+lock. No directory creation or fallback is performed.
+
+A load returns confirmed absence, exact bounded structurally malformed
+bytes (opaque to the caller), or engine-restored state. A valid-checksum
+record refused by the engine, an unavailable engine, oversized or unreadable
+bytes, or incomplete AtomicFile recovery is a failure, not permission to
+replace. Existing records are not automatically reset. A future explicit
+new-puzzle/recovery decision must use the matching observed snapshot and an
+actual verified initial session. An ordinary progress commit retains the
+same accepted seed, band, recipe and family; its candidate is re-evaluated
+through JNI. Only after exact compare-and-swap, checked sync, platform atomic
+completion and exact byte read-back may the returned verified session be
+presented. A failed write/readback cannot be adopted; any attempted commit
+consumes its observation and requires a fresh load before retrying.
+
+The existing host script also exercises this coordinator with genuine JNI
+replay and temporary host files using checked sync and atomic rename,
+with an actual round trip for all ten routes, a focused numeric failure/CAS
+matrix (concurrent stale observations, errors before and after rename, silent
+no-write, failed verification, explicit corruption replacement and
+oversized/unavailable data), and a checksummed illegal tactical history. The
+hard Knight storage case reuses the fixture's accepted seed; the adapter test
+separately proves the calibrated root-to-accepted-seed transition. The Android
+adapter compiles against API35 public
+stubs. Host atomic-file evidence is not Android AtomicFile runtime behavior;
+an isolated Android device and relaunch/interruption proof is still required.
