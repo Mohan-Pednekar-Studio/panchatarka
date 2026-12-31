@@ -3,8 +3,8 @@ import SwiftUI
 /// Separate daily and practice routes share navigation and visual language,
 /// never storage. Daily coordinator remains local-only.
 @MainActor struct PracticeHubView: View {
-    private enum Tab: Hashable { case explore, today, collection }
-    @State private var tab: Tab = .today
+    private enum HubTab: Hashable { case today, explore, collection }
+    @State private var tab: HubTab = .today
     @StateObject private var dailyModel = DailyHubModel()
     @Environment(\.colorScheme) private var scheme
 
@@ -14,27 +14,54 @@ import SwiftUI
 
     private var hub: some View {
         NavigationStack {
+            nativeTabs
+                .tint(PanchaPalette(scheme).accent)
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: LocalDailySlot.self) { slot in
+                    DailyBoardScreen(slot: slot, model: dailyModel)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar(.hidden, for: .tabBar)
+                }
+                .navigationDestination(for: PracticeFamily.self) { family in
+                    PracticeDestination(family: family)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar(.hidden, for: .tabBar)
+                }
+        }
+    }
+
+    /// Let the platform own the tab bar, accessibility and selection chrome.
+    /// iPadOS 18+ can adapt to a sidebar; iOS 17 retains the native tab bar.
+    @ViewBuilder private var nativeTabs: some View {
+        if #available(iOS 18.0, *) {
             TabView(selection: $tab) {
-                ExplorePracticeView()
-                    .tabItem { Label("Explore", systemImage: "map") }.tag(Tab.explore)
+                Tab(value: HubTab.today) {
+                    DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
+                } label: {
+                    Label("Today", image: "NavToday")
+                }
+                Tab(value: HubTab.explore) {
+                    ExplorePracticeView()
+                } label: {
+                    Label("Explore", image: "NavExplore")
+                }
+                Tab(value: HubTab.collection) {
+                    CollectionPracticeView()
+                } label: {
+                    Label("Collection", image: "NavCollection")
+                }
+            }
+            .tabViewStyle(.sidebarAdaptable)
+        } else {
+            TabView(selection: $tab) {
                 DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
-                    .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
+                    .tabItem { Label("Today", image: "NavToday") }.tag(HubTab.today)
+                ExplorePracticeView()
+                    .tabItem { Label("Explore", image: "NavExplore") }.tag(HubTab.explore)
                 CollectionPracticeView()
-                    .tabItem { Label("Collection", systemImage: "books.vertical") }.tag(Tab.collection)
-            }
-            .tint(PanchaPalette(scheme).accent)
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: LocalDailySlot.self) { slot in
-                DailyBoardScreen(slot: slot, model: dailyModel)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(.visible, for: .navigationBar)
-                    .toolbar(.hidden, for: .tabBar)
-            }
-            .navigationDestination(for: PracticeFamily.self) { family in
-                PracticeDestination(family: family)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(.visible, for: .navigationBar)
-                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("Collection", image: "NavCollection") }.tag(HubTab.collection)
             }
         }
     }

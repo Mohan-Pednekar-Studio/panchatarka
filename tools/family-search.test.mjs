@@ -38,5 +38,5 @@ test('both existing catalogue views have visible clearable search and retain rea
     assert.match(field,/Button \{ query = "" \}/);
     assert.match(field,/\.accessibilityLabel\("Clear search"\)/);
     assert.match(field,/\.frame\(width: 44, height: 44\)/);
-    assert.match(hub,/private enum Tab: Hashable \{ case explore, today, collection \}/);
+    assert.match(hub,/private enum HubTab: Hashable \{ case today, explore, collection \}/);
 });
