@@ -131,6 +131,7 @@ private struct PracticeDestination: View {
         case .knight: PracticePage { KnightPracticeView() }
         case .relay: PracticePage { RelayPracticeView() }
         case .mill: PracticePage { MillPracticeView() }
+        case .meru: PracticePage { MeruPracticeView() }
         }
     }
 }
@@ -212,7 +213,7 @@ private struct TodayPracticeView: View {
                         Label("All puzzles", systemImage: "books.vertical")
                             .font(.headline)
                         Spacer(minLength: 6)
-                        Text("\(PracticeFamily.allCases.count)").font(.subheadline.monospacedDigit())
+                        Text("\(PracticeFamily.available.count)").font(.subheadline.monospacedDigit())
                         Image(systemName: "chevron.right").font(.caption.weight(.bold))
                     }
                     .padding(12)
@@ -220,7 +221,7 @@ private struct TodayPracticeView: View {
                     .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 .buttonStyle(PanchaPressStyle())
-                .accessibilityLabel("All \(PracticeFamily.allCases.count) puzzles")
+                .accessibilityLabel("All \(PracticeFamily.available.count) puzzles")
             }
         }
     }

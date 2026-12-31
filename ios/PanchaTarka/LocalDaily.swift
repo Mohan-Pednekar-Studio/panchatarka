@@ -55,6 +55,7 @@ extension PracticeFamily {
         case .knight: KnightPracticeState.supported
         case .relay: RelaySowingPracticeGenerator.supportedDifficulties
         case .mill: MillPlacementGenerator.supportedDifficulties
+        case .meru: []  // Not in the frozen v1 daily list.
         }
     }
 }
@@ -64,11 +65,11 @@ struct LocalDailyPlan: Sendable {
     static let puzzleCount = 5
     // Bind admission to both immutable package pins. Change only with an
     // explicit daily version migration.
-    static let engineRevision = "f8bcdc6a8be4d811017706b774f4b05a1a41607a"
+    static let engineRevision = "1d6fb5bf2d0aed31c3cf64bbc50a40a28337f5d5"
     // Version 1 intentionally freezes the admitted family list: adding a
     // family, changing calibration or modifying generation requires a reviewed
     // version migration rather than silently replacing previously offered days.
-    private static let familiesV1: [PracticeFamily] = [.magic, .pandiagonal, .hunt, .loop, .knight, .relay, .mill]
+    static let familiesV1: [PracticeFamily] = [.magic, .pandiagonal, .hunt, .loop, .knight, .relay, .mill]
     let day: LocalDailyDay
     let difficulty: Difficulty
     let slots: [LocalDailySlot]
@@ -156,6 +157,7 @@ enum LocalDailyPayload: Codable, Equatable, Sendable {
         case .knight: KnightPracticeState.generate(difficulty: d, seed: s).map { .knight($0.snapshot) }
         case .relay: RelayPracticeState.generate(difficulty: d, seed: s).map { .relay($0.snapshot) }
         case .mill: MillPracticeState.generate(difficulty: d, seed: s).map { .mill($0.snapshot) }
+        case .meru: nil
         }
     }
 

@@ -93,7 +93,7 @@ final class LocalDailyCoverageTests: XCTestCase {
             print("DAILY-SUMMARY \(band.rawValue) days=\(acceptedDays)/14 boards=\(acceptedBoards)/70 adjusted=\(adjustedSeeds) families=\(families.map(\.rawValue).sorted().joined(separator: ","))")
             XCTAssertEqual(acceptedDays, 14)
             XCTAssertEqual(acceptedBoards, 70)
-            XCTAssertEqual(families, Set(PracticeFamily.allCases))
+            XCTAssertEqual(families, Set(LocalDailyPlan.familiesV1))
         }
     }
 }

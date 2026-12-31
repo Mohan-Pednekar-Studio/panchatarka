@@ -16,7 +16,7 @@ settings:
 packages:
   PuzzleCore:
     url: https://github.com/Mohan-Pednekar-Studio/puzzlecore.git
-    revision: f8bcdc6a8be4d811017706b774f4b05a1a41607a
+    revision: 1d6fb5bf2d0aed31c3cf64bbc50a40a28337f5d5
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     majorVersion: 12.0.0

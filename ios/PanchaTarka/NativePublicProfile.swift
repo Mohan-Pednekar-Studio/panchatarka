@@ -35,7 +35,7 @@ enum NativePublicProfile {
             PracticeFamily.relay.rawValue: RelaySowingPracticeGenerator.supportedDifficulties,
             PracticeFamily.mill.rawValue: MillPlacementGenerator.supportedDifficulties
         ]
-        return Set(routeBands.keys) == Set(PracticeFamily.allCases.map(\.rawValue))
+        return Set(routeBands.keys) == Set(PracticeFamily.publicCases.map(\.rawValue))
             && manifest.publicPractice == routeBands
     }
 }
