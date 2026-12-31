@@ -373,6 +373,26 @@ test('cross-owner TestFlight caller forwards only four declared signing values',
   assert.equal((source.match(/\$\{\{ secrets\./g)||[]).length,4);
 });
 
+test('ads stay off puzzle screens and the public build, with demo IDs only', () => {
+  const spec = read('ios/project.yml');
+  const ids = spec.match(/ca-app-pub-\d{16}/g);
+  assert.equal(ids.length, 3);
+  assert.ok(ids.every(id => id === 'ca-app-pub-3940256099942544'), 'Google demo publisher only');
+  const ads = read('ios/PanchaTarka/PanchaAds.swift');
+  assert.match(ads, /#if PANCHATARKA_PUBLIC\s+static let enabled = false/);
+  assert.match(ads, /publisherPrivacyPersonalizationState = \.disabled/);
+  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'DailyBoardRenderers']) {
+    assert.doesNotMatch(read('ios/PanchaTarka/' + name + '.swift'), /panchaAdBanner|PanchaAds|GoogleMobileAds/);
+  }
+  const store = read('ios/PanchaTarka/RemoveAds.swift');
+  assert.match(store, /com\.mohanpednekar\.panchatarka\.removeads/);
+  assert.match(store, /AppStore\.sync\(\)/);
+  const profiles = JSON.parse(read('config/release-profiles.json'));
+  assert.equal(profiles.public.advertising, false);
+  assert.equal(profiles.public.commerce, false);
+  assert.equal(profiles.internalDev.advertising, true);
+  assert.equal(profiles.internalDev.commerce, true);
+});
 
 test('capture-only pilot pins reviewed shared workflow and exact repository/workflow without expanding authority',()=>{
   const source=read('.github/workflows/testflight.yml');
