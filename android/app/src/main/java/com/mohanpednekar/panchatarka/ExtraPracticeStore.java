@@ -34,6 +34,7 @@ final class ExtraPracticeStore {
         if(family==null||wire==null||backend==null) throw new IllegalArgumentException("Missing practice boundary");
         this.family=family; this.wire=wire; this.backend=backend;
     }
+    boolean ownsFamily(ExtraPracticeWire.Family expected) { return family==expected; }
     private byte[] readBounded() throws IOException {
         byte[] bytes=backend.read();
         if(bytes!=null&&bytes.length>ExtraPracticeRecord.MAX_BYTES)

@@ -260,3 +260,47 @@ isolated data, never genuine player data; stale or uncertain save must not
 become editable until reload. Verify Sarvatobhadra, Aadu Puli Attam and Pulli
 Kolam are still independent. Host proof is not device/rendering, APK delivery
 or public Android parity.
+
+### Turagapada (तुरगपद) Android numeric coordinator (inactive)
+
+The numeric worker boundary is now shared by Bhadra Ganita and Turagapada.
+The Bhadra Activity and visible navigation are unchanged. Turagapada uses
+the pinned schema-2 recipe 2 numbered knight's-tour mechanics (modern numeric
+adaptation inspired by the documented tradition, not a claim of originality).
+It supports the same on-demand Beginner/Easy/Medium/Hard bands as the native
+practice, using actual calibrated 5×5/6×6 geometry and accepted seed. Expert
+remains excluded from interactive admission, as it is on native. No Java
+solver, generated solution, inherited game save or provider integration.
+
+The prepared controller uses the existing separate `knights-tour-practice-v2`
+input-only family file. It rejects mismatched family stores at construction,
+keeps locked clues, actual engine conflicts, legal symbol input, filled/unused
+palette and a bounded 128-edit transient undo history. The palette is derived
+from committed entries; the engine remains authoritative for puzzle validity
+and solved status. An ignored no-op does not commit. Undo itself is a genuine
+engine-evaluated atomic input commit, not a UI rollback. History is not saved
+(or migrated across platforms), matches the native session-only policy, and is
+cleared on reload/new practice or uncertain commit. No edits/undo on an
+unavailable, unreconciled or solved board. A decoded malformed record needs
+explicit replacement; a refused replay, unavailable engine or oversized data
+stays fenced. The coordinator only exposes snapshots returned by actual
+replay-verified persistence; no route is registered.
+
+The host harness uses actual JNI for all four Knight bands, including root
+seed advancement, duplicate and consecutive-value knight-move conflicts,
+locked/unknown/no-op rejection, explicit replacement fences, palette,
+committed edit/undo and reload. Genuine host temporary files verify
+same-directory family isolation from Magic, stale coordinator CAS,
+uncertain undo/readback and explicit malformed recovery. The bounded
+history policy is tested independently for the exact 128-entry bound and
+LIFO order without hundreds of engine replays. Real committed input/undo
+calls exercise integration; no test-only control is added to either Activity. Bhadra's existing real host test also still drives
+the shared boundary, including its solved terminal state.
+
+No Knight Activity, launcher route, manifest, CI workflow, provider
+or release activation is added. This is host evidence only. A future
+normal visible Knight route must be reviewed and physically exercised on
+Android, including compact 5×5/6×6 layout and scrollable keypad with reachable
+targets, TalkBack, actual conflict and completed board, undo/clear,
+rotation/force-stop/relaunch, and independent family progress. The existing
+Bhadra route remains separately gated pending its physical proof.
