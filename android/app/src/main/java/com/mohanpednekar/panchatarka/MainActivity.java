@@ -100,6 +100,9 @@ public final class MainActivity extends Activity {
         Button relay = button("Pallanguzhi · பல்லாங்குழி · Seed-sowing tactics", this::openRelay);
         relay.setAllCaps(false);
         content.addView(relay);
+        Button mill = button("Navakankari · ಸಾಲು ಮನೆ ಆಟ · Nine Men’s Morris placement tactics", this::openMill);
+        mill.setAllCaps(false);
+        content.addView(mill);
         content.addView(button("Pulli Kolam", () -> openGraph("loop")));
         content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
@@ -119,6 +122,10 @@ public final class MainActivity extends Activity {
 
     private void openRelay() {
         startActivity(new android.content.Intent(this, RelayPracticeActivity.class));
+    }
+
+    private void openMill() {
+        startActivity(new android.content.Intent(this, MillPracticeActivity.class));
     }
 
     private void openGraph(String family) {

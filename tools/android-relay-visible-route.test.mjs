@@ -8,7 +8,7 @@ test('Pallanguzhi normal route retains prior menu without exporting new Activity
   assert.match(main,/content\.addView\(knight\);\s*Button relay = button\("Pallanguzhi · பல்லாங்குழி · Seed-sowing tactics", this::openRelay\);\s*relay\.setAllCaps\(false\);\s*content\.addView\(relay\);/);
   assert.match(main,/private void openRelay\(\) \{\s*startActivity\(new android\.content\.Intent\(this, RelayPracticeActivity\.class\)\);\s*\}/);
   assert.match(manifest,/<activity android:name="\.RelayPracticeActivity" android:exported="false" \/>/);
-  assert.doesNotMatch(manifest,/MillPracticeActivity|uses-permission|<provider|android:allowBackup="true"/);
+  assert.doesNotMatch(manifest,/uses-permission|<provider|android:allowBackup="true"/);
 });
 test('real legal relay pits and recovery controls use committed engine projection, not local rules',()=>{
   assert.match(relay,/new TacticalPracticeCoordinator\(ExtraPracticeWire\.Family\.RELAY,wire,\s*ExtraPracticeAtomicFile\.openPrivate\(getNoBackupFilesDir\(\),ExtraPracticeWire\.Family\.RELAY,wire\)\)/);
