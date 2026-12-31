@@ -2,7 +2,7 @@ name: PanchaTarka
 options:
   bundleIdPrefix: com.mohanpednekar
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
 configs:
   Debug: debug
   Release: release

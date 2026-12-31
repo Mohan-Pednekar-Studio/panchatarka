@@ -20,6 +20,7 @@ The current Internal Dev navigation is Explore, Today and Collection. Today is l
 
 ## Launch gates
 
+- Native iPhone and iPad app deployment minimum is iOS/iPadOS 26, built using Xcode 27. The independent portable practice verification package and shared engine retain their existing platform contracts; this is not a release or device-validation claim.
 - Separate trademark clearance, verified signing and store identity.
 - Cleared distinct puzzle content and an approved, accessible theme.
 - Independent local and cloud save, purchases and competition safety tests before enabling those systems.
