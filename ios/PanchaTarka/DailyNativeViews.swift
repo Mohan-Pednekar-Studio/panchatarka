@@ -310,8 +310,12 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     if adapter.isComplete {
                         PanchaSolvedCard(nextTitle: "Back to Today", next: { dismiss() })
                     }
-                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
-                        .disabled(!adapter.canUndo || busy || expired || requiresReload)
+                    HStack(spacing: 10) {
+                        PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
+                            .disabled(!adapter.canUndo || busy || expired || requiresReload)
+                        PanchaHintTool(next: { self.adapter?.state.hint }, apply: performHint)
+                            .disabled(adapter.isComplete || busy || expired || requiresReload)
+                    }
                 } else if busy {
                     ProgressView("Opening daily puzzle…")
                 }
@@ -380,6 +384,15 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
             adapter = opened; requiresReload = false
         }
         catch { expired = DailyHubModel.expired(error); requiresReload = true; note = DailyHubModel.message(error) }
+    }
+
+    /// Returning from a full-screen video reloads the board, and `perform`
+    /// ignores moves while busy, so wait rather than lose a watched hint.
+    private func performHint(_ move: LocalDailyMove) {
+        Task { @MainActor in
+            while busy { try? await Task.sleep(for: .milliseconds(50)) }
+            perform(move)
+        }
     }
 
     private func perform(_ move: LocalDailyMove) {

@@ -60,10 +60,14 @@ struct RelayPracticeView:View {
                 } else {
                     PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) })
                 }
-                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
-                    guard !locked, var next=practice,next.undo() else{return}
-                    practice=next;save()
-                }.disabled(locked || !game.canUndo)
+                HStack(spacing: 10) {
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                        guard !locked, var next=practice,next.undo() else{return}
+                        practice=next;save()
+                    }.disabled(locked || !game.canUndo)
+                    PanchaHintTool(next: { practice?.hint }, apply: applyHint)
+                        .disabled(game.session.status == .won || locked)
+                }
             }
         }.foregroundStyle(ink)
             .panchaSolvedFeedback(practice.map { $0.session.status == .won })
@@ -164,6 +168,10 @@ struct RelayPracticeView:View {
             guard generation==token else{return}
             display=nil;animating=false
         }
+    }
+    private func applyHint(_ move:LocalDailyMove){
+        guard case .relay(let pit)=move else{return}
+        play(pit)
     }
     private func save(){
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}

@@ -20,7 +20,7 @@ The current Internal Dev navigation is Explore, Today and Collection. Today is l
 
 ## Monetisation
 
-Ads only, with one purchase that removes them. See [MONETISATION](MONETISATION.md).
+Opt-in rewarded video for hints only, with one purchase that removes it. See [MONETISATION](MONETISATION.md).
 
 ## Launch gates
 

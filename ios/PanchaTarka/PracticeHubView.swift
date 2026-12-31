@@ -47,7 +47,6 @@ import SwiftUI
         TabView(selection: $tab) {
             Tab(value: HubTab.today) {
                 DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
-                    .panchaAdBanner()
             } label: {
                 Label {
                     Text("Today")
@@ -57,7 +56,6 @@ import SwiftUI
             }
             Tab(value: HubTab.explore) {
                 ExplorePracticeView()
-                    .panchaAdBanner()
             } label: {
                 Label {
                     Text("Explore")
@@ -67,7 +65,6 @@ import SwiftUI
             }
             Tab(value: HubTab.collection) {
                 CollectionPracticeView()
-                    .panchaAdBanner()
             } label: {
                 Label {
                     Text("Collection")
