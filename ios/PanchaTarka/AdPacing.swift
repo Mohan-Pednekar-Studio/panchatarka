@@ -9,9 +9,10 @@ struct AdPacing {
     private var solves = 0
     private var lastShown: Date?
 
-    /// Counts a finished puzzle and says whether an ad is due.
-    mutating func recordSolve(now: Date) -> Bool {
-        solves += 1
+    /// Call when a board turns solved, not when its button is tapped.
+    mutating func recordSolve() { solves += 1 }
+
+    func isDue(now: Date) -> Bool {
         guard solves >= Self.solvesBetweenAds else { return false }
         guard let lastShown else { return true }
         return now.timeIntervalSince(lastShown) >= Self.minimumGap

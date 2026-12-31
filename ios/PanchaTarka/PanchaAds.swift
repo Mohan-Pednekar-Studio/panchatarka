@@ -46,10 +46,15 @@ import GoogleMobileAds
         preload()
     }
 
+    func puzzleSolved() {
+        pacing.recordSolve()
+        start()
+    }
+
     /// Runs `next` straight away, or after an ad when one is due and ready.
-    func puzzleFinished(then next: @escaping () -> Void) {
+    func continueAfterSolve(then next: @escaping () -> Void) {
         guard afterAd == nil else { return }
-        guard allowed, pacing.recordSolve(now: Date()), let ad = interstitial,
+        guard allowed, pacing.isDue(now: Date()), let ad = interstitial,
               let presenter = Self.presenter() else {
             start()
             next()

@@ -5,7 +5,7 @@ Ads only, plus one purchase that removes them. Every puzzle stays free.
 ## In the app (iOS)
 
 - Banner under the Today, Explore and Collection tabs. No ads on puzzle screens.
-- Full-screen ad only after tapping the button on the solved card: from the third finished puzzle of a launch, then at most every third puzzle and three minutes.
+- Full-screen ad only after tapping the button on the solved card: from the third puzzle solved in a launch, then at most every third puzzle and three minutes.
 - Non-personalised ads rated for general audiences, so no tracking prompt.
 - "Remove ads" at the foot of Today and Collection: a non-consumable, `com.mohanpednekar.panchatarka.removeads`, with restore.
 - Google's demo ad IDs only. The `PanchaTarka Public` scheme and Android have no ads or purchases.
