@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "product": "panchatarka",
   "profile": "production",
-  "sourceSha": "6aa5fd83d337271ebbb4dee090539a7a8c194f7b",
-  "runId": "52951203933",
+  "sourceSha": "3f854bedb44b4166b63871abbfd3b3e30343cc4f",
+  "runId": "52953545794",
   "attempt": "1",
   "features": {
     "soloPractice": true,
@@ -42,8 +42,8 @@
       "sha256": "6fe5e57640a06d2d7b5d16ac02872254516fc7277af293a074a24fb76b8ebd8e"
     },
     "play/app.js": {
-      "bytes": 11134,
-      "sha256": "92630bf3924a693dddaa512b666478ec4aae37ac89aded63dbf034cb9818bbc8"
+      "bytes": 13042,
+      "sha256": "ae32445eba39c9b64323bc02a0b660ec90a24b83213e5a678cf5f27b255c77cb"
     },
     "play/engine/bridge-js.d.ts": {
       "bytes": 558,
@@ -74,8 +74,8 @@
       "sha256": "640d2f3adaf695ccaa448d516054a0c33eb6a449b90ceae80bf28ad80d8ba173"
     },
     "play/engine/payload-001.bin": {
-      "bytes": 6269265,
-      "sha256": "4cdeab7bcb983077fb5c5369b9dbb0eccfb3622169f48d956d0664d9c0177e6f"
+      "bytes": 6269270,
+      "sha256": "4bcca1f757aff23c83fd7e018b61272de1b7751086bfad66d165ff6f76afde4a"
     },
     "play/engine/platforms/browser.d.ts": {
       "bytes": 478,
@@ -143,19 +143,19 @@
     },
     "play/engine/wasm-payload.json": {
       "bytes": 493,
-      "sha256": "757781b9adc4bfd7fd87f589c9f1b62ed40e600796c7eecd3ea38e034fa195a5"
+      "sha256": "9f21ddbb9d2c6d6d2ba277322f8b634dfa5f603f712f399d55812ceefc8c4cf0"
     },
     "play/index.html": {
-      "bytes": 2209,
-      "sha256": "eb44fa5b0d2e3e61ee350cacfc984cfae4fb96b0e2b2f5cf6ec91347dc45310a"
+      "bytes": 3428,
+      "sha256": "32fc9d68c6ebe94631558bbf5cf5a060e1a97305c90d48058c38534651a7f5aa"
     },
     "play/release-profile.js": {
       "bytes": 247,
       "sha256": "f2b69e8babb0e33947fb7d5acfb3e21309d7610ff608478491c6ed01ba316870"
     },
     "play/style.css": {
-      "bytes": 3720,
-      "sha256": "e2cf6ef25a4e5ba5ba45271da6db948b5e5196ab6bd5c159d1a36285b14ea660"
+      "bytes": 4469,
+      "sha256": "85097e9ec1fe9b886f93ffc2d8ed8d5cf341bb413caf43bf1bc5fdb03814d6c4"
     },
     "play/wasm-payload.js": {
       "bytes": 3858,
