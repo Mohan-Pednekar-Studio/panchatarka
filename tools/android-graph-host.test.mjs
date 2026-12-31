@@ -45,5 +45,10 @@ test('Android package proof naturally runs for Android application and host proo
   assert.match(proof,/-PunsignedConsumerProof=true :app:assembleDebug/);
   assert.match(proof,/app-debug-unsigned\.apk/);
   assert.match(proof,/check-consumer-apk\.py/);
-  assert.doesNotMatch(proof,/runs-on: macos|upload-artifact|secrets: inherit/);
+  assert.doesNotMatch(proof,/runs-on: macos|secrets: inherit|id-token: write|actions: write/);
+  assert.equal((proof.match(/uses: actions\/upload-artifact@/g)||[]).length,1);
+  assert.match(proof,/if: github.event_name == 'workflow_dispatch' && inputs.encrypted-device-apk\n        uses: actions\/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02/);
+  assert.match(proof,/path: \$\{\{ runner.temp \}\}\/panchatarka-device-test.cms\n          retention-days: 1/);
+  assert.match(proof,/encrypted-device-apk:[\s\S]*?type: boolean\n        default: false/);
+  assert.equal((proof.match(/if: github.event_name == 'workflow_dispatch' && inputs.encrypted-device-apk/g)||[]).length,3);
 });
