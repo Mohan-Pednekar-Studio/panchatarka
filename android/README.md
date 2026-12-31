@@ -6,7 +6,7 @@ requires actual Android storage and device verification.
 
 ## Engine provenance and local build
 
-PuzzleCore revision `f8bcdc6a8be4d811017706b774f4b05a1a41607a` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. The app limits mechanics work to a single background thread and accepts a candidate entry only after the engine returns a matching practice identity. The Android source/package identities are unchanged.
+PuzzleCore revision `33fca131a56add37ab0338e6dc127391cb0123e8` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. The app limits mechanics work to a single background thread and accepts a candidate entry only after the engine returns a matching practice identity. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited for a non-UI adapter foundation for additional families; all existing practice screens still use their original V1 wire. No extra routes, storage, accounts, purchases or provider integrations are activated by this pin.
 
 For a pre-provisioned Linux Android toolchain matching PuzzleCore's reviewed release: official Swift 6.4.4 host, exact verified Android SDK bundle and NDK r30 (30.0.16248370), API 26; Android SDK platform 35 and AGP 8.7.3's compatible Gradle/JDK are also required. Start from a clean checked-out engine revision and a fresh existing scratch directory containing its already verified `swift-sdks` directory, then run:
 
@@ -44,7 +44,7 @@ before unpacking/executing, and performs no system installation. It stops on
 missing Android SDK/NDK/JDK, never installing them or accepting licenses.
 AGP 8.7.3 remains unchanged; see [its compatibility table](https://developer.android.com/build/releases/agp-8-7-0-release-notes).
 It uses the neutral engine's exact reviewed cross-link workflow inputs (engine
-`f8bcdc6a8be4d811017706b774f4b05a1a41607a`, its
+`33fca131a56add37ab0338e6dc127391cb0123e8`, its
 `.github/workflows/android-mechanics-probe.yml` Git blob
 `e984d13283cd1770a2c184e710507212f4917ae8`), including the checksummed
 official Swift SDK and digest-pinned image. Public Maven dependencies for the

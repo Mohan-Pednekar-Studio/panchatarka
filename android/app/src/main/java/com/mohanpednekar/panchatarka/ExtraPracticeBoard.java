@@ -1,0 +1,150 @@
+package com.mohanpednekar.panchatarka;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Immutable display projection; all rules, opponent, conflicts and victory come from JNI. */
+final class ExtraPracticeBoard {
+    final ExtraPracticeWire.Family family; final String band, seed, status;
+    final int size, target, collected, remaining;
+    private final int[] symbols, conflicts, pits, held, player, defender, legal, completed;
+    private final Integer[] givens;
+    private final int[][] lines;
+    private ExtraPracticeBoard(ExtraPracticeWire.Family family, String band, String seed, String status,
+        int size, int target, int collected, int remaining, int[] symbols, Integer[] givens, int[] conflicts,
+        int[] pits, int[] held, int[] player, int[] defender, int[] legal, int[][] lines, int[] completed) {
+        this.family=family; this.band=band; this.seed=seed; this.status=status; this.size=size;
+        this.target=target; this.collected=collected; this.remaining=remaining;
+        this.symbols=symbols; this.givens=givens; this.conflicts=conflicts;
+        this.pits=pits; this.held=held; this.player=player; this.defender=defender;
+        this.legal=legal; this.lines=lines; this.completed=completed;
+    }
+    boolean playing() { return "playing".equals(status); }
+    boolean solved() { return "won".equals(status); }
+    int[] symbols() { return symbols.clone(); } Integer[] givens() { return givens.clone(); }
+    int[] conflicts() { return conflicts.clone(); } int[] pits() { return pits.clone(); } int[] held() { return held.clone(); }
+    int[] player() { return player.clone(); } int[] defender() { return defender.clone(); } int[] legal() { return legal.clone(); }
+    int[] completed() { return completed.clone(); }
+    int[][] lines() { int[][] copies=new int[lines.length][]; for (int i=0;i<lines.length;i++) copies[i]=lines[i].clone(); return copies; }
+    private static final int[] NONE=new int[0]; private static final Integer[] NO_GIVENS=new Integer[0];
+    private static final int[][] NO_LINES=new int[0][];
+
+    static ExtraPracticeBoard parse(String raw, ExtraPracticeWire.Family family, String band, String seed,
+                                    boolean acceptNewNumericSeed) throws Exception {
+        StrictGraphJson.requireObject(raw);
+        JSONObject r=new JSONObject(raw);
+        // Android org.json accepts duplicate fields and trailing/lenient JSON.
+        // This fixed wire emits compact integer/boolean/ASCII-string JSON in
+        // insertion order; an exact compact re-encoding must match every byte.
+        // Never admit an ignored second object, duplicate key, comment or
+        // alternate representation. The native response remains input-only.
+        if (!raw.equals(r.toString())) throw new IllegalStateException("Noncanonical mechanics response");
+        integer(r.get("schemaVersion"),2,2);
+        if (r.has("error")) {
+            keys(r, "schemaVersion","error");
+            String reason=text(r.get("error"));
+            if (!Arrays.asList("requestTooLarge","invalidRequest","unsupportedSchema","unsupportedRecipe",
+                    "unsupportedDifficulty","invalidSeed","invalidInput","unavailable").contains(reason))
+                throw new IllegalStateException("Unknown engine failure");
+            throw new IllegalArgumentException("Mechanics rejected request: "+reason);
+        }
+        String payload=family.numeric?"numeric":family==ExtraPracticeWire.Family.RELAY?"relay":"mill";
+        keys(r,"schemaVersion","family","recipeVersion","difficulty","seed",payload);
+        if (!family.wire.equals(text(r.get("family"))) || integer(r.get("recipeVersion"),family.recipe,family.recipe)!=family.recipe ||
+                !band.equals(text(r.get("difficulty")))) throw new IllegalStateException("Wrong mechanics identity");
+        String actual=text(r.get("seed")); ExtraPracticeWire.requireSeed(actual);
+        if (!actual.equals(seed) && !(acceptNewNumericSeed && family.numeric))
+            throw new IllegalStateException("Wrong accepted seed");
+        JSONObject b=r.getJSONObject(payload);
+        if (family.numeric) {
+            if (family==ExtraPracticeWire.Family.MAGIC) keys(b,"size","symbols","target","givens","conflicts","solved");
+            else keys(b,"size","symbols","givens","conflicts","solved");
+            int n=integer(b.get("size"),2,10), count=n*n;
+            int[] symbols=ints(b.getJSONArray("symbols"),count,count,1,100,true);
+            Integer[] givens=new Integer[count]; JSONArray values=b.getJSONArray("givens");
+            if (values.length()!=count) throw new IllegalStateException("Wrong givens size");
+            for (int i=0;i<count;i++) if (!values.isNull(i)) {
+                int v=integer(values.get(i),1,100); if (!contains(symbols,v)) throw new IllegalStateException("Unknown given");
+                givens[i]=v;
+            }
+            int[] conflicts=ints(b.getJSONArray("conflicts"),0,count,0,count-1,true);
+            boolean done=flag(b.get("solved"));
+            if (done && conflicts.length!=0) throw new IllegalStateException("Solved with conflicts");
+            int target=family==ExtraPracticeWire.Family.MAGIC?integer(b.get("target"),1,1000):0;
+            return new ExtraPracticeBoard(family,band,actual,done?"won":"playing",n,target,0,0,
+                symbols,givens,conflicts,NONE,NONE,NONE,NONE,NONE,NO_LINES,NONE);
+        }
+        String status=text(b.get("status"));
+        if (!Arrays.asList("playing","won","failed").contains(status)) throw new IllegalStateException("Invalid tactical status");
+        int remaining=integer(b.get("remainingTurns"),0,ExtraPracticeWire.maxTurns(band));
+        if ("playing".equals(status) && remaining==0) throw new IllegalStateException("No turns while playing");
+        if (family==ExtraPracticeWire.Family.RELAY) {
+            keys(b,"pits","held","target","collected","legalPits","remainingTurns","status");
+            int[] pits=ints(b.getJSONArray("pits"),14,14,0,84,false), held=ints(b.getJSONArray("held"),2,2,0,84,false);
+            int[] legal=ints(b.getJSONArray("legalPits"),0,7,0,6,true); requireLegal(status,legal);
+            int target=integer(b.get("target"),1,84), collected=integer(b.get("collected"),0,84);
+            return new ExtraPracticeBoard(family,band,actual,status,0,target,collected,remaining,NONE,NO_GIVENS,NONE,
+                pits,held,NONE,NONE,legal,NO_LINES,NONE);
+        }
+        if (b.has("completedLine")) keys(b,"player","defender","legal","lines","completedLine","remainingTurns","status");
+        else keys(b,"player","defender","legal","lines","remainingTurns","status");
+        int[] player=ints(b.getJSONArray("player"),0,24,0,23,true), defender=ints(b.getJSONArray("defender"),0,24,0,23,true);
+        int[] legal=ints(b.getJSONArray("legal"),0,24,0,23,true); requireLegal(status,legal);
+        for (int p:player) if (contains(defender,p)||contains(legal,p)) throw new IllegalStateException("Overlapping mill points");
+        for (int p:defender) if (contains(legal,p)) throw new IllegalStateException("Occupied legal point");
+        JSONArray rawLines=b.getJSONArray("lines");
+        if (rawLines.length()!=16) throw new IllegalStateException("Unexpected mill topology");
+        int[][] lines=new int[16][]; Set<String> seen=new HashSet<>();
+        for (int i=0;i<lines.length;i++) {
+            lines[i]=ints(rawLines.getJSONArray(i),3,3,0,23,true);
+            int[] sorted=lines[i].clone(); Arrays.sort(sorted);
+            if (!seen.add(Arrays.toString(sorted))) throw new IllegalStateException("Duplicate mill line");
+        }
+        int[] completed=b.has("completedLine")?ints(b.getJSONArray("completedLine"),3,3,0,23,true):NONE;
+        if ("won".equals(status)!=(completed.length==3)) throw new IllegalStateException("Invalid completed line");
+        if (completed.length>0) {
+            boolean matching=false; for (int[] line:lines) if (Arrays.equals(line,completed)) matching=true;
+            if (!matching) throw new IllegalStateException("Unrecognized completed line");
+            for (int p:completed) if (!contains(player,p)) throw new IllegalStateException("Unowned completed point");
+        }
+        return new ExtraPracticeBoard(family,band,actual,status,0,0,0,remaining,NONE,NO_GIVENS,NONE,NONE,NONE,
+            player,defender,legal,lines,completed);
+    }
+    void requireSamePuzzle(ExtraPracticeBoard other) {
+        if (family!=other.family || !band.equals(other.band)||!seed.equals(other.seed)||size!=other.size||target!=other.target ||
+                !Arrays.equals(symbols,other.symbols)||!Arrays.equals(givens,other.givens)||!Arrays.deepEquals(lines,other.lines))
+            throw new IllegalStateException("Replay changed puzzle identity");
+    }
+    boolean sameVisibleState(ExtraPracticeBoard other) {
+        requireSamePuzzle(other);
+        return status.equals(other.status) && remaining==other.remaining && collected==other.collected &&
+            Arrays.equals(conflicts,other.conflicts) && Arrays.equals(pits,other.pits) && Arrays.equals(held,other.held) &&
+            Arrays.equals(player,other.player) && Arrays.equals(defender,other.defender) &&
+            Arrays.equals(legal,other.legal) && Arrays.equals(completed,other.completed);
+    }
+    private static void requireLegal(String status,int[] values) {
+        if ("playing".equals(status)!=(values.length>0)) throw new IllegalStateException("Inconsistent legal inputs");
+    }
+    private static void keys(JSONObject o,String... names) {
+        Set<String> expected=new HashSet<>(Arrays.asList(names)); Iterator<String> i=o.keys();
+        while(i.hasNext()) if(!expected.remove(i.next())) throw new IllegalStateException("Unexpected payload field");
+        if(!expected.isEmpty()) throw new IllegalStateException("Missing payload field");
+    }
+    private static String text(Object o) { if(!(o instanceof String)) throw new IllegalStateException("Expected string"); return (String)o; }
+    private static boolean flag(Object o) { if(!(o instanceof Boolean)) throw new IllegalStateException("Expected boolean"); return (Boolean)o; }
+    private static int integer(Object o,int min,int max) {
+        if(!(o instanceof Integer)&&!(o instanceof Long)) throw new IllegalStateException("Expected exact integer");
+        long n=((Number)o).longValue(); if(n<min||n>max) throw new IllegalStateException("Integer out of range"); return (int)n;
+    }
+    private static int[] ints(JSONArray a,int min,int max,int lo,int hi,boolean unique) throws Exception {
+        if(a.length()<min||a.length()>max) throw new IllegalStateException("Wrong array length");
+        int[] values=new int[a.length()]; Set<Integer> seen=new HashSet<>();
+        for(int i=0;i<values.length;i++) { values[i]=integer(a.get(i),lo,hi); if(unique&&!seen.add(values[i])) throw new IllegalStateException("Duplicate value"); }
+        return values;
+    }
+    static boolean contains(int[] values,int v) { for(int n:values) if(n==v) return true; return false; }
+}

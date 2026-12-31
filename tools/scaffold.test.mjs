@@ -12,7 +12,7 @@ test('Worldwide India-focused product has its own namespaces', () => {
   assert.match(read('ios/project.yml'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
   assert.match(read('android/app/build.gradle.kts'), new RegExp(product.bundleIdentifier.replaceAll('.', '\\.')));
 });
-test('Neutral engine URL and immutable revision agree across consumer entry points', () => {
+test('Neutral engine URL and immutable revision agree within each consumer platform', () => {
   const canonical = 'https://github.com/Mohan-Pednekar-Studio/puzzlecore';
   const gitURL = canonical + '.git';
   const manifest = read('Package.swift');
@@ -23,7 +23,20 @@ test('Neutral engine URL and immutable revision agree across consumer entry poin
   assert.equal(manifest.match(/\.package\(url: "([^"\n]+)", revision: "([0-9a-f]{40})"\)/)?.[2], product.engine.revision);
   assert.ok(project.includes('    url: ' + gitURL + '\n    revision: ' + product.engine.revision));
   assert.equal(proof.match(/\n\s+(https:\/\/[^\s]+) "\$ENGINE_PIN"/)?.[1], gitURL);
-  assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], product.engine.revision);
+  // Android advances independently to the reviewed V2 ABI. iOS/web keep the
+  // existing product engine revision until their own integrated proof is ready.
+  const androidPin = '33fca131a56add37ab0338e6dc127391cb0123e8';
+  assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], androidPin);
+  assert.equal(read('android/app/build.gradle.kts').match(/val enginePin = "([0-9a-f]{40})"/)?.[1], androidPin);
+  for (const path of ['android/tools/check-consumer-apk.py','android/tools/stage-engine.py',
+    'android/tools/prepare-engine.sh','android/tools/host-smoke.sh',
+    'android/tools/host-graph-session-smoke.sh','android/tools/host-extra-practice-smoke.sh']) {
+    assert.ok(read(path).includes(androidPin), path + ' must select the reviewed Android revision');
+    assert.ok(!read(path).includes(product.engine.revision), path + ' must not fall back to the iOS revision');
+  }
+  assert.match(read('android/tools/check-consumer-apk.py'), /practice_wire_v2_handle/);
+  assert.match(read('android/tools/check-consumer-apk.py'), /PuzzleMechanicsNative_handlePracticeV2/);
+  assert.ok(read('android/README.md').includes(androidPin));
   assert.ok(read('README.md').includes('](' + canonical + ')'));
   assert.ok(read('android/README.md').includes('`' + new URL(canonical).pathname.slice(1) + '`'));
 });

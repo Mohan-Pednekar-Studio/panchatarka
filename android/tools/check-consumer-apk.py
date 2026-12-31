@@ -8,7 +8,7 @@ import sys
 import tempfile
 import zipfile
 
-PIN = "f8bcdc6a8be4d811017706b774f4b05a1a41607a"
+PIN = "33fca131a56add37ab0338e6dc127391cb0123e8"
 ABIS = {"arm64-v8a": "aarch64", "x86_64": "x86_64"}
 LIBRARY = re.compile(r"lib/(arm64-v8a|x86_64)/(lib[A-Za-z0-9_.+-]+\.so)\Z")
 V1_SIGNATURE = re.compile(r"META-INF/(?:[^/]+\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)\Z", re.I)
@@ -67,10 +67,11 @@ def validate(engine, apk, staged, ndk):
             expect("libPuzzleMechanicsC.so" in module.inspect_elf(readelf, runtime / "libpuzzle_mechanics_jni.so", abi),
                    f"{abi} JNI bridge is not linked to the neutral C ABI")
             for name, symbols in {
-                "libPuzzleMechanicsC.so": ["puzzle_wire_v1_handle", "practice_wire_v1_handle"],
+                "libPuzzleMechanicsC.so": ["puzzle_wire_v1_handle", "practice_wire_v1_handle", "practice_wire_v2_handle"],
                 "libpuzzle_mechanics_jni.so": [
                     "Java_com_mohanpednekar_puzzlemechanics_PuzzleMechanicsNative_handle",
                     "Java_com_mohanpednekar_puzzlemechanics_PuzzleMechanicsNative_handlePractice",
+                    "Java_com_mohanpednekar_puzzlemechanics_PuzzleMechanicsNative_handlePracticeV2",
                 ],
             }.items():
                 output = subprocess.check_output([str(nm), "-D", "--defined-only", str(runtime / name)], text=True)
