@@ -232,20 +232,32 @@ private struct TodayPracticeView: View {
 
 private struct ExplorePracticeView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.locale) private var locale
+    @State private var query = ""
     private var palette: PanchaPalette { PanchaPalette(scheme) }
+
     var body: some View {
+        let matches = Set(PracticeFamily.matching(query, locale: locale))
+        let trails = PracticeTrail.allCases.filter { trail in
+            trail.families.contains { matches.contains($0) }
+        }
         PracticePage {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "Explore", subtitle: "Discover India’s puzzle traditions")
-                VStack(alignment: .leading, spacing: 20) {
-                    ForEach(PracticeTrail.allCases) { trail in
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(trail.name)
-                                .font(.system(.title2, design: .serif).weight(.semibold))
-                                .foregroundStyle(palette.gold)
-                                .accessibilityAddTraits(.isHeader)
-                            ForEach(trail.families) { family in
-                                FamilyRow(family: family)
+                FamilySearchField(query: $query)
+                if trails.isEmpty {
+                    Text("No matching puzzles").font(.headline)
+                } else {
+                    VStack(alignment: .leading, spacing: 20) {
+                        ForEach(trails) { trail in
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(trail.name)
+                                    .font(.system(.title2, design: .serif).weight(.semibold))
+                                    .foregroundStyle(palette.gold)
+                                    .accessibilityAddTraits(.isHeader)
+                                ForEach(trail.families.filter { matches.contains($0) }) { family in
+                                    FamilyRow(family: family)
+                                }
                             }
                         }
                     }
@@ -256,17 +268,64 @@ private struct ExplorePracticeView: View {
 }
 
 private struct CollectionPracticeView: View {
+    @Environment(\.locale) private var locale
+    @State private var query = ""
+
     var body: some View {
+        let matches = PracticeFamily.matching(query, locale: locale)
+        let subtitle = matches.count == 1 ? "1 playable puzzle family" : "\(matches.count) playable puzzle families"
         PracticePage {
             VStack(alignment: .leading, spacing: 12) {
-                HubHeading(title: "The collection", subtitle: "\(PracticeFamily.allCases.count) playable puzzle families")
-                VStack(spacing: 10) {
-                    ForEach(PracticeFamily.allCases) { family in
-                        FamilyRow(family: family)
+                HubHeading(title: "The collection", subtitle: subtitle)
+                FamilySearchField(query: $query)
+                if matches.isEmpty {
+                    Text("No matching puzzles").font(.headline)
+                } else {
+                    VStack(spacing: 10) {
+                        ForEach(matches) { family in
+                            FamilyRow(family: family)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/// Inline search stays visible even in the existing hidden-navigation-bar hub.
+private struct FamilySearchField: View {
+    @Binding var query: String
+    @Environment(\.colorScheme) private var scheme
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let palette = PanchaPalette(scheme)
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(palette.muted)
+                .accessibilityHidden(true)
+            TextField("Search puzzles", text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($focused)
+                .onSubmit { focused = false }
+                .accessibilityLabel("Search puzzles")
+                .frame(minHeight: 44)
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(palette.muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 12)
+        .background(palette.tint, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(palette.line))
     }
 }
 
