@@ -9,5 +9,6 @@
         </activity>
         <activity android:name=".GraphPracticeActivity" android:exported="false" />
         <activity android:name=".MagicPracticeActivity" android:exported="false" />
+        <activity android:name=".KnightPracticeActivity" android:exported="false" />
     </application>
 </manifest>

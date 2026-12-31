@@ -94,6 +94,9 @@ public final class MainActivity extends Activity {
         Button magic = button("Bhadra Ganita · भद्रगणित · Magic Square", this::openMagic);
         magic.setAllCaps(false);
         content.addView(magic);
+        Button knight = button("Turagapada · तुरगपद · Knight’s Tour", this::openKnight);
+        knight.setAllCaps(false);
+        content.addView(knight);
         content.addView(button("Pulli Kolam", () -> openGraph("loop")));
         content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
@@ -105,6 +108,10 @@ public final class MainActivity extends Activity {
     private void openMagic() {
         // Normal player-visible local route; no intent extras or provider state.
         startActivity(new android.content.Intent(this, MagicPracticeActivity.class));
+    }
+
+    private void openKnight() {
+        startActivity(new android.content.Intent(this, KnightPracticeActivity.class));
     }
 
     private void openGraph(String family) {
