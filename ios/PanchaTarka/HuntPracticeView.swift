@@ -23,19 +23,17 @@ struct HuntPracticeView: View {
 
     var body: some View {
         VStack(spacing:12) {
-            Text("Aadu Puli Attam").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("ஆடு புலி ஆட்டம்").font(.headline).foregroundStyle(lineColor)
-            Text("Goat & Tiger · Tactical practice").font(.subheadline)
-            HStack(spacing:8) {
-                ForEach(HuntPracticeGenerator.supportedDifficulties) { difficulty in
-                    Button { propose(difficulty) } label: {
-                        Text(difficulty == .beginner ? "Beginner" : "Easy")
-                            .frame(maxWidth:.infinity,minHeight:44)
-                    }
-                    .buttonStyle(.bordered).disabled(busy)
-                    .accessibilityAddTraits(difficulty == (practice?.session.puzzle.difficulty ?? level) ? [.isSelected]:[])
+            PanchaPuzzleHeader(family: .hunt, subtitle: "Goat & Tiger · Tactical practice") {
+                if let game=practice {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
+                        propose(game.session.puzzle.difficulty)
+                    }.disabled(busy)
                 }
             }
+            PanchaDifficultyBar(levels: HuntPracticeGenerator.supportedDifficulties,
+                                selected: practice?.session.puzzle.difficulty ?? level,
+                                disabled: busy) { propose($0) }
             if busy { ProgressView("Preparing your puzzle…") }
             if loadError {
                 Text(restoreError ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle yet.")
@@ -44,14 +42,15 @@ struct HuntPracticeView: View {
             }
             if let game=practice {
                 HStack {
-                    Text(game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Try a different move" : "Capture one more goat")
+                    Text(game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat")
                         .font(.headline)
                     Spacer()
-                    Text("\(game.session.remainingHunterTurns) moves").font(.subheadline.monospacedDigit())
+                    Text("\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s")").font(.subheadline.monospacedDigit())
                 }
                 .padding(12).frame(maxWidth:.infinity)
                 .background(forest,in:RoundedRectangle(cornerRadius:12))
                 board(game)
+                if game.session.status == .won { PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) }) }
                 if game.session.status == .playing {
                     Text(notice ?? "Tap a tiger, then an empty point.").font(.subheadline).multilineTextAlignment(.center)
                     // Visible full-size route for smaller screens and VoiceOver.
@@ -76,16 +75,13 @@ struct HuntPracticeView: View {
                     } label: { Label("Select tiger",systemImage:"hand.point.up.left").frame(minHeight:44) }
                     .disabled(busy)
                 }
-                HStack {
-                    Button { undo() } label:{Label("Undo",systemImage:"arrow.uturn.backward").frame(minHeight:44)}
-                        .disabled(!game.canUndo || busy)
-                    Button("Rules") { showRules=true }.frame(minHeight:44)
-                    Button(game.session.status == .won ? "Play another" : "New") { propose(game.session.puzzle.difficulty) }
-                        .frame(minHeight:44).disabled(busy)
-                }.buttonStyle(.bordered)
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
+                    .disabled(!game.canUndo || busy)
             }
         }
         .foregroundStyle(ink)
+        .sensoryFeedback(.selection, trigger: selected)
+        .panchaSolvedFeedback(practice.map { $0.session.status == .won })
         .task {
             guard !initialOpened else{return}
             initialOpened=true
@@ -104,7 +100,7 @@ struct HuntPracticeView: View {
                         Text("Move one tiger along a line to an empty neighboring point. To capture a goat, jump over it to an empty point on the same straight line. The defender automatically makes a legal goat move after yours.")
                         Text("In this modern tactical practice, start with four goats captured. Capture the fifth within the displayed hunter-turn limit. The defender will refute a poor move when possible.")
                     }.padding(20)
-                }.navigationTitle("Rules").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){showRules=false}}}
+                }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){showRules=false}}}
             }.presentationDetents([.medium,.large])
         }
     }
@@ -130,7 +126,7 @@ struct HuntPracticeView: View {
                     Button { tapPoint(i,game:game) } label:{
                         ZStack {
                             Circle().fill(tiger ? Color(red:0.84,green:0.64,blue:0.30):goat ? Color(red:0.84,green:0.90,blue:0.78):forest)
-                            Circle().strokeBorder(selected==i ? Color.orange:lineColor,lineWidth:selected==i ? 3:1.5)
+                            Circle().strokeBorder(selected==i ? PanchaPalette(scheme).alert:lineColor,lineWidth:selected==i ? 3:1.5)
                             if tiger || goat { HuntToken(tiger:tiger).foregroundStyle(Color(red:0.12,green:0.24,blue:0.20)).padding(5) }
                         }
                         .frame(width:tiger || goat ? 27:12,height:tiger || goat ? 27:12)

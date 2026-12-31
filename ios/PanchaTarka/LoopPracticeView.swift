@@ -17,22 +17,21 @@ struct LoopPracticeView:View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var ink:Color {scheme == .dark ? .white : Color(red:0.13,green:0.29,blue:0.22)}
     private var gold:Color {scheme == .dark ? Color(red:0.91,green:0.72,blue:0.37) : Color(red:0.54,green:0.34,blue:0.10)}
-    private var muted:Color {ink.opacity(0.50)}
+    private var muted:Color {ink.opacity(0.60)}
 
     var body:some View {
         VStack(spacing:12){
-            Text("Pulli Kolam-inspired").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("புள்ளிக் கோலம்").font(.headline).foregroundStyle(gold)
-            Text("Single-loop practice").font(.subheadline)
-            HStack{
-                ForEach(LoopPracticeGenerator.supportedDifficulties){difficulty in
-                    Button(difficulty == .beginner ? "Beginner":"Easy"){propose(difficulty)}
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth:.infinity,minHeight:44)
-                        .accessibilityAddTraits(difficulty == (game?.puzzle.difficulty ?? level) ? [.isSelected]:[])
-                        .disabled(pending)
+            PanchaPuzzleHeader(family: .loop, title: "Pulli Kolam-inspired") {
+                if let game {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
+                        propose(game.puzzle.difficulty)
+                    }.disabled(pending)
                 }
             }
+            PanchaDifficultyBar(levels: LoopPracticeGenerator.supportedDifficulties,
+                                selected: game?.puzzle.difficulty ?? level,
+                                disabled: pending) { propose($0) }
             if pending {ProgressView("Preparing your puzzle…")}
             if failed {
                 Text(brokenSave ? "Your saved practice could not be opened. Start a new puzzle only to replace it." : "Could not prepare a puzzle yet.")
@@ -43,23 +42,21 @@ struct LoopPracticeView:View {
                 HStack {
                     Text(game.solved ? "Your completed loop":"Join the dots").font(.headline)
                     Spacer()
-                    if !game.solved {Text("\(game.decided)/\(game.links.count)").monospacedDigit()}
+                    if !game.solved {Text("\(game.decided)/\(game.links.count) gaps").monospacedDigit()}
                 }
                 board(game)
                 Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
                     .font(.subheadline).multilineTextAlignment(.center)
                 if game.solved {
-                    Label("Solved!",systemImage:"checkmark.seal.fill").font(.title3.bold())
+                    PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
                 }
-                HStack {
-                    Button { editUndo() } label:{Label("Undo",systemImage:"arrow.uturn.backward").frame(minHeight:44)}
-                        .disabled(!game.canUndo || pending)
-                    Button("Rules"){showRules=true}.frame(minHeight:44)
-                    Button(game.solved ? "Play another":"New"){propose(game.puzzle.difficulty)}.frame(minHeight:44).disabled(pending)
-                }.buttonStyle(.bordered)
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
+                    .disabled(!game.canUndo || pending)
             }
         }
         .foregroundStyle(ink)
+        .sensoryFeedback(.selection, trigger: game?.decided)
+        .panchaSolvedFeedback(game?.solved)
         .task {
             guard !opened else{return};opened=true;await initialLoad()
         }
@@ -76,7 +73,7 @@ struct LoopPracticeView:View {
                         Text("Every dot must belong to one connected pattern, without a cycle. A numbered dot says how many joins touch it. Some gaps are fixed. Tap an editable gap to cycle between joined, separated and undecided.")
                         Text("Complete all gaps. The perimeter around your network creates one closed noncrossing loop. This is a modern restricted puzzle inspired by the South Indian art form, not a claim that the numbered rules are traditional.")
                     }.padding(20)
-                }.navigationTitle("Rules").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){showRules=false}}}
+                }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){showRules=false}}}
             }.presentationDetents([.medium,.large])
         }
     }
@@ -109,7 +106,7 @@ struct LoopPracticeView:View {
                                 var cross=Path()
                                 cross.move(to:CGPoint(x:m.x-5,y:m.y-5));cross.addLine(to:CGPoint(x:m.x+5,y:m.y+5))
                                 cross.move(to:CGPoint(x:m.x+5,y:m.y-5));cross.addLine(to:CGPoint(x:m.x-5,y:m.y+5))
-                                context.stroke(cross,with:.color(.orange),lineWidth:2)
+                                context.stroke(cross,with:.color(PanchaPalette(scheme).alert),lineWidth:2)
                             }
                         }
                     }.accessibilityHidden(true)

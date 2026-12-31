@@ -48,6 +48,11 @@ public final class NativeGraphSessionSmoke {
                 changed.put(name, "tampered");
                 reject(() -> GraphPracticeBoard.parse(changed.toString(), family, level, seed));
             }
+            reject(() -> GraphPracticeBoard.parse(raw + "{}", family, level, seed));
+            reject(() -> GraphPracticeBoard.parse("{\"schemaVersion\":0," + raw.substring(1), family, level, seed));
+            reject(() -> GraphPracticeBoard.parse("{\"schema\\u0056ersion\":0," + raw.substring(1), family, level, seed));
+            reject(() -> GraphPracticeBoard.parse(raw.replaceFirst("\\{", "{/* comment */"), family, level, seed));
+            reject(() -> GraphPracticeBoard.parse(raw.substring(0, raw.length() - 1) + ",}", family, level, seed));
             JSONObject mixed = new JSONObject(raw);
             mixed.put("error", "invalidInput");
             reject(() -> GraphPracticeBoard.parse(mixed.toString(), family, level, seed));

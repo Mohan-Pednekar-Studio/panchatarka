@@ -31,6 +31,6 @@ java -m jdk.compiler/com.sun.tools.javac.Main -d "$out" \
   "$json_sources/JSONObject.java" "$json_sources/JSONStringer.java" "$json_sources/JSONTokener.java" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
   "$src/GraphPracticeTransport.java" "$src/GraphPracticeRecord.java" \
-  "$src/GraphPracticeBoard.java" "$src/GraphPracticeSession.java" "$android/tools/NativeGraphSessionSmoke.java"
+  "$src/StrictGraphJson.java" "$src/GraphPracticeBoard.java" "$src/GraphPracticeSession.java" "$android/tools/NativeGraphSessionSmoke.java"
 java -Xcheck:jni -Djava.library.path="$host/lib" -cp "$out" \
   com.mohanpednekar.panchatarka.NativeGraphSessionSmoke "$host/graph-fixtures.tsv"

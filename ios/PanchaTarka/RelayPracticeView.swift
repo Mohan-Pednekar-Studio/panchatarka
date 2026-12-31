@@ -24,17 +24,17 @@ struct RelayPracticeView:View {
 
     var body:some View {
         VStack(spacing:12) {
-            Text("Pallanguzhi").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("பல்லாங்குழி").font(.headline).foregroundStyle(gold)
-            Text("Seed-sowing tactics").font(.subheadline)
-            HStack(spacing:8){
-                ForEach(RelaySowingPracticeGenerator.supportedDifficulties){d in
-                    Button{if d != practice?.session.puzzle.difficulty{propose(d)}}label:{
-                        Text(d == .beginner ? "Beginner":"Easy").frame(maxWidth:.infinity,minHeight:44)
-                    }.buttonStyle(.bordered).disabled(locked)
-                        .accessibilityAddTraits(d == (practice?.session.puzzle.difficulty ?? level) ? [.isSelected]:[])
+            PanchaPuzzleHeader(family: .relay) {
+                if let game=practice {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
+                        propose(game.session.puzzle.difficulty)
+                    }.disabled(locked)
                 }
             }
+            PanchaDifficultyBar(levels: RelaySowingPracticeGenerator.supportedDifficulties,
+                                selected: practice?.session.puzzle.difficulty ?? level,
+                                disabled: locked) { if $0 != practice?.session.puzzle.difficulty { propose($0) } }
             if busy{ProgressView("Preparing your puzzle…")}
             if failed{
                 Text(restoreFailed ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it.":"Could not prepare a puzzle yet.")
@@ -56,16 +56,17 @@ struct RelayPracticeView:View {
                 } else if animating {
                     Text("Sowing…").font(.subheadline).accessibilityLabel("Sowing move")
                 } else if game.session.status == .failed {
-                    Text("Try a different opening.").font(.headline)
+                    Text("Not this one. Tap Undo.").font(.headline)
                 } else {
-                    Label("Solved!",systemImage:"checkmark.seal.fill").font(.headline)
+                    PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) })
                 }
-                ViewThatFits(in:.horizontal){
-                    HStack{rulesButton;undo(game);new(game)}
-                    VStack{HStack{rulesButton;undo(game)};new(game)}
-                }.buttonStyle(.bordered)
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                    guard !locked, var next=practice,next.undo() else{return}
+                    practice=next;save()
+                }.disabled(locked || !game.canUndo)
             }
         }.foregroundStyle(ink)
+            .panchaSolvedFeedback(practice.map { $0.session.status == .won })
             .task{guard !opened else{return};opened=true;await openInitial()}
             .onDisappear{generation=UUID();display=nil;animating=false}
             .confirmationDialog("Start a new puzzle?",isPresented:$confirmNew,titleVisibility:.visible){
@@ -80,7 +81,7 @@ struct RelayPracticeView:View {
                             Text("Choose a nonempty pit in your row. Drop each seed into the next pit along the ring, continuing on the opposite row. After dropping the last seed, lift the seeds in the following pit and relay again. If that pit is empty, collect the seeds in the pit after it and end your turn.")
                             Text("This modern tactical practice starts late in a round. Collect the additional target in one or two turns. The opponent chooses a legal response that makes your next capture as difficult as possible. Some regional games have other capture or refill rules; those are not part of this practice.")
                         }.padding(20)
-                    }.navigationTitle("Rules").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
+                    }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])
             }
     }
@@ -91,11 +92,11 @@ struct RelayPracticeView:View {
         let target=game.session.puzzle.target
         return VStack(alignment:.leading,spacing:8){
             HStack{
-                Text("Collect \(target) more seeds").font(.headline)
+                Text("Collect \(max(0, target - collected)) more seed\(target - collected == 1 ? "" : "s")").font(.headline)
                 Spacer(minLength:4)
                 Text("\(collected)/\(target)").font(.title3.monospacedDigit().bold()).foregroundStyle(gold)
             }
-            Text("\(game.session.turnsRemaining) turns remaining").font(.subheadline)
+            Text("\(game.session.turnsRemaining) turn\(game.session.turnsRemaining == 1 ? "" : "s") remaining").font(.subheadline)
             ProgressView(value:Double(min(collected,target)),total:Double(target)).tint(gold)
         }.padding(12).background(forest,in:RoundedRectangle(cornerRadius:15))
     }
@@ -146,17 +147,6 @@ struct RelayPracticeView:View {
         }.buttonStyle(.plain).disabled(!selectable)
             .accessibilityLabel("\(pit<7 ? "Your":"Opponent’s") pit \(pit<7 ? pit+1:14-pit), \(count) seeds")
             .accessibilityHint(selectable ? "Sow seeds":"Unavailable")
-    }
-    private var rulesButton:some View{Button("Rules"){rules=true}.frame(minHeight:44)}
-    private func undo(_ game:RelayPracticeState)->some View{
-        Button("Undo"){
-            guard !locked, var next=practice,next.undo() else{return}
-            practice=next;save()
-        }.frame(minHeight:44).disabled(locked || !game.canUndo)
-    }
-    private func new(_ game:RelayPracticeState)->some View{
-        Button(game.session.status == .won ? "Play another":"New puzzle"){propose(game.session.puzzle.difficulty)}
-            .frame(minHeight:44).disabled(locked)
     }
     private func play(_ pit:Int){
         guard !locked,var next=practice,let transition=next.play(pit:pit) else{return}

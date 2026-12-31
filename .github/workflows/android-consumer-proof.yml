@@ -93,6 +93,17 @@ jobs:
           echo "ANDROID_NDK=$ndk" >> "$GITHUB_ENV"
           echo "GRADLE_USER_HOME=$RUNNER_TEMP/pancha-proof-gradle" >> "$GITHUB_ENV"
 
+      - name: Check strict graph response syntax on host Java
+        shell: bash
+        run: |
+          set -euo pipefail
+          classes="$RUNNER_TEMP/pancha-strict-graph-json"
+          mkdir -p "$classes"
+          "$JAVA_HOME/bin/javac" -d "$classes" \
+            android/app/src/main/java/com/mohanpednekar/panchatarka/StrictGraphJson.java \
+            android/tools/StrictGraphJsonSmoke.java
+          "$JAVA_HOME/bin/java" -cp "$classes" com.mohanpednekar.panchatarka.StrictGraphJsonSmoke
+
       - name: Read exact public neutral mechanics checkout
         shell: bash
         run: |

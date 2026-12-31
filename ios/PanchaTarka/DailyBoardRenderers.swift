@@ -58,7 +58,12 @@ import PuzzleMechanics
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(goal).font(.headline).multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                Text(goal).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
+                    checking.toggle()
+                }.disabled(disabled)
+            }
             Text("\(entries.compactMap { $0 }.count) / \(entries.count)")
                 .font(.subheadline.monospacedDigit())
             ViewThatFits(in: .horizontal) {
@@ -72,6 +77,7 @@ import PuzzleMechanics
             }
             controls
             keypad
+            eraseTool
             if checking {
                 Text(conflicts.isEmpty ? "No rule conflicts so far." : "Review the marked squares.")
                     .font(.subheadline)
@@ -115,9 +121,8 @@ import PuzzleMechanics
 
     private var controls: some View {
         ViewThatFits(in: .horizontal) {
-            HStack { numberMenu; squareMenu; erase; check }
-            VStack { HStack { numberMenu; squareMenu }; HStack { erase; check } }
-            VStack { numberMenu; squareMenu; erase; check }
+            HStack { numberMenu; squareMenu }
+            VStack { numberMenu; squareMenu }
         }.buttonStyle(.bordered)
     }
 
@@ -137,13 +142,11 @@ import PuzzleMechanics
                 Text("Select square").frame(minHeight: 44).contentShape(Rectangle())
             }.disabled(disabled)
     }
-    private var erase: some View {
-        Button("Erase") { if let selected { send(nil, at: selected) } }
-            .frame(minHeight: 44).disabled(disabled || selected == nil)
+    private var eraseTool: some View {
+        PanchaTool(title: "Erase", symbol: "eraser") { if let selected { send(nil, at: selected) } }
+            .disabled(disabled || selected == nil)
     }
-    private var check: some View {
-        Button("Check") { checking.toggle() }.frame(minHeight: 44).disabled(disabled)
-    }
+
     private var keypad: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
             ForEach(symbols, id: \.self) { value in
@@ -182,8 +185,8 @@ import PuzzleMechanics
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(game.session.status == .won ? "Capture complete" : game.session.status == .failed ? "Try Undo" : "Capture one more goat").font(.headline)
-            Text("\(game.session.remainingHunterTurns) moves remaining").font(.subheadline)
+            Text(game.session.status == .won ? "Capture complete" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat").font(.headline)
+            Text("\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s") remaining").font(.subheadline)
             board
             Menu {
                 ForEach(game.session.board.hunters, id: \.self) { tiger in
@@ -233,7 +236,7 @@ import PuzzleMechanics
         } label: {
             ZStack {
                 Circle().fill(tiger ? Color(red: 0.84, green: 0.64, blue: 0.30) : goat ? Color(red: 0.84, green: 0.90, blue: 0.78) : palette.tint)
-                Circle().strokeBorder(selected == i ? Color.orange : palette.gold, lineWidth: selected == i ? 3 : 1.5)
+                Circle().strokeBorder(selected == i ? palette.alert : palette.gold, lineWidth: selected == i ? 3 : 1.5)
                 if tiger || goat {
                     DailyHuntToken(tiger: tiger).foregroundStyle(Color(red: 0.12, green: 0.24, blue: 0.20)).padding(5)
                 }
@@ -310,14 +313,14 @@ import PuzzleMechanics
             for (i,e) in LoopPracticeGenerator.edges.enumerated() {
                 var path = Path(); path.move(to: dots[e.from]); path.addLine(to: dots[e.to])
                 let joined = game.links[i] == true
-                context.stroke(path, with: .color(joined ? palette.gold : palette.muted),
+                context.stroke(path, with: .color(joined ? palette.gold : palette.ink.opacity(0.6)),
                                style: .init(lineWidth: joined ? 4:2, lineCap:.round, dash: game.links[i] == nil ? [5,6]:[]))
                 if game.links[i] == false {
                     let m = CGPoint(x:(dots[e.from].x+dots[e.to].x)/2,y:(dots[e.from].y+dots[e.to].y)/2)
                     var cross = Path()
                     cross.move(to:CGPoint(x:m.x-5,y:m.y-5)); cross.addLine(to:CGPoint(x:m.x+5,y:m.y+5))
                     cross.move(to:CGPoint(x:m.x-5,y:m.y+5)); cross.addLine(to:CGPoint(x:m.x+5,y:m.y-5))
-                    context.stroke(cross,with:.color(.orange),lineWidth:2)
+                    context.stroke(cross,with:.color(palette.alert),lineWidth:2)
                 }
             }
         }.accessibilityHidden(true)
@@ -357,8 +360,8 @@ import PuzzleMechanics
         VStack(spacing: 10) {
             let collected = max(0, game.session.held[0] - game.session.puzzle.held[0])
             let target = game.session.puzzle.target
-            Text(game.session.status == .won ? "Seed target reached" : game.session.status == .failed ? "Try Undo" : "Collect \(max(0, target - collected)) more seeds").font(.headline)
-            Text("\(collected) / \(target) · \(game.session.turnsRemaining) turns").font(.subheadline.monospacedDigit())
+            Text(game.session.status == .won ? "Seed target reached" : game.session.status == .failed ? "Not this one. Tap Undo." : "Collect \(max(0, target - collected)) more seed\(target - collected == 1 ? "" : "s")").font(.headline)
+            Text("\(collected) / \(target) · \(game.session.turnsRemaining) turn\(game.session.turnsRemaining == 1 ? "" : "s")").font(.subheadline.monospacedDigit())
             ProgressView(value: Double(min(collected,target)), total: Double(target)).tint(palette.gold)
             HStack { Text("Opponent"); Spacer(); Text("\(game.session.held[1]) captured") }.font(.subheadline)
             ViewThatFits(in: .horizontal) {
@@ -422,7 +425,7 @@ import PuzzleMechanics
     private let clay = Color(red:0.68,green:0.33,blue:0.21)
     var body: some View {
         VStack(spacing:10) {
-            Text(game.session.status == .won ? "Mill formed" : game.session.status == .failed ? "Try Undo" : "Form a mill in \(game.session.remaining) placements").font(.headline)
+            Text(game.session.status == .won ? "Mill formed" : game.session.status == .failed ? "Not this one. Tap Undo." : "Form a mill in \(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s")").font(.headline)
             GeometryReader { geo in
                 let size = min(geo.size.width, geo.size.height)
                 ZStack {

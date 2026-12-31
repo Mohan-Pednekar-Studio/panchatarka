@@ -53,9 +53,11 @@ public final class NativeGraphSmoke {
             String level = f[1], seed = f[2];
             if (f[0].equals("loop")) {
                 String initial = GraphPracticeTransport.generate(GraphPracticeTransport.Family.LOOP, level, seed);
+                StrictGraphJson.requireObject(initial);
                 require(initial.equals(decode(f[6])) && noAnswer(initial), "exact loop generation");
                 require(initial.equals(GraphPracticeTransport.evaluateLoop(level, seed, links(f[3]))), "loop untouched replay");
                 String solved = GraphPracticeTransport.evaluateLoop(level, seed, links(f[4]));
+                StrictGraphJson.requireObject(solved);
                 require(solved.equals(decode(f[7])) && solved.contains("\"solved\":true") && noAnswer(solved), "actual solved loop");
                 require(solved.equals(GraphPracticeTransport.evaluateLoop(level, seed, links(f[4]))), "exact solved loop replay");
                 Boolean[] solvedInputs = links(f[4]);
@@ -74,11 +76,13 @@ public final class NativeGraphSmoke {
             } else {
                 require(f[0].equals("hunt"), "unknown fixture");
                 String initial = GraphPracticeTransport.generate(GraphPracticeTransport.Family.HUNT, level, seed);
+                StrictGraphJson.requireObject(initial);
                 require(initial.equals(decode(f[5])) && noAnswer(initial), "exact hunt generation");
                 require(initial.equals(GraphPracticeTransport.evaluateHunt(level, seed, new GraphPracticeTransport.Move[0])), "hunt untouched replay");
                 GraphPracticeTransport.Move move = new GraphPracticeTransport.Move(Integer.parseInt(f[3]), Integer.parseInt(f[4]));
                 GraphPracticeTransport.Move[] played = {move};
                 String after = GraphPracticeTransport.evaluateHunt(level, seed, played);
+                StrictGraphJson.requireObject(after);
                 require(!after.equals(initial) && after.equals(decode(f[6])) && noAnswer(after), "actual player and deterministic opponent");
                 require(after.equals(GraphPracticeTransport.evaluateHunt(level, seed, played)), "exact hunt replay");
                 GraphPracticeRecord record = GraphPracticeRecord.hunt(level, seed, played);

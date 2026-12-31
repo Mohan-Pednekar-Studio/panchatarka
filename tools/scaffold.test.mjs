@@ -322,7 +322,9 @@ test('native daily activation gates all five typed routes, isolates practice, an
 });
 
 test('SwiftUI serif title fonts use supported Font.system design initializer', () => {
-  for (const file of ['PanchaTarkaApp.swift','PracticeHubView.swift','DailyNativeViews.swift']) {
+  assert.doesNotMatch(read('ios/PanchaTarka/PanchaTarkaApp.swift'), /\.design\(\.serif\)/);
+  // Puzzle headings, previously in the app file, now share PanchaUI.swift.
+  for (const file of ['PanchaUI.swift','PracticeHubView.swift','DailyNativeViews.swift']) {
     const source = read('ios/PanchaTarka/' + file);
     assert.doesNotMatch(source, /\.design\(\.serif\)/);
     assert.match(source, /\.system\(\.(largeTitle|title2), design: \.serif\)\.weight\(\.semibold\)/);

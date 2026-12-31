@@ -34,6 +34,7 @@ final class GraphPracticeBoard {
 
     static GraphPracticeBoard parse(String raw, GraphPracticeTransport.Family family,
                                     String difficulty, String seed) throws Exception {
+        StrictGraphJson.requireObject(raw);
         JSONObject r = new JSONObject(raw);
         if (bounded(r.get("schemaVersion"), 1, 1) != 1) throw new IllegalStateException("Wrong graph schema");
         if (r.has("error") && !r.isNull("error")) {

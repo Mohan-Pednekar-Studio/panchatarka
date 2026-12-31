@@ -23,17 +23,22 @@ struct KnightPracticeView:View {
 
     var body:some View {
         VStack(spacing:12) {
-            Text("Turagapada").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("तुरगपद").font(.headline).foregroundStyle(gold)
-            Text("Knight’s Tour").font(.subheadline)
-            Menu {
-                ForEach(KnightPracticeState.supported){difficulty in
-                    Button(label(difficulty)){if difficulty != game?.puzzle.difficulty{propose(difficulty)}}
+            PanchaPuzzleHeader(family: .knight) {
+                if let game {
+                    if !game.solved {
+                        PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
+                            checking.toggle()
+                        }.disabled(busy)
+                    }
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
+                        propose(game.puzzle.difficulty)
+                    }.disabled(busy)
                 }
-            }label:{
-                Label(label(game?.puzzle.difficulty ?? level),systemImage:"chevron.down")
-                    .frame(minHeight:44)
-            }.buttonStyle(.bordered).disabled(busy)
+            }
+            PanchaDifficultyBar(levels: KnightPracticeState.supported,
+                                selected: game?.puzzle.difficulty ?? level,
+                                disabled: busy) { if $0 != game?.puzzle.difficulty { propose($0) } }
             if busy {ProgressView("Preparing your puzzle…")}
             if failed {
                 Text(restoreFailed ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle yet.").multilineTextAlignment(.center)
@@ -46,17 +51,23 @@ struct KnightPracticeView:View {
                     Text("\(game.filled)/\(game.puzzle.cellCount)").font(.subheadline.monospacedDigit())
                 }
                 board(game)
+                if game.solved { PanchaSolvedCard(next: { propose(game.puzzle.difficulty) }) }
                 if !game.solved {
                     keypad(game)
                     Text(checking ? (game.conflicts.isEmpty ? "No rule conflicts so far.":"Review the marked squares.") : "Choose a number and place it on an empty square.")
                         .font(.subheadline).multilineTextAlignment(.center)
                 }
-                ViewThatFits(in:.horizontal){
-                    HStack { undo(game);erase;check;ruleButton;new(game) }
-                    VStack { HStack{undo(game);erase;check};HStack{ruleButton;new(game)} }
-                }.buttonStyle(.bordered)
+                HStack(spacing: 10) {
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                        if self.game?.undo()==true{checking=false;chosen=nil;selectedCell=nil;save()}
+                    }.disabled(!game.canUndo || busy)
+                    PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
+                        .disabled(selectedCell==nil || busy)
+                }
             }
         }.foregroundStyle(ink)
+            .sensoryFeedback(.impact(weight: .light), trigger: game?.filled)
+            .panchaSolvedFeedback(game?.solved)
             .task{guard !opened else{return};opened=true;await initialLoad()}
             .onDisappear{generation=UUID()}
             .confirmationDialog("Start a new puzzle?",isPresented:$confirmNew,titleVisibility:.visible){
@@ -71,12 +82,9 @@ struct KnightPracticeView:View {
                             Text("Fill the numbers from 1 through the number of squares on the board. Every number must appear exactly once, and consecutive numbers must be a knight’s move apart: two squares in one direction and one at right angles. The last number does not have to connect to the first.")
                             Text("Rudraṭa’s ninth-century work on poetics uses a knight’s tour to read verse along a half chessboard. This modern numerical puzzle takes inspiration from that documented tradition, not the original poem’s format.")
                         }.padding(20)
-                    }.navigationTitle("Rules").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
+                    }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])
             }
-    }
-    private func label(_ difficulty:Difficulty)->String{
-        switch difficulty {case .beginner:"Beginner";case .easy:"Easy";case .medium:"Medium";case .hard:"Hard";case .expert:"Expert"}
     }
     private func board(_ game:KnightPracticeState)->some View {
         let n=game.puzzle.size
@@ -140,14 +148,6 @@ struct KnightPracticeView:View {
         guard !busy,let cell=selectedCell,game?.enter(value,at:cell)==true else{return}
         chosen=nil;selectedCell=nil;checking=false;save()
     }
-    private func undo(_ game:KnightPracticeState)->some View{
-        Button { if self.game?.undo()==true{checking=false;chosen=nil;selectedCell=nil;save()} } label:{Label("Undo",systemImage:"arrow.uturn.backward").frame(minHeight:44)}
-            .disabled(!game.canUndo || busy)
-    }
-    private var erase:some View{Button("Erase"){edit(nil)}.frame(minHeight:44).disabled(selectedCell==nil || busy)}
-    private var check:some View{Button("Check"){checking.toggle()}.frame(minHeight:44).disabled(busy || game?.solved == true)}
-    private var ruleButton:some View{Button("Rules"){rules=true}.frame(minHeight:44)}
-    private func new(_ game:KnightPracticeState)->some View{Button(game.solved ? "Play another":"New"){propose(game.puzzle.difficulty)}.frame(minHeight:44).disabled(busy)}
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}
         UserDefaults.standard.set(data,forKey:KnightPracticeState.saveKey)

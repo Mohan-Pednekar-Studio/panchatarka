@@ -34,6 +34,8 @@ java -m jdk.compiler/com.sun.tools.javac.Main -d "$out/classes" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/PracticeRecord.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/PracticeRecovery.java" \
   "$android/tools/NativeSquareSmoke.java" \
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/StrictGraphJson.java" \
+  "$android/tools/StrictGraphJsonSmoke.java" \
   "$android/tools/NativeGraphSmoke.java" \
   "$android/tools/PracticeRecordSmoke.java"
 java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
@@ -43,3 +45,5 @@ java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
 
 java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
   com.mohanpednekar.panchatarka.NativeGraphSmoke "$out/graph-fixtures.tsv"
+
+java -cp "$out/classes" com.mohanpednekar.panchatarka.StrictGraphJsonSmoke
