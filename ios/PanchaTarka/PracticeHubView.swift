@@ -237,31 +237,17 @@ private struct ExplorePracticeView: View {
         PracticePage {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "Explore", subtitle: "Discover India’s puzzle traditions")
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 20) {
                     ForEach(PracticeTrail.allCases) { trail in
-                        HStack(alignment: .top, spacing: 12) {
-                            // Each trail remains connected even as the children
-                            // wrap or expand at larger text sizes.
-                            VStack(spacing: 0) {
-                                Image(systemName: trail.families[0].symbol)
-                                    .font(.title3)
-                                    .frame(width: 44, height: 44)
-                                    .background(palette.tint, in: Circle())
-                                    .overlay { Circle().strokeBorder(palette.line) }
-                                Rectangle().fill(palette.gold.opacity(0.45)).frame(width: 2)
-                            }
-                            .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(trail.name).font(.system(.title2, design: .serif).weight(.semibold))
-                                    .accessibilityAddTraits(.isHeader)
-                                Divider()
-                                ForEach(trail.families) { family in
-                                    FamilyRow(family: family, compact: true)
-                                    Divider()
-                                }
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(trail.name)
+                                .font(.system(.title2, design: .serif).weight(.semibold))
+                                .foregroundStyle(palette.gold)
+                                .accessibilityAddTraits(.isHeader)
+                            ForEach(trail.families) { family in
+                                FamilyRow(family: family)
                             }
                         }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -286,39 +272,64 @@ private struct CollectionPracticeView: View {
 
 private struct FamilyRow: View {
     let family: PracticeFamily
-    var compact = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
         NavigationLink(value: family) {
-            HStack(spacing: 10) {
-                Image(systemName: family.symbol)
-                    .font(compact ? .body : .title3)
-                    .frame(width: compact ? 28 : 44, height: compact ? 28 : 44)
-                    .background(compact ? palette.tint : palette.surface, in: RoundedRectangle(cornerRadius: 9))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(family.name).font(.headline)
-                    if !compact {
-                        Text(family.regionalName).font(.subheadline).foregroundStyle(palette.gold)
-                        Text(family.description).font(.caption).foregroundStyle(palette.muted)
+            Group {
+                if typeSize.isAccessibilitySize {
+                    // Keep the entire width available for names at large sizes.
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack { icon; Spacer(minLength: 8); chevron }
+                        names
+                    }
+                } else {
+                    HStack(spacing: 10) {
+                        icon
+                        names
+                        chevron
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                    .foregroundStyle(palette.muted).accessibilityHidden(true)
             }
-            .padding(.vertical, compact ? 5 : 10)
-            .padding(.horizontal, compact ? 0 : 12)
-            .frame(minHeight: 44)
-            .background(compact ? Color.clear : palette.tint.opacity(0.55),
-                        in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(palette.tint.opacity(0.55),
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PanchaPressStyle())
-        .accessibilityLabel(family.name + ", " + family.regionalName + ", " + family.description)
+        .accessibilityLabel(family.name + ", " + family.description + ", " + family.regionalName)
         .accessibilityHint("Opens local practice")
+    }
+
+    private var icon: some View {
+        Image(systemName: family.symbol)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(palette.accent)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityHidden(true)
+    }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(family.name).font(.headline)
+            Text(family.description).font(.subheadline).foregroundStyle(palette.muted)
+            Text(family.regionalName).font(.subheadline).foregroundStyle(palette.gold)
+        }
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .layoutPriority(1)
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+            .foregroundStyle(palette.muted)
+            .accessibilityHidden(true)
     }
 }
 
