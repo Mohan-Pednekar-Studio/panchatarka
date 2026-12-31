@@ -1,10 +1,10 @@
 name: PanchaTarka static solo web proof
 on:
   pull_request:
-    paths: ['web/**', 'tools/web-production-receipt.mjs', 'tools/web-production-admission.mjs', 'tools/check-admitted-scaffold.mjs', 'tools/publish-web-production.sh', 'tools/web-production.test.mjs', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
+    paths: ['web/**', 'ios/PanchaTarka/Assets.xcassets/BrandWordmarkRoman.imageset/**', 'ios/PanchaTarka/Assets.xcassets/BrandWordmarkDevanagari.imageset/**', 'tools/web-production-receipt.mjs', 'tools/web-production-admission.mjs', 'tools/check-admitted-scaffold.mjs', 'tools/publish-web-production.sh', 'tools/web-production.test.mjs', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
   push:
     branches: [main]
-    paths: ['web/**', 'tools/web-production-receipt.mjs', 'tools/web-production-admission.mjs', 'tools/check-admitted-scaffold.mjs', 'tools/publish-web-production.sh', 'tools/web-production.test.mjs', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
+    paths: ['web/**', 'ios/PanchaTarka/Assets.xcassets/BrandWordmarkRoman.imageset/**', 'ios/PanchaTarka/Assets.xcassets/BrandWordmarkDevanagari.imageset/**', 'tools/web-production-receipt.mjs', 'tools/web-production-admission.mjs', 'tools/check-admitted-scaffold.mjs', 'tools/publish-web-production.sh', 'tools/web-production.test.mjs', '.github/workflows/web-solo.yml', 'config/product.json', 'config/release-profiles.json', 'ios/PanchaTarka/*PracticeState.swift', 'ios/PanchaTarka/*Session.swift', 'ios/PanchaTarka/SquarePractice.swift']
   workflow_dispatch:
 permissions:
   contents: read
