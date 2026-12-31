@@ -273,8 +273,10 @@ test('local daily admission uses immutable engine pins and opt-in heavier covera
   const daily = read('ios/PanchaTarka/LocalDaily.swift');
   const pinned = daily.match(/static let engineRevision = "([0-9a-f]{40})"/);
   assert.ok(pinned);
-  assert.ok(read('Package.swift').includes('revision: "' + pinned[1] + '"'));
-  assert.ok(read('ios/project.yml').includes('revision: ' + pinned[1]));
+  // Saved days carry this admission identity, so a package pin that only adds
+  // families must not move it. Changing it needs a daily version migration.
+  assert.equal(pinned[1], 'f8bcdc6a8be4d811017706b774f4b05a1a41607a');
+  assert.match(daily, /static let version = 1\b/);
   const coverage = read('Tests/PanchaPlayTests/LocalDailyCoverageTests.swift');
   assert.match(coverage, /environment\["PANCHATARKA_FULL_DAILY_COVERAGE"\] == "1"/);
   const persistence = read('ios/PanchaTarka/LocalDailyPersistence.swift');

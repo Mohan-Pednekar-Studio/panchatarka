@@ -63,9 +63,10 @@ extension PracticeFamily {
 struct LocalDailyPlan: Sendable {
     static let version = 1
     static let puzzleCount = 5
-    // Bind admission to both immutable package pins. Change only with an
-    // explicit daily version migration.
-    static let engineRevision = "1d6fb5bf2d0aed31c3cf64bbc50a40a28337f5d5"
+    // The engine revision daily v1 was admitted with, stored in saved days. It
+    // stays put while a newer package pin leaves every v1 generator unchanged;
+    // change it only with an explicit daily version migration.
+    static let engineRevision = "f8bcdc6a8be4d811017706b774f4b05a1a41607a"
     // Version 1 intentionally freezes the admitted family list: adding a
     // family, changing calibration or modifying generation requires a reviewed
     // version migration rather than silently replacing previously offered days.
