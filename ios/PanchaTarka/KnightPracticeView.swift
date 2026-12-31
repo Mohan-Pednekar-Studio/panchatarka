@@ -130,50 +130,32 @@ struct KnightPracticeView:View {
         let n = game.puzzle.size
         let minimum = CGFloat(metrics.minimumCell)
         let spacing = CGFloat(metrics.spacing)
-        let conflicts = checking ? game.conflicts : []
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: minimum), spacing: spacing), count: n), spacing: spacing) {
+        let conflicts: Set<Int> = checking ? game.conflicts : []
+        let columns = Array(repeating: GridItem(.flexible(minimum: minimum), spacing: spacing), count: n)
+        return LazyVGrid(columns: columns, spacing: spacing) {
             ForEach(0..<game.puzzle.cellCount, id: \.self) { i in
-                let given = game.puzzle.givens[i] != nil
-                let conflict = conflicts.contains(i)
-                Button {
-                    selectedCell = i
-                    if let chosen { edit(chosen) }
-                } label: {
-                    Text(game.entries[i].map(String.init) ?? " ")
-                        .font(.headline.monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: minimum)
-                        .aspectRatio(1, contentMode: .fit)
-                        .frame(minWidth: minimum, minHeight: minimum)
-                        .background(given ? gold.opacity(0.28) : Color.primary.opacity((i / n + i % n) % 2 == 0 ? 0.06 : 0.11),
-                                    in: RoundedRectangle(cornerRadius: 7))
-                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(
-                            selectedCell == i ? gold : forest.opacity(0.36), lineWidth: selectedCell == i ? 3 : 1))
-                        .overlay(alignment: .topLeading) {
-                            if given {
-                                Image(systemName: "lock.fill").font(.caption2)
-                                    .padding(2).accessibilityHidden(true)
-                            }
-                        }
-                        .overlay(alignment: .topTrailing) {
-                            if conflict {
-                                Image(systemName: "exclamationmark.circle.fill").font(.caption2)
-                                    .padding(2).accessibilityHidden(true)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Row \(i / n + 1), column \(i % n + 1), \(game.entries[i].map(String.init) ?? "empty")"
-                    + (given ? ", given" : "") + (conflict ? ", rule conflict" : ""))
-                .accessibilityHint(given ? "Locked clue" : "Select square")
-                .accessibilityAddTraits(selectedCell == i ? [.isSelected] : [])
-                .disabled(given || game.solved || busy)
+                boardCell(game, index: i, minimum: minimum, conflict: conflicts.contains(i))
             }
         }
         .padding(CGFloat(metrics.inset))
         .background(forest.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    // Keep the grid result builder shallow; cell labels and their decorated
+    // SwiftUI types are independently type-checked in KnightBoardCell.
+    private func boardCell(_ game: KnightPracticeState, index: Int,
+                           minimum: CGFloat, conflict: Bool) -> KnightBoardCell {
+        let n = game.puzzle.size
+        let given = game.puzzle.givens[index] != nil
+        let selected = selectedCell == index
+        return KnightBoardCell(value: game.entries[index], row: index / n + 1,
+                               column: index % n + 1, minimum: minimum,
+                               given: given, conflict: conflict, selected: selected,
+                               unavailable: given || game.solved || busy,
+                               gold: gold, forest: forest) {
+            selectedCell = index
+            if let chosen { edit(chosen) }
+        }
     }
     private func keypad(_ game:KnightPracticeState)->some View{
         VStack(spacing:4){
@@ -248,5 +230,86 @@ struct KnightPracticeView:View {
         guard generation==token else{return};busy=false
         if let restored{game=restored;level=restored.puzzle.difficulty}
         else{failed=true;restoreFailed=true}
+    }
+}
+
+
+/// Presentation only. Explicit values and smaller view expressions keep
+/// Swift's type-checker out of the grid's deeply nested result builder.
+private struct KnightBoardCell: View {
+    let value: Int?
+    let row: Int
+    let column: Int
+    let minimum: CGFloat
+    let given: Bool
+    let conflict: Bool
+    let selected: Bool
+    let unavailable: Bool
+    let gold: Color
+    let forest: Color
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) { decoratedTile }
+            .buttonStyle(.plain)
+            .accessibilityLabel(spokenLabel)
+            .accessibilityHint(given ? "Locked clue" : "Select square")
+            .accessibilityAddTraits(selected ? [.isSelected] : [])
+            .disabled(unavailable)
+    }
+
+    private var spokenLabel: String {
+        let number: String = value.map { String($0) } ?? "empty"
+        return "Row \(row), column \(column), \(number)"
+            + (given ? ", given" : "") + (conflict ? ", rule conflict" : "")
+    }
+
+    private var fillColor: Color {
+        if given { return gold.opacity(0.28) }
+        // Row and column are both one-based, so checkerboard parity is unchanged.
+        let shade: Double = (row + column) % 2 == 0 ? 0.06 : 0.11
+        return Color.primary.opacity(shade)
+    }
+
+    private var tile: some View {
+        let text: String = value.map { String($0) } ?? " "
+        return Text(text)
+            .font(.headline.monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: minimum)
+            .aspectRatio(1, contentMode: .fit)
+            .frame(minWidth: minimum, minHeight: minimum)
+            .background(fillColor, in: RoundedRectangle(cornerRadius: 7))
+    }
+
+    private var borderedTile: some View {
+        let color: Color = selected ? gold : forest.opacity(0.36)
+        let width: CGFloat = selected ? 3 : 1
+        let border = RoundedRectangle(cornerRadius: 7).strokeBorder(color, lineWidth: width)
+        return tile.overlay(border)
+    }
+
+    private var lockedTile: some View {
+        borderedTile.overlay(alignment: .topLeading) { lockBadge }
+    }
+
+    private var decoratedTile: some View {
+        lockedTile.overlay(alignment: .topTrailing) { conflictBadge }
+            .contentShape(Rectangle())
+    }
+
+    @ViewBuilder private var lockBadge: some View {
+        if given {
+            Image(systemName: "lock.fill").font(.caption2)
+                .padding(2).accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var conflictBadge: some View {
+        if conflict {
+            Image(systemName: "exclamationmark.circle.fill").font(.caption2)
+                .padding(2).accessibilityHidden(true)
+        }
     }
 }
