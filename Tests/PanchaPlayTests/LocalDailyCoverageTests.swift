@@ -34,6 +34,7 @@ final class LocalDailyCoverageTests: XCTestCase {
         case .knight: KnightPracticeState.generate(difficulty: d, seed: s).map { .knight($0.snapshot) }
         case .relay: RelayPracticeState.generate(difficulty: d, seed: s).map { .relay($0.snapshot) }
         case .mill: MillPracticeState.generate(difficulty: d, seed: s).map { .mill($0.snapshot) }
+        case .meru: nil
         }
         guard let state else { return "\(slot.family.rawValue) requested=\(s) generation-miss" }
         let a = accepted(state)
