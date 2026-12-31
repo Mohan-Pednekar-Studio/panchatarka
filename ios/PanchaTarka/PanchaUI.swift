@@ -296,7 +296,7 @@ struct PanchaSolvedCard: View {
                 .accessibilityHidden(true)
             Text(title).font(.system(.title2, design: .serif).weight(.semibold))
             if let next {
-                Button(action: next) {
+                Button { PanchaAds.shared.continueAfterSolve(then: next) } label: {
                     Text(nextTitle).font(.headline)
                         .foregroundStyle(palette.surface)
                         .padding(.horizontal, 28)
@@ -343,6 +343,10 @@ extension View {
     func panchaSolvedFeedback(_ solved: Bool?) -> some View {
         sensoryFeedback(trigger: solved) { old, new in
             old == false && new == true ? .success : nil
+        }
+        // The same transition paces ads, so revisits and repeat taps never count.
+        .onChange(of: solved) { old, new in
+            if old == false && new == true { PanchaAds.shared.puzzleSolved() }
         }
     }
 }

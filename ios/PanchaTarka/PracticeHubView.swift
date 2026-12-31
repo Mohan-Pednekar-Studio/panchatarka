@@ -38,16 +38,19 @@ import SwiftUI
         TabView(selection: $tab) {
             Tab(value: HubTab.today) {
                 DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
+                    .panchaAdBanner()
             } label: {
                 Label("Today", image: "NavToday")
             }
             Tab(value: HubTab.explore) {
                 ExplorePracticeView()
+                    .panchaAdBanner()
             } label: {
                 Label("Explore", image: "NavExplore")
             }
             Tab(value: HubTab.collection) {
                 CollectionPracticeView()
+                    .panchaAdBanner()
             } label: {
                 Label("Collection", image: "NavCollection")
             }
@@ -311,6 +314,7 @@ private struct CollectionPracticeView: View {
                         }
                     }
                 }
+                PanchaRemoveAdsRow()
             }
         }
     }
