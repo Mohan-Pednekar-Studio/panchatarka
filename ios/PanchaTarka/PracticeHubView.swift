@@ -7,6 +7,7 @@ import SwiftUI
     @State private var tab: HubTab = .today
     @StateObject private var dailyModel = DailyHubModel()
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         PanchaLaunchContainer(ready: dailyModel.initialRefreshFinished) { hub }
@@ -32,6 +33,14 @@ import SwiftUI
         }
     }
 
+    // The heritage palette belongs to these original vector assets, not
+    // the tab bar. Increased contrast retains the existing tintable glyphs.
+    // SwiftUI observes the system contrast and selection through environment/state.
+    private func navIcon(_ name: String, selected: Bool) -> Image {
+        if contrast == .increased { return Image(name).renderingMode(.template) }
+        return Image(name + (selected ? "ColorSelected" : "Color")).renderingMode(.original)
+    }
+
     /// All supported iOS/iPadOS versions use the native tab and adaptive
     /// sidebar APIs; the system owns selection, accessibility and chrome.
     @ViewBuilder private var nativeTabs: some View {
@@ -40,19 +49,31 @@ import SwiftUI
                 DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
                     .panchaAdBanner()
             } label: {
-                Label("Today", image: "NavToday")
+                Label {
+                    Text("Today")
+                } icon: {
+                    navIcon("NavToday", selected: tab == .today)
+                }
             }
             Tab(value: HubTab.explore) {
                 ExplorePracticeView()
                     .panchaAdBanner()
             } label: {
-                Label("Explore", image: "NavExplore")
+                Label {
+                    Text("Explore")
+                } icon: {
+                    navIcon("NavExplore", selected: tab == .explore)
+                }
             }
             Tab(value: HubTab.collection) {
                 CollectionPracticeView()
                     .panchaAdBanner()
             } label: {
-                Label("Collection", image: "NavCollection")
+                Label {
+                    Text("Collection")
+                } icon: {
+                    navIcon("NavCollection", selected: tab == .collection)
+                }
             }
         }
         .tabViewStyle(.sidebarAdaptable)

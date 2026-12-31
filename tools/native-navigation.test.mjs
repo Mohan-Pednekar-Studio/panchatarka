@@ -22,11 +22,17 @@ test('Today, Explore and Collection use one native platform tab structure for iO
   assert.doesNotMatch(native, /safeAreaInset|GameNavigationStyle|CosmicTabBar|NavigationAccessory|\.overlay\(/);
 });
 
-test('The native labels have distinct single-color vector assets that the system can tint', () => {
+test('Native tab labels use the existing heritage contours with original colour and reactive contrast fallback', () => {
   const names = ['Today', 'Explore', 'Collection'];
-  assert.deepEqual([...native.matchAll(/Label\("(\w+)", image: "Nav\w+"\)/g)].map(match => match[1]), names);
+  assert.match(hub, /@Environment\(\\\.colorSchemeContrast\) private var contrast/);
+  assert.match(hub, /if contrast == \.increased \{ return Image\(name\)\.renderingMode\(\.template\) \}/);
+  assert.match(hub, /return Image\(name \+ \(selected \? "ColorSelected" : "Color"\)\)\.renderingMode\(\.original\)/);
+  assert.deepEqual([...native.matchAll(/navIcon\("Nav(\w+)", selected: tab == \.(\w+)\)/g)].map(match => match.slice(1)), names.map(name => [name, name.toLowerCase()]));
+  assert.deepEqual([...native.matchAll(/Text\("(Today|Explore|Collection)"\)/g)].map(match => match[1]), names);
+  const palette = new Set(['#1A4236','#265E4A','#854F17','#E3EBD4','#FAF2E3','#AD5436','#FAF0D6','#F0BF66','#F2BF66','#1F3B30']);
+  const geometry = svg => [...svg.matchAll(/<path d="([^"]+)"/g)].map(match => match[1]);
+  const circles = svg => [...svg.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map(match => match.slice(1));
   const glyphs = names.map(name => {
-    assert.ok(native.includes('Label("' + name + '", image: "Nav' + name + '")'));
     const path = 'ios/PanchaTarka/Assets.xcassets/Nav' + name + '.imageset/';
     const contents = JSON.parse(read(path + 'Contents.json'));
     assert.deepEqual(contents.images, [{ filename: 'Glyph.svg', idiom: 'universal' }]);
@@ -37,6 +43,29 @@ test('The native labels have distinct single-color vector assets that the system
     assert.match(glyph, /stroke="#000000"/);
     assert.match(glyph, /<path d="M/);
     assert.doesNotMatch(glyph, /<image|<text|<script|linearGradient|radialGradient|href=/);
+    const artwork = [];
+    for (const selection of ['Color', 'ColorSelected']) {
+      const colourPath = 'ios/PanchaTarka/Assets.xcassets/Nav' + name + selection + '.imageset/';
+      const colourMeta = JSON.parse(read(colourPath + 'Contents.json'));
+      assert.deepEqual(colourMeta.images, [
+        { filename: 'Light.svg', idiom: 'universal' },
+        { appearances: [{ appearance: 'luminosity', value: 'dark' }], filename: 'Dark.svg', idiom: 'universal' }
+      ]);
+      assert.equal(colourMeta.properties['template-rendering-intent'], 'original');
+      assert.equal(colourMeta.properties['preserves-vector-representation'], true);
+      for (const image of colourMeta.images) {
+        const svg = read(colourPath + image.filename);
+        assert.match(svg, /<svg[^>]+width="26" height="26" viewBox="0 0 26 26"/);
+        assert.deepEqual(geometry(svg), geometry(glyph));
+        assert.deepEqual(circles(svg), circles(glyph));
+        assert.doesNotMatch(svg, /<image|<text|<script|linearGradient|radialGradient|href=/);
+        const colours = new Set(svg.match(/#[0-9A-F]{6}/g));
+        assert.ok(colours.size >= 2);
+        assert.ok([...colours].every(colour => palette.has(colour)));
+        artwork.push(svg);
+      }
+    }
+    assert.equal(new Set(artwork).size, 4, name + ' light/dark and selected/unselected artwork must differ');
     return glyph;
   });
   assert.equal(new Set(glyphs).size, 3);

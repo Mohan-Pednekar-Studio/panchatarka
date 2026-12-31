@@ -250,7 +250,9 @@ test('native navigation exposes every engine-backed family and does not claim a 
     assert.ok(hub.includes('case .' + family + ':'));
     assert.ok(hub.includes(view));
   }
-  for (const tab of ['Today','Explore','Collection']) assert.ok(hub.includes('Label("' + tab + '"'));
+  for (const tab of ['Today','Explore','Collection']) {
+    assert.match(hub, new RegExp('Label\\s*\\{\\s*Text\\("' + tab + '"\\)\\s*\\}\\s*icon:\\s*\\{\\s*navIcon\\("Nav' + tab + '", selected: tab == \\.' + tab.toLowerCase() + '\\)'));
+  }
   assert.match(hub, /NavigationStack/);
   assert.match(hub, /NavigationLink\(value: family\)/);
   assert.match(hub, /Text\("Local practice"\)/);
