@@ -60,6 +60,14 @@ struct MeruPracticeState: Sendable {
         return enter(extended <= NumberPyramidGenerator.maximumValue ? extended : digit, at: stone)
     }
 
+    /// One correct entry, preferring the selected stone. The move reuses the
+    /// number boards' "enter a value" case.
+    func hint(selected: Int?) -> LocalDailyMove? {
+        guard !solved else { return nil }
+        return PracticeHint.cell(entries: entries, solution: puzzle.solution, selected: selected, editable: editable)
+            .map { .squareEnter(index: $0.index, value: $0.value) }
+    }
+
     @discardableResult
     mutating func undo() -> Bool {
         guard canUndo, let last = history.popLast() else { return false }

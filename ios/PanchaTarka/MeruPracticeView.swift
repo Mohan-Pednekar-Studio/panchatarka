@@ -50,8 +50,12 @@ struct MeruPracticeView: View {
                 } else {
                     keypad(game)
                 }
-                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                    .disabled(!game.canUndo || pending)
+                HStack(spacing: 10) {
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
+                        .disabled(!game.canUndo || pending)
+                    PanchaHintTool(next: { self.game?.hint(selected: selected) }, apply: applyHint)
+                        .disabled(game.solved || pending)
+                }
             }
         }
         .foregroundStyle(palette.ink)
@@ -145,6 +149,12 @@ struct MeruPracticeView: View {
     }
     private func clear() {
         guard !pending, let selected, game?.enter(nil, at: selected) == true else { return }
+        save()
+    }
+    private func applyHint(_ move: LocalDailyMove) {
+        guard !pending, case .squareEnter(let index, let value) = move,
+              game?.enter(value, at: index) == true else { return }
+        selected = index
         save()
     }
     private func editUndo() {

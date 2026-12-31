@@ -55,9 +55,13 @@ struct MillPracticeView:View {
                 }else if game.session.status == .failed{
                     Text("Not this one. Tap Undo.").font(.headline)
                 }
-                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
-                    guard var next=self.game,next.undo() else{return};self.game=next;save()
-                }.disabled(!game.canUndo || loading)
+                HStack(spacing: 10) {
+                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                        guard var next=self.game,next.undo() else{return};self.game=next;save()
+                    }.disabled(!game.canUndo || loading)
+                    PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
+                        .disabled(game.session.status == .won || loading)
+                }
             }
         }.foregroundStyle(ink)
             .panchaSolvedFeedback(game.map { $0.session.status == .won })
@@ -153,6 +157,10 @@ struct MillPracticeView:View {
         guard !loading,var next=game,next.play(point:point) != nil else{return}
         if reduceMotion{game=next}else{withAnimation(.easeInOut(duration:0.22)){game=next}}
         save()
+    }
+    private func applyHint(_ move:LocalDailyMove){
+        guard case .mill(let point)=move else{return}
+        place(point)
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}

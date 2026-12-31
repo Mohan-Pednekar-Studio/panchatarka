@@ -20,6 +20,16 @@ final class MeruPracticeStateTests: XCTestCase {
         XCTAssertFalse(state.solved)
     }
 
+    func testHintsAloneSolveEveryBand() throws {
+        for difficulty in MeruPracticeState.supported {
+            var state = try XCTUnwrap(MeruPracticeState.generate(difficulty: difficulty, seed: 9))
+            while case .squareEnter(let stone, let value)? = state.hint(selected: nil) {
+                XCTAssertTrue(state.enter(value, at: stone))
+            }
+            XCTAssertTrue(state.solved)
+        }
+    }
+
     func testSnapshotsReplayAndRejectTampering() throws {
         for difficulty in MeruPracticeState.supported {
             var state = try XCTUnwrap(MeruPracticeState.generate(difficulty: difficulty, seed: 5))

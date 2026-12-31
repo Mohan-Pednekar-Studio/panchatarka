@@ -1,18 +1,18 @@
 # Monetisation
 
-Ads only, plus one purchase that removes them. Every puzzle stays free.
+Opt-in rewarded video only, plus one purchase that removes it. Every puzzle stays free.
 
 ## In the app (iOS)
 
-- Banner under the Today, Explore and Collection tabs. No ads on puzzle screens.
-- Full-screen ad only after tapping the button on the solved card: from the third puzzle solved in a launch, then at most every third puzzle and three minutes.
+- "Hint" beside each puzzle's tools makes one correct move. A free player is asked first and watches a video for it; closing the video early gives no hint.
+- No banners and no pop-up ads.
 - Non-personalised ads rated for general audiences, so no tracking prompt.
-- "Remove ads" at the foot of Today and Collection: a non-consumable, `com.mohanpednekar.panchatarka.removeads`, with restore.
-- Google's demo ad IDs only. The `PanchaTarka Public` scheme and Android have no ads or purchases.
+- "Remove ads" at the foot of Today and Collection: a non-consumable, `com.mohanpednekar.panchatarka.removeads`, with restore. Buyers get hints without a video.
+- Google's demo ad IDs only. The `PanchaTarka Public` scheme and Android have no hints, ads or purchases.
 
 ## Left for the owner
 
-1. AdMob: open the account, add the iOS app, create one banner and one interstitial unit, then replace the three IDs in `ios/project.yml`.
+1. AdMob: open the account, add the iOS app, create one rewarded unit, then replace the two IDs in `ios/project.yml`.
 2. AdMob: set up the consent message for the EEA and UK; the app then needs the consent flow added before public release.
 3. App Store Connect: accept the Paid Apps agreement and add bank and tax details.
 4. App Store Connect: create the non-consumable with the product ID above and set its price.

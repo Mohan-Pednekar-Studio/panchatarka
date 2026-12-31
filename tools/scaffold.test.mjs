@@ -377,16 +377,22 @@ test('cross-owner TestFlight caller forwards only four declared signing values',
   assert.equal((source.match(/\$\{\{ secrets\./g)||[]).length,4);
 });
 
-test('ads stay off puzzle screens and the public build, with demo IDs only', () => {
+test('ads are opt-in hint videos only, off in the public build, with demo IDs', () => {
   const spec = read('ios/project.yml');
   const ids = spec.match(/ca-app-pub-\d{16}/g);
-  assert.equal(ids.length, 3);
+  assert.equal(ids.length, 2);
   assert.ok(ids.every(id => id === 'ca-app-pub-3940256099942544'), 'Google demo publisher only');
   const ads = read('ios/PanchaTarka/PanchaAds.swift');
   assert.match(ads, /#if PANCHATARKA_PUBLIC\s+static let enabled = false/);
   assert.match(ads, /publisherPrivacyPersonalizationState = \.disabled/);
-  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'DailyBoardRenderers']) {
-    assert.doesNotMatch(read('ios/PanchaTarka/' + name + '.swift'), /panchaAdBanner|PanchaAds|GoogleMobileAds/);
+  assert.match(ads, /RewardedAd\.load/);
+  assert.doesNotMatch(ads, /BannerView|InterstitialAd/);
+  const tool = read('ios/PanchaTarka/PanchaHintTool.swift');
+  assert.match(tool, /Watch a video for a hint\?/);
+  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'MeruPracticeView', 'DailyNativeViews']) {
+    const view = read('ios/PanchaTarka/' + name + '.swift');
+    assert.match(view, /PanchaHintTool\(/, name);
+    assert.doesNotMatch(view, /PanchaAds|GoogleMobileAds/, name);
   }
   const store = read('ios/PanchaTarka/RemoveAds.swift');
   assert.match(store, /com\.mohanpednekar\.panchatarka\.removeads/);

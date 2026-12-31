@@ -16,7 +16,7 @@ settings:
 packages:
   PuzzleCore:
     url: https://github.com/Mohan-Pednekar-Studio/puzzlecore.git
-    revision: 1d6fb5bf2d0aed31c3cf64bbc50a40a28337f5d5
+    revision: 851572625a7ec2fa475ffa309099ea54223e147f
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     majorVersion: 12.0.0
@@ -45,8 +45,7 @@ targets:
         LSApplicationCategoryType: public.app-category.puzzle-games
         ITSAppUsesNonExemptEncryption: false
         GADApplicationIdentifier: $(PANCHATARKA_ADMOB_APP_ID)
-        PanchaTarkaBannerAdUnit: $(PANCHATARKA_ADMOB_BANNER_UNIT)
-        PanchaTarkaInterstitialAdUnit: $(PANCHATARKA_ADMOB_INTERSTITIAL_UNIT)
+        PanchaTarkaRewardedAdUnit: $(PANCHATARKA_ADMOB_REWARDED_UNIT)
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
         UILaunchScreen:
@@ -66,8 +65,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Google's public demo IDs. Replace with the app's own before release.
         PANCHATARKA_ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511
-        PANCHATARKA_ADMOB_BANNER_UNIT: ca-app-pub-3940256099942544/2435281174
-        PANCHATARKA_ADMOB_INTERSTITIAL_UNIT: ca-app-pub-3940256099942544/4411468910
+        PANCHATARKA_ADMOB_REWARDED_UNIT: ca-app-pub-3940256099942544/1712485313
       configs:
         Public:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PANCHATARKA_PUBLIC"

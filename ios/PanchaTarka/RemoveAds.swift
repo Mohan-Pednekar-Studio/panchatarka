@@ -1,7 +1,7 @@
 import SwiftUI
 import StoreKit
 
-/// The one purchase in the app: a non-consumable that removes every ad.
+/// The one purchase in the app: a non-consumable that removes the hint video.
 /// StoreKit's entitlements are the only record; nothing is kept locally.
 @MainActor final class RemoveAdsStore: ObservableObject {
     static let shared = RemoveAdsStore()
@@ -23,6 +23,7 @@ import StoreKit
                 await self?.refresh()
             }
         }
+        Task { [weak self] in await self?.refresh() }
     }
 
     func refresh() async {
@@ -56,7 +57,7 @@ import StoreKit
             case .success(.unverified):
                 note = "The purchase could not be verified."
             case .pending:
-                note = "Waiting for approval. Ads go once it is approved."
+                note = "Waiting for approval. Videos go once it is approved."
             case .userCancelled:
                 break
             @unknown default:
@@ -104,7 +105,7 @@ private struct PanchaRemoveAdsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    Text("One purchase removes every ad from PanchaTarka. Every puzzle stays free.")
+                    Text("One purchase removes ads from PanchaTarka: hints come without watching a video. Every puzzle stays free.")
                         .multilineTextAlignment(.center)
                     if store.status == .owned {
                         Label("Ads are removed", systemImage: "checkmark.seal.fill").font(.headline)
