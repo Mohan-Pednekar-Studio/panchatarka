@@ -23,19 +23,10 @@ struct HuntPracticeView: View {
 
     var body: some View {
         VStack(spacing:12) {
-            Text("Aadu Puli Attam").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("ஆடு புலி ஆட்டம்").font(.headline).foregroundStyle(lineColor)
-            Text("Goat & Tiger · Tactical practice").font(.subheadline)
-            HStack(spacing:8) {
-                ForEach(HuntPracticeGenerator.supportedDifficulties) { difficulty in
-                    Button { propose(difficulty) } label: {
-                        Text(difficulty == .beginner ? "Beginner" : "Easy")
-                            .frame(maxWidth:.infinity,minHeight:44)
-                    }
-                    .buttonStyle(.bordered).disabled(busy)
-                    .accessibilityAddTraits(difficulty == (practice?.session.puzzle.difficulty ?? level) ? [.isSelected]:[])
-                }
-            }
+            PanchaPuzzleHeader(family: .hunt, subtitle: "Goat & Tiger · Tactical practice")
+            PanchaDifficultyBar(levels: HuntPracticeGenerator.supportedDifficulties,
+                                selected: practice?.session.puzzle.difficulty ?? level,
+                                disabled: busy) { propose($0) }
             if busy { ProgressView("Preparing your puzzle…") }
             if loadError {
                 Text(restoreError ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle yet.")
@@ -52,6 +43,7 @@ struct HuntPracticeView: View {
                 .padding(12).frame(maxWidth:.infinity)
                 .background(forest,in:RoundedRectangle(cornerRadius:12))
                 board(game)
+                if game.session.status == .won { PanchaSolvedCard() }
                 if game.session.status == .playing {
                     Text(notice ?? "Tap a tiger, then an empty point.").font(.subheadline).multilineTextAlignment(.center)
                     // Visible full-size route for smaller screens and VoiceOver.
@@ -86,6 +78,8 @@ struct HuntPracticeView: View {
             }
         }
         .foregroundStyle(ink)
+        .sensoryFeedback(.selection, trigger: selected)
+        .panchaSolvedFeedback(practice.map { $0.session.status == .won })
         .task {
             guard !initialOpened else{return}
             initialOpened=true

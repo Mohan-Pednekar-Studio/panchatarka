@@ -23,9 +23,7 @@ struct KnightPracticeView:View {
 
     var body:some View {
         VStack(spacing:12) {
-            Text("Turagapada").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("तुरगपद").font(.headline).foregroundStyle(gold)
-            Text("Knight’s Tour").font(.subheadline)
+            PanchaPuzzleHeader(family: .knight)
             Menu {
                 ForEach(KnightPracticeState.supported){difficulty in
                     Button(label(difficulty)){if difficulty != game?.puzzle.difficulty{propose(difficulty)}}
@@ -46,6 +44,7 @@ struct KnightPracticeView:View {
                     Text("\(game.filled)/\(game.puzzle.cellCount)").font(.subheadline.monospacedDigit())
                 }
                 board(game)
+                if game.solved { PanchaSolvedCard() }
                 if !game.solved {
                     keypad(game)
                     Text(checking ? (game.conflicts.isEmpty ? "No rule conflicts so far.":"Review the marked squares.") : "Choose a number and place it on an empty square.")
@@ -57,6 +56,8 @@ struct KnightPracticeView:View {
                 }.buttonStyle(.bordered)
             }
         }.foregroundStyle(ink)
+            .sensoryFeedback(.impact(weight: .light), trigger: game?.filled)
+            .panchaSolvedFeedback(game?.solved)
             .task{guard !opened else{return};opened=true;await initialLoad()}
             .onDisappear{generation=UUID()}
             .confirmationDialog("Start a new puzzle?",isPresented:$confirmNew,titleVisibility:.visible){

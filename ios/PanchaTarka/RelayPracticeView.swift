@@ -24,17 +24,10 @@ struct RelayPracticeView:View {
 
     var body:some View {
         VStack(spacing:12) {
-            Text("Pallanguzhi").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("பல்லாங்குழி").font(.headline).foregroundStyle(gold)
-            Text("Seed-sowing tactics").font(.subheadline)
-            HStack(spacing:8){
-                ForEach(RelaySowingPracticeGenerator.supportedDifficulties){d in
-                    Button{if d != practice?.session.puzzle.difficulty{propose(d)}}label:{
-                        Text(d == .beginner ? "Beginner":"Easy").frame(maxWidth:.infinity,minHeight:44)
-                    }.buttonStyle(.bordered).disabled(locked)
-                        .accessibilityAddTraits(d == (practice?.session.puzzle.difficulty ?? level) ? [.isSelected]:[])
-                }
-            }
+            PanchaPuzzleHeader(family: .relay)
+            PanchaDifficultyBar(levels: RelaySowingPracticeGenerator.supportedDifficulties,
+                                selected: practice?.session.puzzle.difficulty ?? level,
+                                disabled: locked) { if $0 != practice?.session.puzzle.difficulty { propose($0) } }
             if busy{ProgressView("Preparing your puzzle…")}
             if failed{
                 Text(restoreFailed ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it.":"Could not prepare a puzzle yet.")
@@ -58,7 +51,7 @@ struct RelayPracticeView:View {
                 } else if game.session.status == .failed {
                     Text("Try a different opening.").font(.headline)
                 } else {
-                    Label("Solved!",systemImage:"checkmark.seal.fill").font(.headline)
+                    PanchaSolvedCard()
                 }
                 ViewThatFits(in:.horizontal){
                     HStack{rulesButton;undo(game);new(game)}
@@ -66,6 +59,7 @@ struct RelayPracticeView:View {
                 }.buttonStyle(.bordered)
             }
         }.foregroundStyle(ink)
+            .panchaSolvedFeedback(practice.map { $0.session.status == .won })
             .task{guard !opened else{return};opened=true;await openInitial()}
             .onDisappear{generation=UUID();display=nil;animating=false}
             .confirmationDialog("Start a new puzzle?",isPresented:$confirmNew,titleVisibility:.visible){

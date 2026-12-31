@@ -21,18 +21,10 @@ struct LoopPracticeView:View {
 
     var body:some View {
         VStack(spacing:12){
-            Text("Pulli Kolam-inspired").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("புள்ளிக் கோலம்").font(.headline).foregroundStyle(gold)
-            Text("Single-loop practice").font(.subheadline)
-            HStack{
-                ForEach(LoopPracticeGenerator.supportedDifficulties){difficulty in
-                    Button(difficulty == .beginner ? "Beginner":"Easy"){propose(difficulty)}
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth:.infinity,minHeight:44)
-                        .accessibilityAddTraits(difficulty == (game?.puzzle.difficulty ?? level) ? [.isSelected]:[])
-                        .disabled(pending)
-                }
-            }
+            PanchaPuzzleHeader(family: .loop, title: "Pulli Kolam-inspired")
+            PanchaDifficultyBar(levels: LoopPracticeGenerator.supportedDifficulties,
+                                selected: game?.puzzle.difficulty ?? level,
+                                disabled: pending) { propose($0) }
             if pending {ProgressView("Preparing your puzzle…")}
             if failed {
                 Text(brokenSave ? "Your saved practice could not be opened. Start a new puzzle only to replace it." : "Could not prepare a puzzle yet.")
@@ -49,7 +41,7 @@ struct LoopPracticeView:View {
                 Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
                     .font(.subheadline).multilineTextAlignment(.center)
                 if game.solved {
-                    Label("Solved!",systemImage:"checkmark.seal.fill").font(.title3.bold())
+                    PanchaSolvedCard()
                 }
                 HStack {
                     Button { editUndo() } label:{Label("Undo",systemImage:"arrow.uturn.backward").frame(minHeight:44)}
@@ -60,6 +52,8 @@ struct LoopPracticeView:View {
             }
         }
         .foregroundStyle(ink)
+        .sensoryFeedback(.selection, trigger: game?.decided)
+        .panchaSolvedFeedback(game?.solved)
         .task {
             guard !opened else{return};opened=true;await initialLoad()
         }

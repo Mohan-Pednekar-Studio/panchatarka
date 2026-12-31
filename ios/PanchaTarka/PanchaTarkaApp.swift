@@ -55,8 +55,7 @@ struct SquarePracticeView: View {
                     board(session).id(session.id)
                     if family == .pandiagonal { diagonalControl }
                     if session.solved {
-                        Label("Solved!", systemImage: "checkmark.seal.fill")
-                            .font(.title2.bold()).foregroundStyle(ink)
+                        PanchaSolvedCard()
                         Button("Play another") { request(session.difficulty) }
                             .buttonStyle(.borderedProminent).tint(forest).disabled(pending)
                     } else {
@@ -66,6 +65,8 @@ struct SquarePracticeView: View {
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: selected)
+        .panchaSolvedFeedback(session?.solved)
         .task {
             guard !started else { return }
             started = true
@@ -82,12 +83,8 @@ struct SquarePracticeView: View {
 
     private var squareHeader: some View {
         let entry: PracticeFamily = family == .magic ? .magic : .pandiagonal
-        return VStack(spacing: 5) {
-            Text(entry.name).font(.system(.title2, design: .serif).weight(.semibold))
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-            Text(entry.regionalName).font(.headline).foregroundStyle(goldText)
-            Text(entry.description).font(.subheadline)
+        return VStack(spacing: 8) {
+            PanchaPuzzleHeader(family: entry)
             if let session {
                 if family == .magic {
                     Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
@@ -135,23 +132,10 @@ struct SquarePracticeView: View {
     }
 
     private var difficultyControls: some View {
-        HStack(spacing: 10) {
-            ForEach(family.supported) { level in
-                let active = level == (session?.difficulty ?? requestedDifficulty)
-                Button {
-                    if level != session?.difficulty { request(level) }
-                } label: {
-                    Text(level == .beginner ? "Beginner" : "Easy")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(active ? forest : Color.clear, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(active ? .white : ink)
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(forest.opacity(0.4)))
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(active ? [.isSelected] : [])
-                .disabled(pending)
-            }
+        PanchaDifficultyBar(levels: family.supported,
+                            selected: session?.difficulty ?? requestedDifficulty,
+                            disabled: pending) { level in
+            if level != session?.difficulty { request(level) }
         }
     }
 

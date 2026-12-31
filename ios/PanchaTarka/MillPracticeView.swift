@@ -19,17 +19,10 @@ struct MillPracticeView:View {
     private var gold:Color{scheme == .dark ? Color(red:0.91,green:0.75,blue:0.44):Color(red:0.54,green:0.35,blue:0.11)}
     var body:some View{
         VStack(spacing:12){
-            Text("Navakankari").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("ಸಾಲು ಮನೆ ಆಟ").font(.headline).foregroundStyle(gold)
-            Text("Nine Men’s Morris · placement tactics").font(.subheadline).multilineTextAlignment(.center)
-            HStack{
-                ForEach(MillPlacementGenerator.supportedDifficulties){level in
-                    Button{if level != game?.session.puzzle.difficulty{request(level)}}label:{
-                        Text(level == .beginner ? "Beginner":"Easy").frame(maxWidth:.infinity,minHeight:44)
-                    }.buttonStyle(.bordered).disabled(loading)
-                        .accessibilityAddTraits(level == (game?.session.puzzle.difficulty ?? difficulty) ? [.isSelected]:[])
-                }
-            }
+            PanchaPuzzleHeader(family: .mill, subtitle: "Nine Men’s Morris · placement tactics")
+            PanchaDifficultyBar(levels: MillPlacementGenerator.supportedDifficulties,
+                                selected: game?.session.puzzle.difficulty ?? difficulty,
+                                disabled: loading) { if $0 != game?.session.puzzle.difficulty { request($0) } }
             if loading{ProgressView("Preparing your puzzle…")}
             if failed{
                 Text(restoreFailed ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it.":"Could not prepare this puzzle yet.").font(.subheadline).multilineTextAlignment(.center)
@@ -42,6 +35,7 @@ struct MillPracticeView:View {
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
                     .background(green.opacity(scheme == .dark ? 0.5:0.14),in:RoundedRectangle(cornerRadius:16))
                 board(game)
+                if game.session.status == .won { PanchaSolvedCard() }
                 HStack{Label("Your stones",systemImage:"circle.circle").foregroundStyle(gold);Spacer();Label("Opponent",systemImage:"diamond.circle")}.font(.subheadline)
                 if game.session.status == .playing {
                     Text("Your turn · place a stone").font(.headline)
@@ -60,6 +54,7 @@ struct MillPracticeView:View {
                 }.buttonStyle(.bordered)
             }
         }.foregroundStyle(ink)
+            .panchaSolvedFeedback(game.map { $0.session.status == .won })
             .task{guard !opened else{return};opened=true;await reopen()}
             .onDisappear{token=UUID()}
             .confirmationDialog("Start a new puzzle?",isPresented:$confirmNew,titleVisibility:.visible){
