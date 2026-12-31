@@ -32,38 +32,27 @@ import SwiftUI
         }
     }
 
-    /// Let the platform own the tab bar, accessibility and selection chrome.
-    /// iPadOS 18+ can adapt to a sidebar; iOS 17 retains the native tab bar.
+    /// All supported iOS/iPadOS versions use the native tab and adaptive
+    /// sidebar APIs; the system owns selection, accessibility and chrome.
     @ViewBuilder private var nativeTabs: some View {
-        if #available(iOS 18.0, *) {
-            TabView(selection: $tab) {
-                Tab(value: HubTab.today) {
-                    DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
-                } label: {
-                    Label("Today", image: "NavToday")
-                }
-                Tab(value: HubTab.explore) {
-                    ExplorePracticeView()
-                } label: {
-                    Label("Explore", image: "NavExplore")
-                }
-                Tab(value: HubTab.collection) {
-                    CollectionPracticeView()
-                } label: {
-                    Label("Collection", image: "NavCollection")
-                }
-            }
-            .tabViewStyle(.sidebarAdaptable)
-        } else {
-            TabView(selection: $tab) {
+        TabView(selection: $tab) {
+            Tab(value: HubTab.today) {
                 DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
-                    .tabItem { Label("Today", image: "NavToday") }.tag(HubTab.today)
+            } label: {
+                Label("Today", image: "NavToday")
+            }
+            Tab(value: HubTab.explore) {
                 ExplorePracticeView()
-                    .tabItem { Label("Explore", image: "NavExplore") }.tag(HubTab.explore)
+            } label: {
+                Label("Explore", image: "NavExplore")
+            }
+            Tab(value: HubTab.collection) {
                 CollectionPracticeView()
-                    .tabItem { Label("Collection", image: "NavCollection") }.tag(HubTab.collection)
+            } label: {
+                Label("Collection", image: "NavCollection")
             }
         }
+        .tabViewStyle(.sidebarAdaptable)
     }
 }
 
