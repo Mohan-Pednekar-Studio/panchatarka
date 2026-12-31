@@ -91,12 +91,20 @@ public final class MainActivity extends Activity {
         // Keep the original square route, controller and durable record.
         // Graph practice has its own non-exported Activity and files.
         content.addView(label("More puzzles", 20));
+        Button magic = button("Bhadra Ganita · भद्रगणित · Magic Square", this::openMagic);
+        magic.setAllCaps(false);
+        content.addView(magic);
         content.addView(button("Pulli Kolam", () -> openGraph("loop")));
         content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
 
         store = new PracticeStore(getNoBackupFilesDir());
         restorePractice();
+    }
+
+    private void openMagic() {
+        // Normal player-visible local route; no intent extras or provider state.
+        startActivity(new android.content.Intent(this, MagicPracticeActivity.class));
     }
 
     private void openGraph(String family) {
