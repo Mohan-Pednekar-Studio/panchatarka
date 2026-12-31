@@ -146,7 +146,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 Divider()
                 Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                PanchaDifficultyBar(levels: [Difficulty.beginner, .easy], selected: model.band,
+                PanchaDifficultyBar(levels: [Difficulty.beginner, .easy, .medium], selected: model.band,
                                     disabled: false) { model.band = $0 }
                 dailyContent
                 Button(action: showCollection) {

@@ -52,6 +52,8 @@ import PuzzleMechanics
     @State private var selected: Int?
     @State private var chosen: Int?
     @State private var checking = false
+    @State private var noteMode = false
+    @State private var notes = PanchaNotes(puzzle: "")
     @State private var diagonal: Int?
     @Environment(\.colorScheme) private var scheme
     private var palette: PanchaPalette { PanchaPalette(scheme) }
@@ -75,9 +77,13 @@ import PuzzleMechanics
                     diagonal = diagonal.map { ($0 + 1) % 8 } ?? 0
                 }.frame(minHeight: 44).disabled(disabled)
             }
-            controls
             keypad
-            eraseTool
+            HStack(spacing: 10) {
+                eraseTool
+                PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
+                    .disabled(disabled)
+            }
+            PanchaMoveList { controls }
             if checking {
                 Text(conflicts.isEmpty ? "No rule conflicts so far." : "Review the marked squares.")
                     .font(.subheadline)
@@ -103,8 +109,7 @@ import PuzzleMechanics
         let marked = checking && conflicts.contains(i)
         return Button { selectCell(i) } label: {
             ZStack(alignment: .topTrailing) {
-                Text(entries[i].map(String.init) ?? " ")
-                    .font(.title3.weight(given ? .bold : .medium).monospacedDigit())
+                PanchaCellText(value: entries[i], notes: notes[i], bold: given)
                     .frame(maxWidth: .infinity, minHeight: 44).aspectRatio(1, contentMode: .fit)
                     .background(given ? palette.gold.opacity(0.25) : palette.surface, in: RoundedRectangle(cornerRadius: 7))
                     .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(
@@ -123,7 +128,7 @@ import PuzzleMechanics
         ViewThatFits(in: .horizontal) {
             HStack { numberMenu; squareMenu }
             VStack { numberMenu; squareMenu }
-        }.buttonStyle(.bordered)
+        }
     }
 
     private var numberMenu: some View {
@@ -148,18 +153,9 @@ import PuzzleMechanics
     }
 
     private var keypad: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
-            ForEach(symbols, id: \.self) { value in
-                Button { selectValue(value) } label: {
-                    Text(String(value)).font(.headline.monospacedDigit())
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(chosen == value ? palette.gold.opacity(0.2) : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 8))
-                }.buttonStyle(.bordered).disabled(disabled)
-                    .accessibilityLabel("Choose \(value)")
-                    .accessibilityAddTraits(chosen == value ? [.isSelected] : [])
-            }
-        }
+        PanchaNumberPad(symbols: kind == .knight ? Array(1...entries.count) : symbols,
+                        used: Set(entries.compactMap { $0 }), chosen: chosen, noteMode: noteMode,
+                        disabled: disabled) { selectValue($0) }
     }
     private func selectCell(_ i: Int) {
         selected = i
@@ -170,6 +166,12 @@ import PuzzleMechanics
         if let selected { send(v, at: selected) }
     }
     private func send(_ value: Int?, at i: Int) {
+        if noteMode, let value {
+            if entries[i] == nil { notes.toggle(value, at: i) }
+            chosen = nil
+            return
+        }
+        notes.clear(i)
         perform(kind == .knight ? .knightEnter(index: i, value: value) : .squareEnter(index: i, value: value))
     }
 }
@@ -188,6 +190,7 @@ import PuzzleMechanics
             Text(game.session.status == .won ? "Capture complete" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat").font(.headline)
             Text("\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s") remaining").font(.subheadline)
             board
+            PanchaMoveList {
             Menu {
                 ForEach(game.session.board.hunters, id: \.self) { tiger in
                     Button("Tiger at point \(tiger + 1)") { selected = tiger }
@@ -204,6 +207,7 @@ import PuzzleMechanics
                 } label: {
                 Text("Legal destinations").frame(minHeight: 44).contentShape(Rectangle())
             }.disabled(disabled || legal.isEmpty)
+            }
             }
         }.onChange(of: revision) { _, _ in selected = nil }
     }
@@ -228,6 +232,7 @@ import PuzzleMechanics
         let tiger = game.session.board.hunters.contains(i), goat = game.session.board.herd.contains(i)
         let gap = points.indices.filter { $0 != i }.map { hypot(points[$0].x-points[i].x, points[$0].y-points[i].y) }.min() ?? 44
         let width = min(44, max(22, gap - 2))
+        let reachable: Bool = selected.map { from in game.session.legalMoves.contains { $0.from == from && $0.to == i } } ?? false
         return Button {
             if tiger { selected = i }
             else if let selected, game.session.legalMoves.contains(where: { $0.from == selected && $0.to == i }) {
@@ -237,6 +242,7 @@ import PuzzleMechanics
             ZStack {
                 Circle().fill(tiger ? Color(red: 0.84, green: 0.64, blue: 0.30) : goat ? Color(red: 0.84, green: 0.90, blue: 0.78) : palette.tint)
                 Circle().strokeBorder(selected == i ? palette.alert : palette.gold, lineWidth: selected == i ? 3 : 1.5)
+                if reachable { Circle().fill(palette.alert.opacity(0.55)).padding(-5) }
                 if tiger || goat {
                     DailyHuntToken(tiger: tiger).foregroundStyle(Color(red: 0.12, green: 0.24, blue: 0.20)).padding(5)
                 }
@@ -275,6 +281,7 @@ import PuzzleMechanics
             Text("Connect every dot").font(.headline)
             Text("\(game.decided) / \(game.links.count) gaps").font(.subheadline.monospacedDigit())
             board
+            PanchaMoveList {
             Menu {
                 ForEach(LoopPracticeGenerator.edges.indices.filter { game.editable($0) }, id: \.self) { i in
                     let edge = LoopPracticeGenerator.edges[i]
@@ -283,6 +290,7 @@ import PuzzleMechanics
             } label: {
                 Text("Select gap").frame(minHeight: 44).contentShape(Rectangle())
             }.disabled(disabled || game.solved)
+            }
         }
     }
 
@@ -369,6 +377,7 @@ import PuzzleMechanics
                 ScrollView(.horizontal) { woodenBoard.frame(minWidth: 348) }
             }
             HStack { Text("Your pits"); Spacer(); Text("\(game.session.held[0]) captured") }.font(.subheadline)
+            PanchaMoveList {
             Menu {
                 ForEach(game.session.legalPits,id:\.self) { pit in
                     Button("Pit \(pit+1), \(game.session.pits[pit]) seeds") { perform(.relay(pit: pit)) }
@@ -376,6 +385,7 @@ import PuzzleMechanics
             } label: {
                 Text("Select pit").frame(minHeight: 44).contentShape(Rectangle())
             }.disabled(disabled || game.session.legalPits.isEmpty)
+            }
         }
     }
 
@@ -437,11 +447,13 @@ import PuzzleMechanics
             }.aspectRatio(1,contentMode:.fit)
             HStack { Label("Your stones",systemImage:"circle.circle"); Spacer(); Label("Opponent",systemImage:"diamond.circle") }
                 .font(.subheadline)
+            PanchaMoveList {
             Menu {
                 ForEach(game.session.legal,id:\.self) { p in Button(pointName(p)) { perform(.mill(point:p)) } }
             } label: {
                 Text("Select intersection").frame(minHeight: 44).contentShape(Rectangle())
             }.disabled(disabled || game.session.legal.isEmpty)
+            }
         }
     }
     private func pointName(_ p:Int)->String {

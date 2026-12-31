@@ -134,7 +134,7 @@ actor LocalDailyFileStore: LocalDailyAtomicStore {
         guard parts.count == 4, parts[0] == LocalDailyProgress.namespace,
               let zone = TimeZone(identifier: String(parts[2])),
               let band = Difficulty(rawValue: String(parts[3])),
-              [.beginner, .easy].contains(band) else { throw Failure.invalidKey }
+              [.beginner, .easy, .medium].contains(band) else { throw Failure.invalidKey }
 
         let fields = parts[1].split(separator: "-", omittingEmptySubsequences: false)
         guard fields.count == 3, let year = Int(fields[0]), let month = Int(fields[1]),

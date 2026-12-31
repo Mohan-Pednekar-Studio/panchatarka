@@ -9,16 +9,22 @@ struct MagicSquareSession: Sendable {
         let seed: UInt64
         let entries: [Int?]
     }
-    static let supported: [Difficulty] = [.beginner, .easy]
+    static let supported: [Difficulty] = [.beginner, .easy, .medium, .hard, .expert]
     let puzzle: Puzzle
     private(set) var entries: [Int?]
     private(set) var history: [[Int?]] = []
 
     static func generate(difficulty: Difficulty, seed: UInt64) -> Self? {
-        guard supported.contains(difficulty),
-              let puzzle = CalibratedPuzzleGenerator.generate(kind: .magicSquare, difficulty: difficulty, seed: seed)
-        else { return nil }
-        return Self(puzzle: puzzle, entries: puzzle.startEntries)
+        guard supported.contains(difficulty) else { return nil }
+        // Some seeds yield no Medium or Expert proof; move on to the next
+        // derived seed. Replay uses the accepted seed kept in the puzzle.
+        for attempt in 0..<12 {
+            let next = seed &+ UInt64(attempt) &* 0x9E3779B97F4A7C15
+            if let puzzle = CalibratedPuzzleGenerator.generate(kind: .magicSquare, difficulty: difficulty, seed: next) {
+                return Self(puzzle: puzzle, entries: puzzle.startEntries)
+            }
+        }
+        return nil
     }
     static func restore(_ snapshot: Snapshot) -> Self? {
         guard snapshot.recipeVersion == 2, supported.contains(snapshot.difficulty),

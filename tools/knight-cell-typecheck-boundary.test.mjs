@@ -8,7 +8,7 @@ test('numeric grid uses typed independent cells, preserving action and disabled 
   assert.match(grid,/let conflicts: Set<Int> = checking \? game\.conflicts : \[\]/);
   assert.match(grid,/ForEach\(0\.\.<game\.puzzle\.cellCount, id: \\.self\) \{ i in\s*boardCell\(game, index: i, minimum: minimum, conflict: conflicts\.contains\(i\)\)/);
   assert.match(grid,/minimum: CGFloat, conflict: Bool\) -> KnightBoardCell/);
-  assert.match(grid,/value: game\.entries\[index\], row: index \/ n \+ 1,\s*column: index % n \+ 1/);
+  assert.match(grid,/value: game\.entries\[index\], notes: notes\[index\], row: index \/ n \+ 1,\s*column: index % n \+ 1/);
   assert.match(grid,/unavailable: given \|\| game\.solved \|\| busy/);
   assert.match(grid,/selectedCell = index\s*if let chosen \{ edit\(chosen\) \}/);
   assert.doesNotMatch(grid,/Button|\.overlay|accessibilityLabel/);

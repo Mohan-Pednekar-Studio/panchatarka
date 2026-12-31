@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 const binary=fileURLToPath(new URL('../.build-work/host/.build/release/PanchaWeb',import.meta.url));
 function start(){const child=spawn(binary,[],{stdio:['pipe','pipe','inherit']});const lines=createInterface({input:child.stdout});const it=lines[Symbol.asyncIterator]();return {async request(q){child.stdin.write(JSON.stringify(q)+'\n');const {done,value}=await it.next();assert.ok(!done,'engine must answer');return JSON.parse(value)},close(){child.stdin.end();lines.close();child.kill()}}}
 const families=['magic','pandiagonal','hunt','loop','knight','relay','mill'];
-const bandsFor=family=>family==='knight'?['beginner','easy','medium','hard']:['beginner','easy'];
+const bandsFor=family=>JSON.parse(readFileSync(new URL('../../config/release-profiles.json',import.meta.url),'utf8')).publicPractice[family];
 function comparable(b){const {canUndo,snapshot,...visible}=b;return visible}
 function actionFor(b){if(b.entries){const index=b.givens.findIndex(v=>v===null);assert.ok(index>=0);return {action:'enter',index,value:b.symbols.find(v=>b.givens.includes(v))??b.symbols[0]}}
 if(b.family==='loop'){const index=b.fixed.findIndex(v=>v===null);assert.ok(index>=0);return {action:'cycle',index}}

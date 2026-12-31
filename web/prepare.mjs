@@ -7,7 +7,7 @@ const product = JSON.parse(readFileSync(path.join(root,'config/product.json'),'u
 const profile = JSON.parse(readFileSync(path.join(root,'config/release-profiles.json'),'utf8'));
 if (profile.schemaVersion!==1 || profile.public.soloPractice!==true || profile.public.localSaves!==true || Object.entries(profile.public).some(([k,v])=>!['soloPractice','localSaves'].includes(k)&&v!==false)) throw Error('Public solo release profile mismatch');
 const requiredFamilies=['magic','pandiagonal','hunt','loop','knight','relay','mill'];
-if (Object.keys(profile.publicPractice).sort().join()!==requiredFamilies.sort().join() || Object.values(profile.publicPractice).some(bands=>!Array.isArray(bands)||new Set(bands).size!==bands.length||bands.length<2||bands.some(b=>!['beginner','easy','medium','hard'].includes(b)))) throw Error('Invalid public practice bands');
+if (Object.keys(profile.publicPractice).sort().join()!==requiredFamilies.sort().join() || Object.values(profile.publicPractice).some(bands=>!Array.isArray(bands)||new Set(bands).size!==bands.length||bands.length<2||bands.some(b=>!['beginner','easy','medium','hard','expert'].includes(b)))) throw Error('Invalid public practice bands');
 if (!/^https:\/\/github\.com\/Mohan-Pednekar-Studio\/puzzlecore$/.test(product.engine.repository) || !/^[a-f0-9]{40}$/.test(product.engine.revision)) throw Error('Unverified engine pin');
 const host = process.argv[2] === 'host';
 if (!host && process.argv[2] !== 'wasm') throw Error('Expected host or wasm');

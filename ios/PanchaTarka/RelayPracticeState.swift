@@ -31,7 +31,7 @@ struct RelayPracticeState:Sendable {
         inputs.append(pit);return outcome
     }
     static func restore(_ snapshot:Snapshot)->Self? {
-        guard snapshot.family==family,snapshot.inputs.count<=2,
+        guard snapshot.family==family,snapshot.inputs.count<=3,
               RelaySowingPracticeGenerator.supportedDifficulties.contains(snapshot.difficulty),
               let p=RelaySowingPracticeGenerator.replay(recipeVersion:snapshot.recipeVersion,difficulty:snapshot.difficulty,seed:snapshot.seed)
         else{return nil}

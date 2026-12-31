@@ -25,6 +25,8 @@ struct SquarePracticeView: View {
     @State private var wrapDiagonal: Int?
     @State private var selected: Int?
     @State private var checking = false
+    @State private var noteMode = false
+    @State private var notes = PanchaNotes(puzzle: "")
     @State private var pending = false
     @State private var loadFailed = false
     @State private var restoreFailed = false
@@ -95,7 +97,7 @@ struct SquarePracticeView: View {
         let goal = family == .magic
             ? "Use every number once. Each row, column and diagonal totals the target above the board."
             : "Use 1 to 16 once each. Each row, column and diagonal totals 34, including diagonals that wrap around the edges."
-        return goal + " Tap an empty square, then a number. Check marks squares that break a rule."
+        return goal + " Tap an empty square, then a number. Notes pencils in candidates. Check marks squares that break a rule."
     }
 
     private var squareHeader: some View {
@@ -112,15 +114,6 @@ struct SquarePracticeView: View {
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         request(session.difficulty)
                     }.disabled(pending)
-                }
-            }
-            if let session {
-                if family == .magic {
-                    Text("Use every number once. Each row, column and diagonal totals \(session.magicTotal).")
-                        .font(.subheadline).multilineTextAlignment(.center)
-                } else {
-                    Text("Use 1–16 exactly once. Each row, column and wrapping diagonal totals 34.")
-                        .font(.subheadline).multilineTextAlignment(.center)
                 }
             }
         }
@@ -172,11 +165,8 @@ struct SquarePracticeView: View {
         let size = game.size
         let conflicts = checking ? game.conflicts : []
         return VStack(spacing: 8) {
-            HStack {
-                Text("Target \(game.magicTotal)").font(.headline)
-                Spacer()
-                Text("\(game.filled)/\(game.cellCount)").font(.subheadline.monospacedDigit())
-            }
+            PanchaStatusCard(title: family == .magic ? "Sum = \(game.magicTotal)" : "Sum = 34, wrapping too",
+                             detail: "\(game.filled)/\(game.cellCount) filled")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 5), count: size), spacing: 5) {
                 ForEach(0..<game.cellCount, id: \.self) { cell in
                     let given = game.givens[cell] != nil
@@ -185,16 +175,14 @@ struct SquarePracticeView: View {
                         if game.editable(cell) { selected = cell }
                     } label: {
                         VStack(spacing: 2) {
-                            Text(game.entries[cell].map(String.init) ?? " ")
-                                .font(.title2.weight(given ? .bold : .medium).monospacedDigit())
+                            PanchaCellText(value: game.entries[cell], notes: notes[cell], bold: given)
                             if conflicts.contains(cell) {
                                 Image(systemName: "exclamationmark.circle.fill").font(.caption2)
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .aspectRatio(1, contentMode: .fit)
-                        .background(given ? gold.opacity(0.24) : selected == cell ? gold.opacity(0.48) : Color.primary.opacity(0.065),
-                                    in: RoundedRectangle(cornerRadius: 8))
+                        .background(cellFill(game, cell), in: RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
                             selected == cell || wrapped ? goldText : forest.opacity(0.45), lineWidth: selected == cell || wrapped ? 3 : 1))
                         .overlay(alignment: .topLeading) {
@@ -217,26 +205,22 @@ struct SquarePracticeView: View {
         }
     }
 
-    private func keypad(_ game: SquarePractice) -> some View {
-        let used = Set((0..<game.cellCount).compactMap { game.entries[$0] })
-        return VStack(spacing: 8) {
-        Text(selected == nil ? "Tap an empty square, then a number." : "Now tap a number.")
-            .font(.subheadline)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
-                ForEach(game.symbols, id: \.self) { value in
-                    Button { edit(value) } label: {
-                        Text(String(value)).font(.headline.monospacedDigit())
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(ink)
-                    .opacity(used.contains(value) ? 0.4 : 1)
-                    .accessibilityLabel("Enter \(value)")
-                    .accessibilityValue(used.contains(value) ? "Already on the board" : "")
-                    .disabled(selected == nil || pending)
-                }
-            }
+    // The selected cell, its row and column, and matching numbers stand out.
+    private func cellFill(_ game: SquarePractice, _ cell: Int) -> Color {
+        if selected == cell { return gold.opacity(0.48) }
+        if let selected, let value = game.entries[selected], game.entries[cell] == value {
+            return gold.opacity(0.38)
         }
+        if game.givens[cell] != nil { return gold.opacity(0.22) }
+        if let selected, selected % game.size == cell % game.size || selected / game.size == cell / game.size {
+            return forest.opacity(scheme == .dark ? 0.45 : 0.16)
+        }
+        return Color.primary.opacity(0.065)
+    }
+
+    private func keypad(_ game: SquarePractice) -> some View {
+        PanchaNumberPad(symbols: game.symbols, used: Set(game.entries.compactMap { $0 }),
+                        noteMode: noteMode, disabled: selected == nil || pending) { edit($0) }
     }
 
     private func controls(_ game: SquarePractice) -> some View {
@@ -247,6 +231,8 @@ struct SquarePracticeView: View {
             .disabled(!game.canUndo || pending)
             PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
                 .disabled(selected == nil || pending)
+            PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
+                .disabled(pending)
             PanchaHintTool(next: hint, apply: applyHint)
                 .disabled(game.solved || pending)
         }
@@ -271,14 +257,33 @@ struct SquarePracticeView: View {
         guard !pending, case .squareEnter(let index, let value) = move,
               session?.enter(value, at: index) == true else { return }
         selected = index
+        notes.clear(index)
+        saveNotes()
         checking = false
         save()
     }
 
     private func edit(_ value: Int?) {
-        guard let selected, session?.enter(value, at: selected) == true else { return }
+        guard let selected, let game = session, game.editable(selected) else { return }
+        if noteMode, let value {
+            if game.entries[selected] == nil { notes.toggle(value, at: selected); saveNotes() }
+            return
+        }
+        if value == nil { notes.clear(selected); saveNotes() }
+        guard session?.enter(value, at: selected) == true else { return }
+        notes.clear(selected)
+        saveNotes()
         checking = false
         save()
+    }
+
+    private func saveNotes() {
+        guard let session else { return }
+        notes.save(key: session.family.saveKey + ".notes")
+    }
+
+    private func loadNotes(_ game: SquarePractice) {
+        notes = .load(key: game.family.saveKey + ".notes", puzzle: game.id)
     }
 
     private func save() {
@@ -309,6 +314,7 @@ struct SquarePracticeView: View {
             pending = false
             if let next {
                 session = next
+                loadNotes(next)
                 selected = nil
                 checking = false
                 wrapDiagonal = nil
@@ -331,6 +337,7 @@ struct SquarePracticeView: View {
             guard generation == token, family == requestedFamily else { return }
             if let restored {
                 session = restored
+                loadNotes(restored)
                 requestedDifficulty = restored.difficulty
             } else {
                 restoreFailed = true
@@ -352,19 +359,25 @@ struct PanchaBrandTitle: View {
     @Environment(\.panchaLaunchTitleHidden) private var launchTitleHidden
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                roman.frame(width: 208)
-                devanagari.frame(width: 104)
+        VStack(spacing: 4) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    roman.frame(width: 208)
+                    devanagari.frame(width: 104)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(spacing: 4) {
+                    roman.frame(maxWidth: 208)
+                    devanagari.frame(maxWidth: 104)
+                }
             }
-            .fixedSize(horizontal: true, vertical: false)
-            VStack(spacing: 4) {
-                roman.frame(maxWidth: 208)
-                devanagari.frame(maxWidth: 104)
-            }
+            Text("Indian Puzzles")
+                .font(.system(.subheadline, design: .serif).weight(.semibold))
+                .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("PanchaTarka, पंचतर्क")
+        .accessibilityValue("Indian Puzzles")
         .accessibilityIdentifier("panchatarka-brand-wordmark")
         .accessibilityAddTraits(.isHeader)
     }
