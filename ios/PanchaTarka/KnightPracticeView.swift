@@ -275,7 +275,7 @@ private struct KnightBoardCell: View {
     }
 
     private var spokenLabel: String {
-        let number: String = value.map { String($0) } ?? "empty"
+        let number: String = PanchaNotes.spoken(value, notes: notes)
         return "Row \(row), column \(column), \(number)"
             + (given ? ", given" : "") + (conflict ? ", rule conflict" : "")
     }

@@ -8,23 +8,31 @@ import PuzzleMechanics
     let disabled: Bool
     let perform: @MainActor (LocalDailyMove) -> Void
 
+    private var notesKey: String {
+        "panchatarka.daily.notes.\(adapter.slot.family.rawValue).\(adapter.slot.difficulty.rawValue)"
+    }
+    private var notesBoard: String {
+        let day = adapter.slot.day
+        return "\(day.year)-\(day.month)-\(day.day)-\(adapter.slot.requestedSeed)"
+    }
+
     var body: some View {
         switch adapter.state {
         case .magic(let x):
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: x.puzzle.symbols, conflicts: x.conflicts, kind: .magic,
                          goal: "Each line totals \(x.magicTotal)", revision: adapter.token.revision,
-                         disabled: disabled || x.solved, perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
         case .pandiagonal(let x):
             DailyNumbers(size: PandiagonalPracticePuzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: PandiagonalPracticePuzzle.symbols, conflicts: x.conflicts, kind: .pandiagonal,
                          goal: "Each line totals 34", revision: adapter.token.revision,
-                         disabled: disabled || x.solved, perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
         case .knight(let x):
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: x.unused, conflicts: x.conflicts, kind: .knight,
                          goal: "Consecutive numbers connect by a knight’s move", revision: adapter.token.revision,
-                         disabled: disabled || x.solved, perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
         case .hunt(let x):
             DailyHuntBoard(game: x, revision: adapter.token.revision, disabled: disabled, perform: perform)
         case .loop(let x):
@@ -48,6 +56,8 @@ import PuzzleMechanics
     let goal: String
     let revision: UInt64
     let disabled: Bool
+    let notesKey: String
+    let notesBoard: String
     let perform: @MainActor (LocalDailyMove) -> Void
     @State private var selected: Int?
     @State private var chosen: Int?
@@ -90,6 +100,7 @@ import PuzzleMechanics
             }
         }
         .onChange(of: revision) { _, _ in selected = nil; chosen = nil; checking = false }
+        .task(id: notesBoard + notesKey) { notes = .load(key: notesKey, puzzle: notesBoard) }
     }
 
     private var minWidth: CGFloat { CGFloat(size) * 44 + CGFloat(max(0, size - 1)) * 4 + 10 }
@@ -119,7 +130,7 @@ import PuzzleMechanics
             }
         }.buttonStyle(.plain)
             .disabled(disabled || given)
-            .accessibilityLabel("Row \(i / size + 1), column \(i % size + 1), \(entries[i].map(String.init) ?? "empty")")
+            .accessibilityLabel("Row \(i / size + 1), column \(i % size + 1), \(PanchaNotes.spoken(entries[i], notes: notes[i]))")
             .accessibilityAddTraits(selected == i ? [.isSelected] : [])
             .accessibilityHint(given ? "Given" : marked ? "Rule conflict" : wrapped(i) ? "Wrapping diagonal" : "Select square")
     }
@@ -167,11 +178,12 @@ import PuzzleMechanics
     }
     private func send(_ value: Int?, at i: Int) {
         if noteMode, let value {
-            if entries[i] == nil { notes.toggle(value, at: i) }
+            if entries[i] == nil { notes.toggle(value, at: i); notes.save(key: notesKey) }
             chosen = nil
             return
         }
         notes.clear(i)
+        notes.save(key: notesKey)
         perform(kind == .knight ? .knightEnter(index: i, value: value) : .squareEnter(index: i, value: value))
     }
 }

@@ -190,7 +190,7 @@ struct SquarePracticeView: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Row \(cell / size + 1), column \(cell % size + 1), \(game.entries[cell].map(String.init) ?? "empty")")
+                    .accessibilityLabel("Row \(cell / size + 1), column \(cell % size + 1), \(PanchaNotes.spoken(game.entries[cell], notes: notes[cell]))")
                     .accessibilityHint((given ? "Given" : conflicts.contains(cell) ? "Conflicts with the rules" : "Select cell") + (wrapped ? ", highlighted wrapping diagonal" : ""))
                     .accessibilityAddTraits(selected == cell ? [.isSelected] : [])
                     .disabled(given || game.solved || pending)

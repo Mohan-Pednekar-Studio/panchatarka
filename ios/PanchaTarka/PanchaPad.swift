@@ -13,22 +13,48 @@ struct PanchaNumberPad: View {
     let onEnter: (Int) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    // Up to nine keys fit one row; more wrap into rows of eight or nine.
-    private var columns: [GridItem] {
-        if typeSize.isAccessibilitySize { return [GridItem(.adaptive(minimum: 64), spacing: 8)] }
-        let count = max(1, symbols.count > 16 ? 9 : (symbols.count > 9 ? 8 : symbols.count))
-        return Array(repeating: GridItem(.flexible(), spacing: count > 6 ? 6 : 10), count: count)
+    private static let spacing: CGFloat = 6
+
+    // Fullest row first; a narrower one is used when 44pt keys would not fit.
+    private var rowSizes: [Int] {
+        let count = symbols.count
+        if count > 16 { return [9, 7, 6, 5] }
+        if count > 9 { return [8, 4] }
+        return count > 5 ? [count, (count + 1) / 2] : [max(1, count)]
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 6) {
+        Group {
+            if typeSize.isAccessibilitySize {
+                grid([GridItem(.adaptive(minimum: 64), spacing: Self.spacing)])
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    row(0)
+                    row(1)
+                    row(2)
+                    row(3)
+                }
+            }
+        }
+        .disabled(disabled)
+        .opacity(disabled ? 0.55 : 1)
+    }
+
+    private func row(_ choice: Int) -> some View {
+        let count = rowSizes[min(choice, rowSizes.count - 1)]
+        let width = CGFloat(count) * 44 + CGFloat(count - 1) * Self.spacing
+        let column = GridItem(.flexible(minimum: 44), spacing: Self.spacing)
+        return grid(Array(repeating: column, count: count))
+            .frame(minWidth: width, idealWidth: width, maxWidth: .infinity)
+    }
+
+    private func grid(_ columns: [GridItem]) -> some View {
+        LazyVGrid(columns: columns, spacing: Self.spacing) {
             ForEach(symbols, id: \.self) { value in
                 PanchaNumberKey(value: value, used: used.contains(value), chosen: chosen == value,
                                 noteMode: noteMode, compact: symbols.count > 9) { onEnter(value) }
             }
         }
-        .disabled(disabled)
-        .opacity(disabled ? 0.55 : 1)
     }
 }
 

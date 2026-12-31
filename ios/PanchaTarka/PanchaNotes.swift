@@ -16,6 +16,12 @@ struct PanchaNotes: Codable, Equatable, Sendable {
         marks[cell] = cellMarks.isEmpty ? nil : cellMarks
     }
 
+    /// What VoiceOver reads for a cell's content, pencil marks included.
+    static func spoken(_ value: Int?, notes: [Int]) -> String {
+        if let value { return String(value) }
+        return notes.isEmpty ? "empty" : "empty, notes " + notes.map(String.init).joined(separator: ", ")
+    }
+
     mutating func clear(_ cell: Int) { marks[cell] = nil }
 
     /// Marks saved for another board are ignored, not carried over.
