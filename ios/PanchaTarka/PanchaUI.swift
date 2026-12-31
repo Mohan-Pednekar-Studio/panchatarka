@@ -239,7 +239,7 @@ struct PanchaSolvedCard: View {
                 .accessibilityHidden(true)
             Text(title).font(.system(.title2, design: .serif).weight(.semibold))
             if let next {
-                Button(action: next) {
+                Button { PanchaAds.shared.puzzleFinished(then: next) } label: {
                     Text(nextTitle).font(.headline)
                         .foregroundStyle(palette.surface)
                         .padding(.horizontal, 28)

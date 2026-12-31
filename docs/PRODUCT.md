@@ -12,6 +12,10 @@ Reuse only deterministic mechanics, solver, validation and difficulty tooling fr
 
 Cross-promotion is an optional other-games section linking the verified store listing, unavailable until that listing exists; no tracking, forced install, competition bonus or paid inducement.
 
+## Monetisation
+
+Ads only, with one purchase that removes them. See [MONETISATION](MONETISATION.md).
+
 ## Launch gates
 
 - Separate trademark clearance, verified signing and store identity.

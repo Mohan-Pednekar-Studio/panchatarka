@@ -12,10 +12,13 @@ import SwiftUI
         NavigationStack {
             TabView(selection: $tab) {
                 ExplorePracticeView()
+                    .panchaAdBanner()
                     .tabItem { Label("Explore", systemImage: "map") }.tag(Tab.explore)
                 DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
+                    .panchaAdBanner()
                     .tabItem { Label("Today", systemImage: "leaf") }.tag(Tab.today)
                 CollectionPracticeView()
+                    .panchaAdBanner()
                     .tabItem { Label("Collection", systemImage: "books.vertical") }.tag(Tab.collection)
             }
             .tint(PanchaPalette(scheme).accent)
@@ -279,6 +282,7 @@ private struct CollectionPracticeView: View {
                         FamilyRow(family: family)
                     }
                 }
+                PanchaRemoveAdsRow()
             }
         }
     }

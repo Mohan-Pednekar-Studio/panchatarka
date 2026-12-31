@@ -156,6 +156,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }.buttonStyle(PanchaPressStyle())
                 .accessibilityHint("Opens the separate local practice collection")
+                PanchaRemoveAdsRow()
             }
         }
         .task(id: model.band) {
