@@ -97,6 +97,9 @@ public final class MainActivity extends Activity {
         Button knight = button("Turagapada · तुरगपद · Knight’s Tour", this::openKnight);
         knight.setAllCaps(false);
         content.addView(knight);
+        Button relay = button("Pallanguzhi · பல்லாங்குழி · Seed-sowing tactics", this::openRelay);
+        relay.setAllCaps(false);
+        content.addView(relay);
         content.addView(button("Pulli Kolam", () -> openGraph("loop")));
         content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
@@ -112,6 +115,10 @@ public final class MainActivity extends Activity {
 
     private void openKnight() {
         startActivity(new android.content.Intent(this, KnightPracticeActivity.class));
+    }
+
+    private void openRelay() {
+        startActivity(new android.content.Intent(this, RelayPracticeActivity.class));
     }
 
     private void openGraph(String family) {

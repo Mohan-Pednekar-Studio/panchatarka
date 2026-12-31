@@ -1,12 +1,12 @@
 # PanchaTarka Android internal development
 
-Android local practice uses the neutral engine. Sarvatobhadra (सर्वतोभद्र) is a 4×4 practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. A separate internal non-exported Android graph Activity implements Aadu Puli Attam and Pulli Kolam with the existing graph mechanics. No account, commerce, competitive scoring or provider state is implemented. Bhadra Ganita (भद्रगणित, Magic Square) now has a normal visible internal development route using the separate schema-2 adapter and private family record. Turagapada (तुरगपद, Knight’s Tour) also has a normal visible internal route with its own schema-2 family record. Two other puzzle families are not yet Android playable; package/device validation of these routes remains required. The local practice resumes its last accepted board across Activity recreation and
+Android local practice uses the neutral engine. Sarvatobhadra (सर्वतोभद्र) is a 4×4 practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. A separate internal non-exported Android graph Activity implements Aadu Puli Attam and Pulli Kolam with the existing graph mechanics. No account, commerce, competitive scoring or provider state is implemented. Bhadra Ganita (भद्रगणित, Magic Square) now has a normal visible internal development route using the separate schema-2 adapter and private family record. Turagapada (तुरगपद, Knight’s Tour) also has a normal visible internal route with its own schema-2 family record. Pallanguzhi (பல்லாங்குழி, seed-sowing tactics) has a separate visible internal route using the real schema-2 tactical session and family record. Navakankari is the sole remaining family without an Android screen; package/device validation of these routes remains required. The local practice resumes its last accepted board across Activity recreation and
 relaunch through private local storage; this behavior is implemented but still
 requires actual Android storage and device verification.
 
 ## Engine provenance and local build
 
-PuzzleCore revision `33fca131a56add37ab0338e6dc127391cb0123e8` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. The app limits mechanics work to a single background thread and accepts a candidate entry only after the engine returns a matching practice identity. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited; Bhadra and Turagapada use the existing schema-2 adapter and separate private input-only family stores. Sarvatobhadra and graph practice keep their original V1 wire. No accounts, purchases, provider integrations or public release are enabled.
+PuzzleCore revision `33fca131a56add37ab0338e6dc127391cb0123e8` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. The app limits mechanics work to a single background thread and accepts a candidate entry only after the engine returns a matching practice identity. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited; Bhadra, Turagapada and Pallanguzhi use the existing schema-2 adapter and separate private input-only family stores. Sarvatobhadra and graph practice keep their original V1 wire. No accounts, purchases, provider integrations or public release are enabled.
 
 For a pre-provisioned Linux Android toolchain matching PuzzleCore's reviewed release: official Swift 6.4.4 host, exact verified Android SDK bundle and NDK r30 (30.0.16248370), API 26; Android SDK platform 35 and AGP 8.7.3's compatible Gradle/JDK are also required. Start from a clean checked-out engine revision and a fresh existing scratch directory containing its already verified `swift-sdks` directory, then run:
 
@@ -151,8 +151,8 @@ record remain unchanged; graph routes still need separate visible board controls
 and actual private atomic persistence with device/relaunch proof. A canonical input-only graph record codec now provides independent family/version/seed-bound bytes and separate fixed file names, checksummed corruption detection, family-mismatch rejection, defensive input copies, and actual JNI evaluation after encode/decode. A checksummed invalid move or changed locked link is still an engine rejection. The graph Activity replays the input codec and validates actual engine results before committing; bounded corrupt records require explicit replacement against their exact observed bytes, whereas unavailable/oversized records are not overwritten. The existing square record remains independent.
 
 The separate versioned schema-2 practice wire now supports Bhadra Ganita,
-Turagapada, Pallanguzhi and Navakankari. Bhadra and Turagapada have internal visible routes;
-the other two still need their own normal player-visible Android screens.
+Turagapada, Pallanguzhi and Navakankari. Bhadra, Turagapada and Pallanguzhi have internal visible routes;
+Navakankari still needs its normal player-visible Android screen.
 The legacy generation-only PuzzleWire response returns a solution and cannot
 evaluate interactive input; do not repurpose it as a Java solver or reconstruct
 rules outside the shared mechanics. No public Android parity or distribution claim.
@@ -197,7 +197,7 @@ not activate routes, create storage or establish Android device/relaunch proof.
 The Android-only `ExtraPracticeStore` and `ExtraPracticeAtomicFile.openPrivate`
 provide a private no-backup, per-family persistence boundary. Bhadra's normal
 internal development Activity supplies its own Magic family and actual no-backup
-directory; Turagapada supplies its own Knight family and directory. The other two schema-2 families remain unrouted, and none is publicly released.
+directory; Turagapada and Pallanguzhi supply their own Knight and Relay families respectively. Navakankari remains unrouted, and none is publicly released.
 Callers must use the boundary
 off the UI thread. The process-wide lock serializes independent store instances
 within the app's single writer process; it is not a multi-process/distributed
@@ -316,3 +316,47 @@ numbers), every level, actual conflicts and a solved board, undo/clear,
 rotation/force-stop/relaunch and independent family progress with normal
 player-visible controls. Confirm the existing Bhadra and three V1 routes
 remain usable. No physical proof is claimed here.
+
+### Pallanguzhi (பல்லாங்குழி) internal Android practice route
+
+The ordinary More puzzles menu opens the non-exported Relay Activity with
+the existing independent V2 `relay-sowing-practice-v2` private no-backup file.
+The modern two-row relay-sowing tactical adaptation matches the documented
+native rules: choose a nonempty legal pit in the player's row, relay around
+the ring, capture beyond an empty pit, and collect the additional target
+within one or two turns. The engine owns the deterministic opponent and
+all legal moves, captured seed counts, turn limits and terminal outcomes;
+there is no Java simulation or exported answer. No historical reconstruction
+or exclusive originality claim is made.
+
+The internal screen provides Beginner/Easy, visible how-to-play rules, the
+committed target/captured totals/remaining turns, aligned opponent (reversed)
+and player seven-pit rows on one horizontal scroll surface, 56dp pit widths,
+readable seed counts, visibly labelled Sow choices, and a normal accessible
+Choose pit list for direct legal input without horizontal scrolling. The
+list dispatches the same player action and checks current legal admission.
+The real engine response includes the completed player move and any
+opponent response; it is displayed only after exact atomic verification.
+No invented intermediate animation/turn is shown.
+
+The worker-only tactical coordinator is limited to the existing Relay and
+Mill schema-2 contracts: exact family ownership, confirmed new/damaged
+record replacement, input validation via legal projection, CAS, checked
+readback and fresh reload on uncertainty. The existing native tactical
+undo rule allows a failed or ongoing attempt with committed history to be
+undone via exact input replay; a won puzzle stays terminal. Undo persists
+the shortened history, including after a relaunch. No numeric undo history
+or shared save is imported. Navakankari is tested at this shared boundary
+but remains unrouted.
+
+The actual host JNI regression drives both existing tactical families in
+both supported bands, including actual legal failed/winning paths, replay
+after recreation, undo, win freeze, family isolation, stale CAS, uncertain
+undo, explicit malformed recovery and unavailable-engine fencing. Host
+atomic rename is not Android AtomicFile or rendering proof. Before
+distribution, validate the exact unsigned package and separately verify
+the ordinary route, both bands, both scroll orientations and alternative
+pit list at compact width/large text, TalkBack pit/seed/action labels,
+actual opponent response, failed/won outcome, undo, explicit new puzzle
+confirmation, rotation/force-stop/relaunch, and independence from the five
+other visible family routes. No Android device or public-release claim.
