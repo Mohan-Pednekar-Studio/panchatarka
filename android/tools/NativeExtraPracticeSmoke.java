@@ -1,5 +1,7 @@
 package com.mohanpednekar.panchatarka;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import com.mohanpednekar.puzzlemechanics.PuzzleMechanicsNative;
 
@@ -22,14 +24,68 @@ public final class NativeExtraPracticeSmoke {
         }
         throw new AssertionError("No generated tactical root");
     }
+    static byte[] changeLine(byte[] bytes,int line,String value) throws Exception {
+        String[] lines=new String(bytes,StandardCharsets.US_ASCII).split("\n",-1);
+        lines[line]=value;
+        String body=String.join("\n",Arrays.copyOf(lines,7))+"\n";
+        byte[] digest=MessageDigest.getInstance("SHA-256").digest(body.getBytes(StandardCharsets.US_ASCII));
+        StringBuilder checksum=new StringBuilder();
+        for(byte b:digest) checksum.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        return (body+"sha256:"+checksum+"\n").getBytes(StandardCharsets.US_ASCII);
+    }
+    static ExtraPracticeRecord recordRoundTrip(ExtraPracticeWire wire,ExtraPracticeSession session) throws Exception {
+        ExtraPracticeRecord record=ExtraPracticeRecord.from(session);
+        ExtraPracticeWire.Family family=session.board.family;
+        byte[] bytes=record.encode();
+        ExtraPracticeRecord decoded=ExtraPracticeRecord.decode(family,bytes);
+        check(record.equals(decoded)&&record.hashCode()==decoded.hashCode(),"Canonical record equality");
+        check(decoded.family==family&&decoded.recipe==family.recipe&&decoded.band.equals(session.board.band)&&
+            decoded.seed.equals(session.board.seed),"Exact saved family, recipe, band and accepted seed");
+        equal(session,decoded.restore(wire));
+        byte[] corrupt=bytes.clone(); corrupt[corrupt.length-2]=(byte)(corrupt[corrupt.length-2]=='0'?'1':'0');
+        reject(()->ExtraPracticeRecord.decode(family,corrupt),"Corrupt checksum accepted");
+        reject(()->ExtraPracticeRecord.decode(family,Arrays.copyOf(bytes,bytes.length-1)),"Truncated record accepted");
+        reject(()->ExtraPracticeRecord.decode(family,new byte[ExtraPracticeRecord.MAX_BYTES+1]),"Oversized record accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,0,"EXTRA-PRACTICE/1")),"Wrong schema accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,2,Integer.toString(family.recipe+1))),"Wrong recipe accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,3,"impossible")),"Wrong band accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,4,"01")),"Noncanonical seed accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,4,"18446744073709551616")),"Overflow seed accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,5,family.numeric?"inputs":"entries")),"Wrong input kind accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"01":"00")),"Noncanonical value accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"0":"24")),"Out-of-range value accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"101":"-")),"Wrong typed input accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"":"0,0,0")),"Wrong bound accepted");
+        for(ExtraPracticeWire.Family other:ExtraPracticeWire.Family.values()) if(other!=family)
+            reject(()->ExtraPracticeRecord.decode(other,bytes),"Cross-family adoption accepted");
+        byte[] junk=bytes.clone(); junk[0]=(byte)0xff;
+        reject(()->ExtraPracticeRecord.decode(family,junk),"Non-ASCII record accepted");
+        reject(()->decoded.restore(new ExtraPracticeWire(request->null)),"Unavailable engine adopted");
+        bytes[0]='X';
+        check(record.equals(decoded),"Caller-owned bytes mutated decoded record");
+        if(family.numeric) {
+            check(decoded.inputs()==null,"Numeric record carried tactical values");
+            Integer[] copy=decoded.entries(); copy[0]=copy[0]==null?1:null;
+        } else {
+            check(decoded.entries()==null,"Tactical record carried numeric values");
+            int[] copy=decoded.inputs(); if(copy.length>0) copy[0]=-1;
+        }
+        check(record.equals(decoded),"Record accessor leaked mutable state");
+        return record;
+    }
     public static void main(String[] args) throws Exception {
         ExtraPracticeWire wire=new ExtraPracticeWire();
         int tested=0;
+        HashSet<String> names=new HashSet<>();
+        for(ExtraPracticeWire.Family family:ExtraPracticeWire.Family.values())
+            check(names.add(ExtraPracticeRecord.storageName(family)),"Storage family collision");
+        check(!names.contains("loop-practice-v1")&&!names.contains("hunt-practice-v1"),"Graph storage collision");
         for(ExtraPracticeWire.Family family:ExtraPracticeWire.Family.values()) {
             for(String band:new String[]{"beginner","easy","medium","hard"}) {
                 if(!family.supports(band)) continue;
                 final ExtraPracticeSession initial=find(wire,family,band);
                 check(initial.board.playing(),"Generated puzzle starts playable");
+                recordRoundTrip(wire,initial);
                 if(family==ExtraPracticeWire.Family.KNIGHT&&"hard".equals(band))
                     check(!"42".equals(initial.board.seed),"Actual calibrated accepted seed differs from root");
                 if(family.numeric) {
@@ -42,6 +98,18 @@ public final class NativeExtraPracticeSmoke {
                     check(changed.entries()[editable].equals(entries[locked])&&changed.board.conflicts().length>0&&!changed.board.solved(),"Actual conflict not fake no-op");
                     ExtraPracticeSession reopened=ExtraPracticeSession.reopenNumeric(wire,family,band,changed.board.seed,changed.entries());
                     equal(changed,reopened); equal(initial,changed.edit(editable,null));
+                    ExtraPracticeRecord saved=recordRoundTrip(wire,changed);
+                    String[] invalid=new String(saved.encode(),StandardCharsets.US_ASCII).split("\n",-1)[6].split(",",-1);
+                    invalid[locked]="-";
+                    ExtraPracticeRecord lockedRecord=ExtraPracticeRecord.decode(family,
+                        changeLine(saved.encode(),6,String.join(",",invalid)));
+                    reject(()->lockedRecord.restore(wire),"Checksummed changed given adopted");
+                    ExtraPracticeRecord shortRecord=ExtraPracticeRecord.decode(family,changeLine(saved.encode(),6,"-"));
+                    reject(()->shortRecord.restore(wire),"Checksummed wrong geometry adopted");
+                    if(family==ExtraPracticeWire.Family.KNIGHT&&"hard".equals(band)) {
+                        ExtraPracticeRecord rootRecord=ExtraPracticeRecord.decode(family,changeLine(saved.encode(),4,"42"));
+                        reject(()->rootRecord.restore(wire),"Unaccepted root seed advanced on restore");
+                    }
                     Integer[] copied=changed.entries(); copied[editable]=null; check(changed.entries()[editable]!=null,"Entries defensive copy");
                     Integer[] corrupt=changed.entries(); corrupt[locked]=null;
                     reject(()->ExtraPracticeSession.reopenNumeric(wire,family,band,changed.board.seed,corrupt),"Corrupt given adopted");
@@ -52,12 +120,20 @@ public final class NativeExtraPracticeSmoke {
                     check(!initial.board.sameVisibleState(changed.board),"Tactical board changed");
                     equal(changed,ExtraPracticeSession.reopenTactical(wire,family,band,changed.board.seed,changed.inputs()));
                     equal(initial,changed.undoTactical());
+                    ExtraPracticeRecord saved=recordRoundTrip(wire,changed);
+                    for(int point=0;point<(family==ExtraPracticeWire.Family.RELAY?7:24);point++)
+                        if(!ExtraPracticeBoard.contains(legal,point)) {
+                            ExtraPracticeRecord illegal=ExtraPracticeRecord.decode(family,changeLine(saved.encode(),6,Integer.toString(point)));
+                            reject(()->illegal.restore(wire),"Checksummed illegal move adopted");
+                            break;
+                        }
                     int[] copy=changed.inputs();copy[0]=-1;check(changed.inputs()[0]==selected,"History defensive copy");
                     reject(()->initial.play(-1),"Illegal input accepted");
                     if(changed.board.playing()) {
                         ExtraPracticeSession finalTurn=changed.play(changed.board.legal()[0]);
                         check(!finalTurn.board.playing(),"Actual second turn terminal");
                         equal(finalTurn,ExtraPracticeSession.reopenTactical(wire,family,band,finalTurn.board.seed,finalTurn.inputs()));
+                        recordRoundTrip(wire,finalTurn);
                         reject(()->finalTurn.play(0),"Terminal move accepted");
                     } else reject(()->changed.play(0),"Terminal move accepted");
                 }
@@ -107,6 +183,6 @@ public final class NativeExtraPracticeSmoke {
         check(tested==10,"All supported routes exercised");
         reject(()->wire.generate(ExtraPracticeWire.Family.MAGIC,"hard","1"),"Unsupported band accepted");
         reject(()->wire.generate(ExtraPracticeWire.Family.MAGIC,"beginner","18446744073709551616"),"Invalid unsigned seed accepted");
-        System.out.println("Actual V2 JNI adapter: 10/10 supported family-band routes, locked entries, visible moves, replay, rejection and terminal freeze passed.");
+        System.out.println("Actual V2 JNI adapter: 10/10 supported family-band routes, locked entries, visible moves, replay, rejection and terminal freeze passed; canonical input-only record and actual restore exercised for all 10 routes.");
     }
 }

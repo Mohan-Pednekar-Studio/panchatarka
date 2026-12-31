@@ -161,3 +161,31 @@ rules outside the shared mechanics. No public Android parity or distribution cla
 For the production response parser and input session, `host-graph-session-smoke.sh` accepts an exact clean engine checkout, original API26 `org/json` source directory from [Android's Apache-licensed platform libcore](https://android.googlesource.com/platform/libcore/+/android-8.0.0_r1/json/src/main/java/org/json/), a successful `host-smoke.sh` output directory and empty scratch directory. It checks all six pinned original platform JSON source SHA-256s before compilation (no automatic dependency downloads). The same production Java graph parser/session then evaluates actual JNI state, verifies exact family/seed/recipe/difficulty and error payload rejection, actual move/undo, locked-link rejection, terminal solved loop, and exact input-only encode/reopen in both bands. This is Linux host JVM evidence. The application Java sources also compile against the official AOSP API35 public SDK stubs (all resulting app class files target Java 17); this is not a Gradle APK, Android `AtomicFile` runtime, screen layout or device proof.
 
 Before enabling graph routes in a distributed build, verify the exact unsigned APK compile/package and separately verify visible interaction, screen-reader focus, compact rendering, relaunch/rotation and independent family files on an Android development device. No signed release or public Android parity is claimed.
+
+### Schema-2 input-only replay foundation
+
+The four additional practice families have an independent local replay envelope
+for the pinned schema-2 JNI adapter (Bhadra Ganita: Beginner/Easy;
+Turagapada: Beginner/Easy/Medium/Hard; Pallanguzhi and Navakankari:
+Beginner/Easy). A canonical ASCII record stores schema, family, exact recipe,
+difficulty, accepted unsigned seed and typed input vector/history, with SHA-256
+for accidental corruption detection. It contains no board projection, separate
+givens/solution, outcome, reward, game save or provider identifier. The numeric
+input vector includes the locked entries required by the replay API, which are
+checked against freshly generated givens. Separate proposed storage names are
+`magic-square-practice-v2`, `knights-tour-practice-v2`,
+`relay-sowing-practice-v2`, and `mill-placement-practice-v2`; no files
+are opened or written by this codec. V1 records remain unchanged.
+
+Decoding is bounded and exact but is not proof of engine acceptance. Restore
+must regenerate and evaluate the exact accepted seed, preserve identity and
+inputs, and reject changed givens, invalid history or unavailable mechanics
+without silently starting a new puzzle. The future persistence caller must
+preserve observed bytes until an explicit recovery decision and must commit
+atomically before presenting an accepted candidate.
+
+The existing `host-extra-practice-smoke.sh` exercises the real V2 JNI codec
+and replay in all ten supported routes, including a calibrated seed different
+from the requested root, edited/terminal state, malformed records and valid
+checksums over incompatible inputs. This is Linux JVM evidence only; it does
+not activate routes, create storage or establish Android device/relaunch proof.
