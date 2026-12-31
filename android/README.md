@@ -1,6 +1,6 @@
 # PanchaTarka Android internal development
 
-This is the first bounded Android consumer slice. Sarvatobhadra (सर्वतोभद्र) is a 4×4 living practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. No account, commerce, competitive scoring or provider state is implemented. The remaining puzzle families are not presented as playable here. The local practice resumes its last accepted board across Activity recreation and
+Android local practice uses the neutral engine. Sarvatobhadra (सर्वतोभद्र) is a 4×4 practice board with two mechanically supported levels, real clues and rule conflicts, and a native generator/evaluator. A separate internal non-exported Android graph Activity implements Aadu Puli Attam and Pulli Kolam with the existing graph mechanics. No account, commerce, competitive scoring or provider state is implemented. Four other puzzle families are not yet Android playable; package/device validation of the new graph screen is pending. The local practice resumes its last accepted board across Activity recreation and
 relaunch through private local storage; this behavior is implemented but still
 requires actual Android storage and device verification.
 
@@ -28,9 +28,11 @@ Run `bash android/tools/host-smoke.sh ENGINE JNI_INCLUDE JNI_PLATFORM_INCLUDE EM
 
 ## Deliberate unsigned Ubuntu package proof
 
-The optional `Android consumer package proof` workflow runs only on a PR
-that changes its workflow file (same-repository branches only), or on an
-explicit manual dispatch. Its standard Ubuntu runner must already provide
+The `Android consumer package proof` workflow runs on PRs from the same
+repository that change its workflow, Android application source/resources,
+Gradle build definitions, Android tooling or the graph host contract test,
+or on explicit manual dispatch. Documentation-only and iOS-only changes do
+not run this proof. Its standard Ubuntu runner must already provide
 API 35, SDK build tools 34.0.0 and 35.0.0, the actual neutral engine's
 NDK r30 and Java 17. Gradle 8.9 or a compatible installed 8.x is preferred.
 When the standard runner supplies Gradle 9.x instead, the workflow obtains
@@ -136,3 +138,26 @@ onto another device or require account/cloud access. An interrupted-storage
 failure/corruption regression requires a separately authorized non-production
 instrumented Android test, not a hidden player-data alteration. Until this
 device/storage evidence exists, report it as unverified.
+
+## Graph practice and remaining parity preparation
+
+The pinned neutral Android JNI `PracticeWire` recipe 1 supports only three current families:
+Sarvatobhadra, Aadu Puli Attam (`huntGraph`), and Pulli Kolam (`loopTree`),
+each Beginner/Easy. The graph request adapter and host tests prove real generation,
+legal player move, deterministic hunt opponent, loop solved/locked-link behavior
+and exact input replay for both graph routes. The Android screen and existing square
+record remain unchanged; graph routes still need separate visible board controls
+and actual private atomic persistence with device/relaunch proof. A canonical input-only graph record codec now provides independent family/version/seed-bound bytes and separate fixed file names, checksummed corruption detection, family-mismatch rejection, defensive input copies, and actual JNI evaluation after encode/decode. A checksummed invalid move or changed locked link is still an engine rejection. The graph Activity replays the input codec and validates actual engine results before committing; bounded corrupt records require explicit replacement against their exact observed bytes, whereas unavailable/oversized records are not overwritten. The existing square record remains independent.
+
+Parity for Bhadra Ganita, Turagapada, Pallanguzhi and Navakankari needs additional
+versioned neutral practice wire support in PuzzleCore before Android integration.
+The legacy generation-only PuzzleWire response returns a solution and cannot
+evaluate interactive input; do not repurpose it as a Java solver or reconstruct
+rules outside the shared mechanics. No public Android parity or distribution claim.
+
+
+### Device-independent graph session host proof
+
+For the production response parser and input session, `host-graph-session-smoke.sh` accepts an exact clean engine checkout, original API26 `org/json` source directory from [Android's Apache-licensed platform libcore](https://android.googlesource.com/platform/libcore/+/android-8.0.0_r1/json/src/main/java/org/json/), a successful `host-smoke.sh` output directory and empty scratch directory. It checks all six pinned original platform JSON source SHA-256s before compilation (no automatic dependency downloads). The same production Java graph parser/session then evaluates actual JNI state, verifies exact family/seed/recipe/difficulty and error payload rejection, actual move/undo, locked-link rejection, terminal solved loop, and exact input-only encode/reopen in both bands. This is Linux host JVM evidence. The application Java sources also compile against the official AOSP API35 public SDK stubs (all resulting app class files target Java 17); this is not a Gradle APK, Android `AtomicFile` runtime, screen layout or device proof.
+
+Before enabling graph routes in a distributed build, verify the exact unsigned APK compile/package and separately verify visible interaction, screen-reader focus, compact rendering, relaunch/rotation and independent family files on an Android development device. No signed release or public Android parity is claimed.

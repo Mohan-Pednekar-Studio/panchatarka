@@ -23,15 +23,27 @@ cc -Wall -Wextra -Werror -shared -fPIC -std=c11 -I "$jni_include" -I "$jni_platf
 export LD_LIBRARY_PATH="$out/lib:${LD_LIBRARY_PATH:-}"
 swiftc -I "$out/lib" -L "$out/lib" -lPuzzleMechanics "$android/tools/host-fixtures.swift" -o "$out/fixtures"
 "$out/fixtures" > "$out/fixtures.json"
+swiftc -I "$out/lib" -L "$out/lib" -lPuzzleMechanics "$android/tools/host-graph-fixtures.swift" -o "$out/graph-fixtures"
+"$out/graph-fixtures" > "$out/graph-fixtures.tsv"
 python3 "$android/tools/host-practice-smoke.py" "$out/lib/libPuzzleMechanicsC.so" "$out/fixtures.json"
 java -m jdk.compiler/com.sun.tools.javac.Main -d "$out/classes" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/SquarePracticeTransport.java" \
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/GraphPracticeTransport.java" \
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/GraphPracticeRecord.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/PracticeRecord.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/PracticeRecovery.java" \
   "$android/tools/NativeSquareSmoke.java" \
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/StrictGraphJson.java" \
+  "$android/tools/StrictGraphJsonSmoke.java" \
+  "$android/tools/NativeGraphSmoke.java" \
   "$android/tools/PracticeRecordSmoke.java"
 java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
   com.mohanpednekar.panchatarka.NativeSquareSmoke "$out/fixtures.json"
 java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
   com.mohanpednekar.panchatarka.PracticeRecordSmoke
+
+java -Xcheck:jni -Djava.library.path="$out/lib" -cp "$out/classes" \
+  com.mohanpednekar.panchatarka.NativeGraphSmoke "$out/graph-fixtures.tsv"
+
+java -cp "$out/classes" com.mohanpednekar.panchatarka.StrictGraphJsonSmoke

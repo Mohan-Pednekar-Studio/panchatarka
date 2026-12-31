@@ -88,10 +88,21 @@ public final class MainActivity extends Activity {
         content.addView(keypad, new LinearLayout.LayoutParams(-1, -2));
         clear = button("Clear selected cell", () -> edit(0));
         content.addView(clear);
+        // Keep the original square route, controller and durable record.
+        // Graph practice has its own non-exported Activity and files.
+        content.addView(label("More puzzles", 20));
+        content.addView(button("Pulli Kolam", () -> openGraph("loop")));
+        content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
 
         store = new PracticeStore(getNoBackupFilesDir());
         restorePractice();
+    }
+
+    private void openGraph(String family) {
+        android.content.Intent intent = new android.content.Intent(this, GraphPracticeActivity.class);
+        intent.putExtra(GraphPracticeActivity.ROUTE, family);
+        startActivity(intent);
     }
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
