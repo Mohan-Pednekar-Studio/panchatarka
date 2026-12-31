@@ -49,7 +49,8 @@ It uses the neutral engine's exact reviewed cross-link workflow inputs (engine
 `e984d13283cd1770a2c184e710507212f4917ae8`), including the checksummed
 official Swift SDK and digest-pinned image. Public Maven dependencies for the
 existing pinned AGP are fetched on the disposable runner if absent; no
-dependency, app binary or cache is uploaded.
+dependency, plaintext app binary or cache is uploaded. The default path
+retains no binary.
 
 Only this proof passes `-PunsignedConsumerProof=true`; the property rejects
 any requested tasks other than the single `:app:assembleDebug` invocation.
@@ -61,11 +62,84 @@ ELF objects must retain 16 KiB load alignment and expected exports, and all
 native ZIP entries must be stored/uncompressed. It runs the official SDK
 [zipalign verification](https://developer.android.com/tools/zipalign)
 with 16 KiB page alignment; it does not modify or publish the APK.
-The proof rejects signatures, does not expose a credential, doesn't install
-additional SDKs or accept new licenses, and uploads nothing. An emulator or
+The ordinary proof rejects signatures, does not expose a credential, does not
+install additional SDKs or accept new licenses, and uploads nothing. An emulator or
 physical-device launch would need a separately authorized signed development
 package and verified runtime toolchain. Static packaging remains distinct from
 device execution, runtime page-size proof and release readiness.
+
+
+## Optional encrypted device-test handoff (not a release)
+
+Default off. Only a deliberate first-attempt manual dispatch by the owner,
+on the protected canonical main ref and exact requested commit, can enter
+the optional handoff. Its unsigned package proof still runs unchanged before
+an ephemeral seven-day debug-only signer is generated. No Play/Apple key,
+Firebase credential, account, environment secret, paid runner, license
+acceptance or automatic test is involved. No other job or trigger is added.
+The approved budget is one ordinary Ubuntu job, existing 30-minute timeout;
+do not rerun or repeatedly dispatch without explicit review.
+
+On a private receiving machine (never the public repo or workflow), generate
+a fresh RSA-3072 encryption recipient certificate and private key:
+
+```sh
+umask 077
+openssl req -x509 -newkey rsa:3072 -keyout recipient.key -out recipient.pem \
+  -days 1 -subj '/CN=PanchaTarka private device-test recipient'
+openssl x509 -in recipient.pem -outform DER -out recipient.der
+sha256sum recipient.der
+base64 -w0 recipient.der
+```
+
+Pass only the DER base64 and its lowercase SHA-256 fingerprint, alongside
+the exact reviewed full main commit, to the manual encrypted option. The
+recipient private key never enters GitHub or any other service. The handoff
+checks the canonical certificate, owner/ref/attempt/source, signs separately
+with v2/v3 (API26+) using a throwaway debug-only key, checks actual APK
+signature and certificate fingerprint, 16 KiB alignment, package/API/permission
+identity, all ZIP member names, bytes and compression methods; its receipt
+records the unsigned/signed APK hashes, package, source, engine, run/attempt
+and recipient certificate fingerprint. The temporary signing key, plaintext
+APK and bundle are removed from ephemeral runner scratch; the only uploaded
+file is the CMS envelope, one-day retention. Public repository artifacts
+remain publicly downloadable: **ciphertext is not private storage.** CMS
+AuthEnvelopedData encrypts with AES-256-GCM and wraps the random content key
+to RSA-3072 using RSA-OAEP with SHA-256/MGF1-SHA256. This protects encrypted
+contents but does not authenticate the sender; verify the exact canonical
+GitHub run, source, attempt, artifact ID and outer artifact SHA-256 first.
+
+After obtaining and verifying the exact artifact ZIP, require its only file
+to be `panchatarka-device-test.cms`. Decrypt in private disposable scratch
+using OpenSSL 3, never using partially decrypted output when the command
+fails (delete it instead):
+
+```sh
+umask 077
+openssl cms -decrypt -binary -inform DER -in panchatarka-device-test.cms \
+  -recip recipient.pem -inkey recipient.key -out private-payload.zip
+```
+
+Read the inner archive only after successful authenticated decryption, with
+exact expected members `panchatarka-device-test.apk` and `receipt.json`,
+without arbitrary paths or duplicate entries. Verify receipt source, engine,
+run/attempt, signer and recipient fingerprint against the approved run;
+verify signed SHA-256/size and APK package/SDK/permission identity, signature
+with `apksigner verify --verbose --print-certs`, and alignment with
+`zipalign -c -P 16 -v 4` on an authorized installed Android toolchain. This
+local receiving-machine verification is separate from runner proof. Remove
+the decrypted bundle and recipient key when no longer needed; a debug APK
+signed with an ephemeral key is not an upgrade path for future Play versions.
+No upload or actual device test is part of this workflow. Those are separate
+authorized operations. A successful encrypted transport is not device,
+release, or runtime proof.
+
+The existing cheap Linux scaffold gate repeats the real OpenSSL regression
+at 1 MiB, including valid/wrong recipient, altered tag, exact source/owner
+gates, ZIP payload parity and strict v2/v3 single-signer report requirements.
+For the observed 135,229,450-byte APK size, run the same test with
+`PANCHA_CRYPTO_FULL_SIZE=1`. These tests do not pretend to sign or install
+a real APK without the Android SDK.
 
 
 ## Durable local practice contract

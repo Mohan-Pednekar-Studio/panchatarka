@@ -14,6 +14,12 @@ jobs:
         with:
           node-version: 22
       - run: node --test tools/*.test.mjs
+      # Tiny real OpenSSL regression in the existing cheap Linux gate; no APK,
+      # Android SDK, credentials or new job. Full-size transport is local-only.
+      - name: Test encrypted Android handoff (local crypto only)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s android/tools -p test_encrypted_device_apk.py -v
   engine-practice:
     runs-on: ubuntu-latest
     container: swift:6.0-noble
