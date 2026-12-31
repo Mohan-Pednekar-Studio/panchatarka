@@ -36,7 +36,7 @@ jobs:
           test "$DEV_GROUP" = 'PanchaTarka Dev'
           test "$INTERNAL_ONLY" = true
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@9181459f7a64eedcdef1e5236ccee9e332a63e35
+        uses: mohanpednekar/.github/actions/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
@@ -62,7 +62,7 @@ jobs:
     needs: [admission, preflight]
     if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.internal_only
     # Must pin the actual merged shared workflow containing the new exact project contract.
-    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@3c8756c124f49890d82b55a1237e2741083c079f
+    uses: mohanpednekar/.github/.github/workflows/ios-testflight.yml@b879a5e2ec7d106497f5ea2313a54145726eb8b7
     with:
       project: ios/PanchaTarka.xcodeproj
       scheme: PanchaTarka

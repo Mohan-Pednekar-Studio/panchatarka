@@ -367,6 +367,6 @@ test('cross-owner TestFlight caller forwards only four declared signing values',
   assert.ok(mapping,'Require explicit secret mapping only at pinned reusable caller');
   const expected=['ASC_KEY_ID','ASC_ISSUER_ID','ASC_KEY_P8','APPLE_TEAM_ID'];
   assert.deepEqual(mapping[1].trimEnd().split('\n').map(line=>line.trim()),expected.map(name=>name+': '+ '$'+'{{ secrets.'+name+' }}'));
-  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@3c8756c124f49890d82b55a1237e2741083c079f/);
+  assert.match(source,/uses: mohanpednekar\/\.github\/\.github\/workflows\/ios-testflight\.yml@b879a5e2ec7d106497f5ea2313a54145726eb8b7/);
   assert.equal((source.match(/\$\{\{ secrets\./g)||[]).length,4);
 });
