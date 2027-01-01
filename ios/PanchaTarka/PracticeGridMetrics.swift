@@ -19,3 +19,23 @@ struct PracticeGridMetrics: Equatable {
         Self(columns: columns, minimumCell: max(minimumTouch, scaledCell), spacing: 2, inset: 4)
     }
 }
+
+/// How a window is laid out, following the shared puzzle game rules: from 700
+/// points wide, lists use two columns; a board sits beside its controls only
+/// when the window is also wider than it is tall. Large accessibility text
+/// stays in one column.
+struct PanchaWindowLayout: Equatable, Sendable {
+    static let wideWidth = 700.0
+    static let phone = Self(width: 0, height: 0, accessibilityText: false)
+    let wide: Bool
+    let beside: Bool
+
+    init(width: Double, height: Double, accessibilityText: Bool) {
+        wide = !accessibilityText && width >= Self.wideWidth
+        beside = wide && width > height
+    }
+
+    /// The widest a page's content gets.
+    var pageWidth: Double { beside ? 1_000 : wide ? 680 : 520 }
+    var columns: Int { wide ? 2 : 1 }
+}

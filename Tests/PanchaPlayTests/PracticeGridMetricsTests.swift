@@ -28,4 +28,19 @@ final class PracticeGridMetricsTests: XCTestCase {
         XCTAssertEqual(enlarged.minimumWidth, 378)
         XCTAssertGreaterThan(enlarged.minimumWidth, 284)
     }
+
+    func testColumnsFollowTheWindow() {
+        let phone = PanchaWindowLayout(width: 390, height: 750, accessibilityText: false)
+        XCTAssertEqual(phone.columns, 1)
+        XCTAssertFalse(phone.beside)
+        XCTAssertEqual(phone.pageWidth, 520)
+        let portrait = PanchaWindowLayout(width: 820, height: 1100, accessibilityText: false)
+        XCTAssertEqual(portrait.columns, 2)
+        XCTAssertFalse(portrait.beside)
+        XCTAssertEqual(portrait.pageWidth, 680)
+        let landscape = PanchaWindowLayout(width: 1180, height: 750, accessibilityText: false)
+        XCTAssertTrue(landscape.beside)
+        XCTAssertEqual(landscape.pageWidth, 1_000)
+        XCTAssertEqual(PanchaWindowLayout(width: 1180, height: 750, accessibilityText: true).columns, 1)
+    }
 }

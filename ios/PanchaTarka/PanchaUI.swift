@@ -408,3 +408,59 @@ extension View {
         }
     }
 }
+
+private struct PanchaWindowKey: EnvironmentKey {
+    static let defaultValue = PanchaWindowLayout.phone
+}
+
+extension EnvironmentValues {
+    /// Set by a `PracticePage` that adapts to wide windows.
+    var panchaWindow: PanchaWindowLayout {
+        get { self[PanchaWindowKey.self] }
+        set { self[PanchaWindowKey.self] = newValue }
+    }
+}
+
+/// Two parts of a page, side by side when the window allows and stacked when it
+/// does not. Only the layout changes on rotation, so both keep their state.
+struct PanchaSplit<First: View, Second: View>: View {
+    private let landscapeOnly: Bool
+    private let spacing: CGFloat
+    private let first: () -> First
+    private let second: () -> Second
+    @Environment(\.panchaWindow) private var window
+
+    /// A board and its controls split only in landscape; cards split whenever wide.
+    init(landscapeOnly: Bool = true, spacing: CGFloat = 12,
+         @ViewBuilder first: @escaping () -> First, @ViewBuilder second: @escaping () -> Second) {
+        self.landscapeOnly = landscapeOnly
+        self.spacing = spacing
+        self.first = first
+        self.second = second
+    }
+
+    var body: some View {
+        let split = landscapeOnly ? window.beside : window.wide
+        let layout = split ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+            : AnyLayout(VStackLayout(spacing: spacing))
+        layout {
+            VStack(spacing: spacing) { first() }.frame(maxWidth: .infinity)
+            VStack(spacing: spacing) { second() }.frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Cards in one column, or two on a wide window.
+struct PanchaColumns<Content: View>: View {
+    private let content: () -> Content
+    @Environment(\.panchaWindow) private var window
+
+    init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top),
+                                 count: window.columns), spacing: 10) {
+            content()
+        }
+    }
+}

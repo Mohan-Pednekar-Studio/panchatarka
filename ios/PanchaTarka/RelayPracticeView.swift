@@ -49,36 +49,7 @@ struct RelayPracticeView:View {
                 Button("Try another"){propose(level)}.buttonStyle(.bordered).disabled(locked)
             }
             if let game=practice{
-                progress(game)
-                PanchaClockBar(clock: $clock)
-                board(game).panchaPaused($clock)
-                if game.session.status == .playing && !animating {
-                    Text("Tap a highlighted pit to sow.").font(.headline).multilineTextAlignment(.center)
-                    Text("Follow the relay around the board.").font(.subheadline).multilineTextAlignment(.center)
-                    PanchaMoveList {
-                        Menu{
-                            ForEach(game.session.legalPits,id:\.self){pit in
-                                Button("Pit \(pit+1), \(game.session.pits[pit]) seeds"){play(pit)}
-                            }
-                        }label:{Label("Select pit",systemImage:"hand.point.up.left").frame(minHeight:44)}
-                            .disabled(locked)
-                    }
-                    .disabled(clock.paused)
-                } else if animating {
-                    Text("Sowing…").font(.subheadline).accessibilityLabel("Sowing move")
-                } else if game.session.status == .failed {
-                    Text("Not this one. Tap Undo.").font(.headline)
-                } else {
-                    PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) })
-                }
-                HStack(spacing: 10) {
-                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
-                        guard !locked, var next=practice,next.undo() else{return}
-                        practice=next;save()
-                    }.disabled(locked || !game.canUndo || clock.paused)
-                    PanchaHintTool(next: { practice?.hint }, apply: applyHint)
-                        .disabled(game.session.status == .won || locked)
-                }
+                playArea(game)
             }
         }.foregroundStyle(ink)
             .panchaSolvedFeedback(practice.map { $0.session.status == .won })
@@ -193,6 +164,42 @@ struct RelayPracticeView:View {
         guard !locked,practice != nil else{return}
         practice?.restart();restarts += 1;display=nil;save()
     }
+    private func playArea(_ game: RelayPracticeState) -> some View {
+        PanchaSplit {
+            progress(game)
+            PanchaClockBar(clock: $clock)
+            board(game).panchaPaused($clock)
+        } second: {
+            if game.session.status == .playing && !animating {
+                Text("Tap a highlighted pit to sow.").font(.headline).multilineTextAlignment(.center)
+                Text("Follow the relay around the board.").font(.subheadline).multilineTextAlignment(.center)
+                PanchaMoveList {
+                    Menu{
+                        ForEach(game.session.legalPits,id:\.self){pit in
+                            Button("Pit \(pit+1), \(game.session.pits[pit]) seeds"){play(pit)}
+                        }
+                    }label:{Label("Select pit",systemImage:"hand.point.up.left").frame(minHeight:44)}
+                        .disabled(locked)
+                }
+                .disabled(clock.paused)
+            } else if animating {
+                Text("Sowing…").font(.subheadline).accessibilityLabel("Sowing move")
+            } else if game.session.status == .failed {
+                Text("Not this one. Tap Undo.").font(.headline)
+            } else {
+                PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) })
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                    guard !locked, var next=practice,next.undo() else{return}
+                    practice=next;save()
+                }.disabled(locked || !game.canUndo || clock.paused)
+                PanchaHintTool(next: { practice?.hint }, apply: applyHint)
+                    .disabled(game.session.status == .won || locked)
+            }
+        }
+    }
+
     private func save(){
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}
         UserDefaults.standard.set(data,forKey:RelayPracticeState.saveKey)
