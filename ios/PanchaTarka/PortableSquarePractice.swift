@@ -1,6 +1,16 @@
 import Foundation
 import PuzzleMechanics
 
+/// A portrait or square window always stacks board and controls. Landscape
+/// is only permission to try a side-by-side layout; ViewThatFits still checks
+/// whether the actual content fits the available width.
+enum PortablePracticeLayout {
+    static func allowsSideBySide(in viewport: CGSize) -> Bool {
+        viewport.width > viewport.height && viewport.width.isFinite &&
+            viewport.height.isFinite && viewport.height > 0
+    }
+}
+
 /// Small-device/large-screen local practice deliberately has its own namespace.
 /// No daily, reward, store or cross-platform sync mutations are possible here.
 struct PortableSquarePractice: Sendable {

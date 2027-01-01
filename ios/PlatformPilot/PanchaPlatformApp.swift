@@ -122,6 +122,27 @@ private struct PlatformSquareView: View {
     }
 
     var body: some View {
+        // Read the actual window viewport before the vertical ScrollView can
+        // propose an unbounded content height. Width alone is not landscape.
+        GeometryReader { viewport in scrollContent(viewport: viewport.size) }
+        .task { await restoreOrOpen() }
+        .onDisappear {
+            generationTask?.cancel()
+            generationTask = nil
+            loading.abandonPending()
+        }
+        .sheet(isPresented: $showRules) { rulesSheet }
+        .alert("Restart this puzzle?", isPresented: $confirmRestart) {
+            Button("Restart", role: .destructive) { restart() }
+            Button("Keep playing", role: .cancel) {}
+        } message: { Text("Your entries and undo history will be cleared. The same puzzle and given numbers will remain.") }
+        .alert("Replace saved practice?", isPresented: $confirmReplace) {
+            Button("Start new puzzle", role: .destructive) { prepare(requested) }
+            Button("Keep practice", role: .cancel) {}
+        } message: { Text("Your saved board is replaced only when a new puzzle is ready.") }
+    }
+
+    private func scrollContent(viewport: CGSize) -> some View {
         ScrollView {
             VStack(spacing: 18) {
                 ViewThatFits(in: .horizontal) {
@@ -166,8 +187,12 @@ private struct PlatformSquareView: View {
                 if let game = practice.session {
                     Text("Sum = \(game.magicTotal) · \(game.filled)/\(game.cellCount) filled")
                         .font(.headline)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 32) { board(game); playControls(game) }
+                    if PortablePracticeLayout.allowsSideBySide(in: viewport) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 32) { board(game); playControls(game) }
+                            VStack(spacing: 18) { board(game); playControls(game) }
+                        }
+                    } else {
                         VStack(spacing: 18) { board(game); playControls(game) }
                     }
                 } else if !pending {
@@ -178,21 +203,6 @@ private struct PlatformSquareView: View {
             .padding(24)
             .frame(maxWidth: .infinity)
         }
-        .task { await restoreOrOpen() }
-        .onDisappear {
-            generationTask?.cancel()
-            generationTask = nil
-            loading.abandonPending()
-        }
-        .sheet(isPresented: $showRules) { rulesSheet }
-        .alert("Restart this puzzle?", isPresented: $confirmRestart) {
-            Button("Restart", role: .destructive) { restart() }
-            Button("Keep playing", role: .cancel) {}
-        } message: { Text("Your entries and undo history will be cleared. The same puzzle and given numbers will remain.") }
-        .alert("Replace saved practice?", isPresented: $confirmReplace) {
-            Button("Start new puzzle", role: .destructive) { prepare(requested) }
-            Button("Keep practice", role: .cancel) {}
-        } message: { Text("Your saved board is replaced only when a new puzzle is ready.") }
     }
 
 

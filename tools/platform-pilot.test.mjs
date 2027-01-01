@@ -77,3 +77,13 @@ test('both pilot entrypoints fence detached work and reset retained-view loading
     const model=read('ios/PanchaTarka/PortableSquarePractice.swift');
     assert.match(model,/mutating func abandonPending\(\) \{\s*guard pending else \{ return \}\s*ticket = nil\s*opened = false/);
 });
+
+
+test('board and controls use actual viewport aspect before width-fit can choose horizontal layout',()=>{
+    const ui=read('ios/PlatformPilot/PanchaPlatformApp.swift');
+    const model=read('ios/PanchaTarka/PortableSquarePractice.swift');
+    assert.match(ui,/GeometryReader \{ viewport in scrollContent\(viewport: viewport.size\) \}/);
+    assert.match(ui,/private func scrollContent\(viewport: CGSize\) -> some View \{\s*ScrollView/);
+    assert.match(ui,/if PortablePracticeLayout\.allowsSideBySide\(in: viewport\) \{\s*ViewThatFits\(in: \.horizontal\) \{\s*HStack\(alignment: \.top, spacing: 32\) \{ board\(game\); playControls\(game\) \}\s*VStack\(spacing: 18\) \{ board\(game\); playControls\(game\) \}\s*\}\s*\} else \{\s*VStack\(spacing: 18\) \{ board\(game\); playControls\(game\) \}/);
+    assert.match(model,/viewport.width > viewport.height/);
+});

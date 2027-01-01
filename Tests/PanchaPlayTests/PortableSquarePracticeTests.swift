@@ -3,6 +3,21 @@ import XCTest
 import PuzzleMechanics
 
 final class PortableSquarePracticeTests: XCTestCase {
+    func testBoardAndControlsOnlyTrySideBySideInLandscapeViewport() {
+        // A large portrait window can easily fit the horizontal content but
+        // still must stack; a square window is not landscape either.
+        for size in [CGSize(width: 430, height: 932), CGSize(width: 1024, height: 1366),
+                     CGSize(width: 1050, height: 1200), CGSize(width: 1024, height: 1024),
+                     CGSize(width: 0, height: 500), CGSize(width: 900, height: 0),
+                     CGSize(width: CGFloat.infinity, height: 900)] {
+            XCTAssertFalse(PortablePracticeLayout.allowsSideBySide(in: size), "\(size)")
+        }
+        for size in [CGSize(width: 860, height: 720), CGSize(width: 1920, height: 1080),
+                     CGSize(width: 601, height: 600), CGSize(width: 430, height: 320)] {
+            XCTAssertTrue(PortablePracticeLayout.allowsSideBySide(in: size), "\(size)")
+        }
+    }
+
     func testRealVisibleBoardForBothFamiliesAndLevels() throws {
         for family in SquareFamily.allCases {
             for level in PortableSquarePractice.levels {
