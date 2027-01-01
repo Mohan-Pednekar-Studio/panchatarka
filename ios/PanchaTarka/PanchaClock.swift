@@ -32,6 +32,8 @@ private struct PanchaClockKeeper<Moves: Equatable>: ViewModifier {
         let puzzle: String?
         let moves: Moves
         let solved: Bool
+        /// Restart changes the moves without being one.
+        let restarts: Int
     }
 
     @Binding var clock: PracticeClock
@@ -48,7 +50,8 @@ private struct PanchaClockKeeper<Moves: Equatable>: ViewModifier {
                 guard let puzzle = new.puzzle else { return }
                 if clock.puzzle != puzzle {
                     clock = .load(key: key, puzzle: puzzle)
-                } else if old.puzzle == new.puzzle, old.moves != new.moves {
+                } else if old.puzzle == new.puzzle, old.restarts == new.restarts,
+                          old.moves != new.moves {
                     clock.play(at: Date())
                 }
                 if new.solved { clock.finish(at: Date()) }
@@ -57,15 +60,20 @@ private struct PanchaClockKeeper<Moves: Equatable>: ViewModifier {
                 if !value.puzzle.isEmpty { value.save(key: key) }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase != .active { clock.pause(at: Date()) }
+                if phase != .active { stop() }
             }
             .onChange(of: covered) { _, isCovered in
                 if isCovered { clock.pause(at: Date()) }
             }
-            .onDisappear {
-                clock.pause(at: Date())
-                if !clock.puzzle.isEmpty { clock.save(key: key) }
-            }
+            .onDisappear { stop() }
+    }
+
+    /// Pause and save at once, without waiting for the next view update.
+    private func stop() {
+        var stopped = clock
+        stopped.pause(at: Date())
+        if !stopped.puzzle.isEmpty { stopped.save(key: key) }
+        clock = stopped
     }
 }
 
@@ -74,9 +82,9 @@ extension View {
     /// the player plays, `covered` is true while something hides the board.
     func panchaClock<Moves: Equatable>(_ clock: Binding<PracticeClock>, family: PracticeFamily,
                                        puzzle: String?, moves: Moves, solved: Bool,
-                                       covered: Bool) -> some View {
+                                       restarts: Int, covered: Bool) -> some View {
         modifier(PanchaClockKeeper(clock: clock, family: family,
-                                   tick: .init(puzzle: puzzle, moves: moves, solved: solved),
+                                   tick: .init(puzzle: puzzle, moves: moves, solved: solved, restarts: restarts),
                                    covered: covered))
     }
 

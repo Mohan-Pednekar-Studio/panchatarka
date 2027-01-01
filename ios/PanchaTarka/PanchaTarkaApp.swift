@@ -35,6 +35,8 @@ struct SquarePracticeView: View {
     @State private var confirmNew = false
     @State private var showRules = false
     @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var entry: PracticeFamily { family == .magic ? .magic : .pandiagonal }
     @State private var started = false
     @Environment(\.colorScheme) private var scheme
 
@@ -62,15 +64,15 @@ struct SquarePracticeView: View {
                     if session.solved {
                         PanchaSolvedCard(next: { request(session.difficulty) })
                     } else {
-                        keypad(session)
+                        keypad(session).disabled(clock.paused)
                         controls(session)
                     }
                 }
             }
         }
-        .panchaClock($clock, family: family == .magic ? .magic : .pandiagonal, puzzle: session?.id,
-                     moves: session?.entries, solved: session?.solved == true, covered: showRules)
-        .panchaFirstRules(family == .magic ? .magic : .pandiagonal, isPresented: $showRules)
+        .panchaClock($clock, family: entry, puzzle: session?.id,
+                     moves: session?.entries, solved: session?.solved == true, restarts: restarts, covered: showRules)
+        .panchaFirstRules(entry, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
             NavigationStack {
                 ScrollView {
@@ -101,6 +103,7 @@ struct SquarePracticeView: View {
     private func restart() {
         guard !pending, session != nil else { return }
         session?.restart()
+        restarts += 1
         notes.clearAll()
         saveNotes()
         selected = nil
@@ -123,7 +126,7 @@ struct SquarePracticeView: View {
                     if !session.solved {
                         PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
                             checking.toggle()
-                            if clock.paused { clock.play(at: Date()) }
+                            if checking, clock.paused { clock.play(at: Date()) }
                         }.disabled(pending)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
@@ -246,11 +249,11 @@ struct SquarePracticeView: View {
             PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                 session?.undo(); checking = false; save()
             }
-            .disabled(!game.canUndo || pending)
+            .disabled(!game.canUndo || pending || clock.paused)
             PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
-                .disabled(selected == nil || pending)
+                .disabled(selected == nil || pending || clock.paused)
             PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
-                .disabled(pending)
+                .disabled(pending || clock.paused)
             PanchaHintTool(next: hint, apply: applyHint)
                 .disabled(game.solved || pending)
         }

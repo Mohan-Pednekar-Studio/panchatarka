@@ -17,6 +17,7 @@ struct KnightPracticeView:View {
     @State private var confirmNew=false
     @State private var rules=false
     @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
     private var boardID: String? {
         game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
     }
@@ -35,7 +36,7 @@ struct KnightPracticeView:View {
                     if !game.solved {
                         PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
                             checking.toggle()
-                            if clock.paused { clock.play(at: Date()) }
+                            if checking, clock.paused { clock.play(at: Date()) }
                         }.disabled(busy)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
@@ -60,18 +61,18 @@ struct KnightPracticeView:View {
                 board(game).panchaPaused($clock)
                 if game.solved { PanchaSolvedCard(next: { propose(game.puzzle.difficulty) }) }
                 if !game.solved {
-                    keypad(game)
+                    keypad(game).disabled(clock.paused)
                     Text(checking ? (game.conflicts.isEmpty ? "No rule conflicts so far.":"Review the marked squares.") : "Choose a number and place it on an empty square.")
                         .font(.subheadline).multilineTextAlignment(.center)
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                         if self.game?.undo()==true{checking=false;chosen=nil;selectedCell=nil;save()}
-                    }.disabled(!game.canUndo || busy)
+                    }.disabled(!game.canUndo || busy || clock.paused)
                     PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
-                        .disabled(selectedCell==nil || busy)
+                        .disabled(selectedCell==nil || busy || clock.paused)
                     PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
-                        .disabled(game.solved || busy)
+                        .disabled(game.solved || busy || clock.paused)
                     PanchaHintTool(next: hint, apply: applyHint)
                         .disabled(game.solved || busy)
                 }
@@ -86,7 +87,7 @@ struct KnightPracticeView:View {
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
             .panchaClock($clock, family: .knight, puzzle: boardID,
-                         moves: game?.entries, solved: game?.solved == true, covered: rules)
+                         moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: rules)
             .panchaFirstRules(.knight, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
@@ -191,6 +192,7 @@ struct KnightPracticeView:View {
                     }
                 }.frame(minHeight:44).disabled(busy || game.solved)
             }
+            .disabled(clock.paused)
         }
     }
     private func selectionContext(_ game: KnightPracticeState) -> String {
@@ -231,7 +233,7 @@ struct KnightPracticeView:View {
     }
     private func restart(){
         guard !busy,game != nil else{return}
-        game?.restart();notes.clearAll();saveNotes()
+        game?.restart();restarts += 1;notes.clearAll();saveNotes()
         chosen=nil;selectedCell=nil;checking=false;save()
     }
     private func save(){

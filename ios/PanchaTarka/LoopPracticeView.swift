@@ -12,6 +12,7 @@ struct LoopPracticeView:View {
     @State private var confirmNew=false
     @State private var showRules=false
     @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
     private var boardID: String? {
         game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
     }
@@ -59,7 +60,7 @@ struct LoopPracticeView:View {
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                        .disabled(!game.canUndo || pending)
+                        .disabled(!game.canUndo || pending || clock.paused)
                     PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
                         .disabled(game.solved || pending)
                 }
@@ -76,7 +77,7 @@ struct LoopPracticeView:View {
             Button("Keep playing",role:.cancel){}
         }message:{Text("Your board will be replaced only when a new puzzle is ready.")}
         .panchaClock($clock, family: .loop, puzzle: boardID,
-                     moves: game?.links, solved: game?.solved == true, covered: showRules)
+                     moves: game?.links, solved: game?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(.loop, isPresented: $showRules)
         .sheet(isPresented:$showRules){
             NavigationStack{
@@ -172,7 +173,7 @@ struct LoopPracticeView:View {
     }
     private func restart() {
         guard !pending, game != nil else { return }
-        game?.restart()
+        game?.restart();restarts += 1
         save()
     }
     private func save(){

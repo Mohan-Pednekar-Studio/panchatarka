@@ -14,6 +14,7 @@ struct RelayPracticeView:View {
     @State private var confirmNew=false
     @State private var rules=false
     @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
     private var boardID: String? {
         practice.map { "\($0.session.puzzle.difficulty.rawValue)-\($0.session.puzzle.seed)" }
     }
@@ -62,6 +63,7 @@ struct RelayPracticeView:View {
                         }label:{Label("Select pit",systemImage:"hand.point.up.left").frame(minHeight:44)}
                             .disabled(locked)
                     }
+                    .disabled(clock.paused)
                 } else if animating {
                     Text("Sowing…").font(.subheadline).accessibilityLabel("Sowing move")
                 } else if game.session.status == .failed {
@@ -73,7 +75,7 @@ struct RelayPracticeView:View {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                         guard !locked, var next=practice,next.undo() else{return}
                         practice=next;save()
-                    }.disabled(locked || !game.canUndo)
+                    }.disabled(locked || !game.canUndo || clock.paused)
                     PanchaHintTool(next: { practice?.hint }, apply: applyHint)
                         .disabled(game.session.status == .won || locked)
                 }
@@ -87,7 +89,7 @@ struct RelayPracticeView:View {
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
             .panchaClock($clock, family: .relay, puzzle: boardID,
-                         moves: practice?.inputs, solved: practice?.session.status == .won, covered: rules)
+                         moves: practice?.inputs, solved: practice?.session.status == .won, restarts: restarts, covered: rules)
             .panchaFirstRules(.relay, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
@@ -188,7 +190,7 @@ struct RelayPracticeView:View {
     }
     private func restart(){
         guard !locked,practice != nil else{return}
-        practice?.restart();display=nil;save()
+        practice?.restart();restarts += 1;display=nil;save()
     }
     private func save(){
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}

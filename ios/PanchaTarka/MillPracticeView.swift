@@ -10,6 +10,7 @@ struct MillPracticeView:View {
     @State private var confirmNew=false
     @State private var rules=false
     @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
     private var boardID: String? {
         game.map { "\($0.session.puzzle.difficulty.rawValue)-\($0.session.puzzle.seed)" }
     }
@@ -58,13 +59,14 @@ struct MillPracticeView:View {
                         }label:{Label("Select intersection",systemImage:"hand.point.up.left").frame(minHeight:44)}
                             .disabled(loading)
                     }
+                    .disabled(clock.paused)
                 }else if game.session.status == .failed{
                     Text("Not this one. Tap Undo.").font(.headline)
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                         guard var next=self.game,next.undo() else{return};self.game=next;save()
-                    }.disabled(!game.canUndo || loading)
+                    }.disabled(!game.canUndo || loading || clock.paused)
                     PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
                         .disabled(game.session.status == .won || loading)
                 }
@@ -78,7 +80,7 @@ struct MillPracticeView:View {
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
             .panchaClock($clock, family: .mill, puzzle: boardID,
-                         moves: game?.inputs, solved: game?.session.status == .won, covered: rules)
+                         moves: game?.inputs, solved: game?.session.status == .won, restarts: restarts, covered: rules)
             .panchaFirstRules(.mill, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
@@ -174,7 +176,7 @@ struct MillPracticeView:View {
     }
     private func restart(){
         guard !loading,game != nil else{return}
-        game?.restart();save()
+        game?.restart();restarts += 1;save()
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}
