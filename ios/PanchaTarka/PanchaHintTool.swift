@@ -25,6 +25,8 @@ import SwiftUI
 
     func earnVideo() { store(bank.earningVideo(at: Date())) }
 
+    func earn(_ leaves: Int) { store(bank.earning(leaves, at: Date())) }
+
     /// Buyers were never charged, so there is nothing to return to them.
     func refundHint() {
         guard RemoveAdsStore.shared.status != .owned else { return }
