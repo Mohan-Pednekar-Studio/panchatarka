@@ -153,8 +153,12 @@ struct PanchaPalette {
 struct PracticePage<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
     private let content: () -> Content
+    private let verticalPadding: CGFloat
 
-    init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
+    init(verticalPadding: CGFloat = 14, @ViewBuilder content: @escaping () -> Content) {
+        self.verticalPadding = verticalPadding
+        self.content = content
+    }
 
     var body: some View {
         let palette = PanchaPalette(scheme)
@@ -163,7 +167,7 @@ struct PracticePage<Content: View>: View {
                 content()
                     .environment(\.panchaScroll, proxy)
                     .padding(.horizontal, 18)
-                    .padding(.vertical, 14)
+                    .padding(.vertical, verticalPadding)
                     .frame(maxWidth: 520)
                     .frame(maxWidth: .infinity)
             }

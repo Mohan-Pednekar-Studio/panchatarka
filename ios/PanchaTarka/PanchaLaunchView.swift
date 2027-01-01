@@ -6,6 +6,7 @@ import Observation
 @MainActor @Observable final class PanchaLaunchDestination {
     var roman: CGRect = .null
     var devanagari: CGRect = .null
+    var tree: CGRect = .null
     var isMeasured: Bool {
         PanchaLaunchLayout.isValid(roman) && PanchaLaunchLayout.isValid(devanagari)
     }
@@ -14,6 +15,7 @@ import Observation
 extension EnvironmentValues {
     @Entry var panchaLaunchDestination: PanchaLaunchDestination? = nil
     @Entry var panchaLaunchTitleHidden = false
+    @Entry var panchaLaunchTreeHidden = false
     @Entry var panchaLaunchLanding = false
 }
 
@@ -27,6 +29,7 @@ extension EnvironmentValues {
     @State private var readyLatched = false
     @State private var handoffStartedAt: ContinuousClock.Instant?
     @State private var overlayVisible = true
+    @State private var treeArriving = false
     @State private var destination = PanchaLaunchDestination()
 
     init(ready: Bool, @ViewBuilder content: () -> Content) {
@@ -47,6 +50,7 @@ extension EnvironmentValues {
             content
                 .environment(\.panchaLaunchDestination, overlayVisible ? destination : nil)
                 .environment(\.panchaLaunchTitleHidden, overlayVisible)
+                .environment(\.panchaLaunchTreeHidden, overlayVisible && !treeArriving)
                 .disabled(overlayVisible)
                 .allowsHitTesting(!overlayVisible)
                 .accessibilityHidden(overlayVisible)
@@ -58,7 +62,7 @@ extension EnvironmentValues {
                         secondsSince(handoffStartedAt), from: 0, duration: PanchaLaunchTiming.handoffDuration)
                     PanchaLaunchArtwork(drawing: drawing, progress: progress,
                                          romanTarget: destination.roman, devanagariTarget: destination.devanagari,
-                                         waiting: !(readyLatched || ready))
+                                         treeTarget: destination.tree, waiting: !(readyLatched || ready))
                 }
                 .zIndex(1)
             }
@@ -89,6 +93,17 @@ extension EnvironmentValues {
             }
             handoffStartedAt = ContinuousClock.now
         }
+        // Reveal the actual tree, including its interactive leaves, as the
+        // moving artwork reaches the measured destination. The final overlay
+        // frame is transparent over the already-visible Today tree.
+        let landingLead = PanchaLaunchTiming.handoffDuration * 0.72
+        let untilLanding = max(0, landingLead - secondsSince(handoffStartedAt))
+        do { try await Task.sleep(nanoseconds: UInt64(untilLanding * 1_000_000_000)) }
+        catch { return }
+        guard !Task.isCancelled else { return }
+        withAnimation(.linear(duration: PanchaLaunchTiming.handoffDuration * 0.28)) {
+            treeArriving = true
+        }
         // Hold the exact terminal frame before revealing the real header in
         // the same state update that removes the overlay (no opacity gap).
         let remaining = max(0, PanchaLaunchTiming.handoffDuration - secondsSince(handoffStartedAt))
@@ -104,7 +119,9 @@ private struct PanchaLaunchArtwork: View {
     let progress: Double
     let romanTarget: CGRect
     let devanagariTarget: CGRect
+    let treeTarget: CGRect
     let waiting: Bool
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { proxy in
@@ -112,12 +129,32 @@ private struct PanchaLaunchArtwork: View {
             let origin = proxy.frame(in: .global).origin
             let roman = moving(source.roman, target: romanTarget, origin: origin)
             let devanagari = moving(source.devanagari, target: devanagariTarget, origin: origin)
+            let hasTree = PanchaLaunchLayout.isValid(treeTarget)
+            let tree = moving(source.emblem, target: treeTarget, origin: origin)
             ZStack {
-                PanchaBanyanEmblem(drawing: drawing)
-                    .frame(width: source.emblem.width, height: source.emblem.height)
-                    .scaleEffect(1 - 0.30 * progress)
-                    .opacity(1 - progress)
-                    .position(x: source.emblem.midX, y: source.emblem.midY)
+                if hasTree {
+                    // One moving silhouette: the gold emblem expands and its
+                    // canopy grows into the exact Today background. The
+                    // destination is concealed until the terminal frame.
+                    ZStack {
+                        BanyanArtwork(palette: PanchaPalette(scheme))
+                            .opacity(progress)
+                        PanchaBanyanEmblem(drawing: drawing)
+                            .opacity(1 - progress)
+                    }
+                    .frame(width: tree.width, height: tree.height)
+                    .position(x: tree.midX, y: tree.midY)
+                    .opacity(1 - PanchaLaunchTiming.fraction(progress, from: 0.80, duration: 0.20))
+                    .accessibilityHidden(true)
+                } else {
+                    // Public collection, load failure and accessible list
+                    // have no Today tree destination.
+                    PanchaBanyanEmblem(drawing: drawing)
+                        .frame(width: source.emblem.width, height: source.emblem.height)
+                        .scaleEffect(1 - 0.30 * progress)
+                        .opacity(1 - progress)
+                        .position(x: source.emblem.midX, y: source.emblem.midY)
+                }
                 revealedWordmark("BrandWordmarkRoman", progress: drawing.roman, frame: roman)
                 revealedWordmark("BrandWordmarkDevanagari", progress: drawing.devanagari, frame: devanagari)
             }
