@@ -26,6 +26,11 @@ final class HintBankTests: XCTestCase {
         XCTAssertEqual(spent.settled(at: start + 5 * 3600 + 60).stored, 9)
     }
 
+    func testAHintThatFailsIsRefunded() throws {
+        let spent = try XCTUnwrap(HintBank(since: start).spending(at: start))
+        XCTAssertEqual(spent.refunding(at: start).stored, 10)
+    }
+
     func testAVideoGivesFive() {
         XCTAssertEqual(empty().earningVideo(at: start).stored, 5)
     }

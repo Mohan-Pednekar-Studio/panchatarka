@@ -33,6 +33,12 @@ struct HintBank: Codable, Equatable, Sendable {
         return HintBank(stored: bank.stored - Self.perHint, since: bank.since)
     }
 
+    /// A hint that could not be applied gives its Leaf back.
+    func refunding(at now: Date) -> HintBank {
+        let bank = settled(at: now)
+        return HintBank(stored: bank.stored + Self.perHint, since: bank.since)
+    }
+
     func earningVideo(at now: Date) -> HintBank {
         let bank = settled(at: now)
         return HintBank(stored: bank.stored + Self.perVideo, since: bank.since)
