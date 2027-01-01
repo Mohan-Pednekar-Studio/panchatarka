@@ -79,6 +79,17 @@ targets:
         Public:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PANCHATARKA_PUBLIC"
           CODE_SIGN_ENTITLEMENTS: ""
+  PanchaTarkaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PanchaTarkaUITests]
+    dependencies:
+      - target: PanchaTarka
+    info:
+      path: PanchaTarkaUITests/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mohanpednekar.panchatarka.uitests
 schemes:
   PanchaTarka:
     build:
@@ -88,6 +99,10 @@ schemes:
       config: Debug
     archive:
       config: Release
+    test:
+      config: Release
+      targets:
+        - PanchaTarkaUITests
   # Local-only public configuration; no distribution workflow selects it yet.
   PanchaTarka Public:
     build:

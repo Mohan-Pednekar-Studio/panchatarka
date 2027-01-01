@@ -1,0 +1,160 @@
+name: Native Daily Validation
+run-name: macq:${{ inputs.queue_id }}
+# Caller must be the global immutable Mac queue; never run native PR jobs.
+on:
+  workflow_dispatch:
+    inputs:
+      queue_id:
+        required: true
+        type: string
+      expected_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    outputs:
+      attempt: ${{ steps.admit.outputs.attempt }}
+    steps:
+      - name: Require exact internal product and group
+        env:
+          APP_BUNDLE: ${{ vars.BUNDLE_ID || 'com.mohanpednekar.panchatarka' }}
+          DEV_GROUP: ${{ vars.TESTFLIGHT_DEV_GROUP || 'PanchaTarka Dev' }}
+          NIGHTLY_GROUP: ${{ vars.TESTFLIGHT_NIGHTLY_GROUP || 'PanchaTarka Nightly' }}
+        run: |
+          set -eu
+          case "$GITHUB_REPOSITORY" in mohanpednekar/panchatarka|Mohan-Pednekar-Studio/panchatarka) ;; *) exit 1 ;; esac
+          test "$GITHUB_REPOSITORY_ID" = '1516889559'
+          test "$APP_BUNDLE" = 'com.mohanpednekar.panchatarka'
+          test "$DEV_GROUP" = 'PanchaTarka Dev'
+          test "$NIGHTLY_GROUP" = 'PanchaTarka Nightly'
+      - id: admit
+        uses: mohanpednekar/.github/actions/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5
+        with:
+          queue-id: ${{ inputs.queue_id }}
+          expected-sha: ${{ inputs.expected_sha }}
+  pin:
+    needs: admission
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt)
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      version: ${{ steps.pin.outputs.version }}
+      build: ${{ steps.pin.outputs.build }}
+      run_id: ${{ steps.pin.outputs.run-id }}
+    steps:
+      - id: pin
+        uses: mohanpednekar/.github/actions/pin-dev-receipt@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
+        with:
+          workflow: testflight.yml
+          validation-workflow: native-validation.yml
+      - uses: actions/checkout@v4
+        if: steps.pin.outputs.sha != ''
+        with:
+          ref: ${{ inputs.expected_sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Require exact admitted source ancestry and a real UI suite
+        id: source
+        if: steps.pin.outputs.sha != ''
+        env:
+          SOURCE_SHA: ${{ steps.pin.outputs.sha }}
+          ADMITTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$ADMITTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$ADMITTED_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" "$ADMITTED_SHA"
+          git checkout --detach "$SOURCE_SHA"
+          grep -Fxq '        PRODUCT_BUNDLE_IDENTIFIER: com.mohanpednekar.panchatarka' ios/project.yml
+          # A predecessor Dev without the actual tests cannot earn a receipt.
+          if ! test -s ios/PanchaTarkaUITests/NightlySmokeTests.swift; then
+            echo "::notice::Confirmed Dev predates native validation. No Mac or promotion; wait for a newer signed Dev."
+            exit 0
+          fi
+          grep -Fq 'PanchaTarkaUITests:' ios/project.yml
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+  native:
+    needs: [admission, pin]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.pin.outputs.sha != ''
+    runs-on: xcode-27
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pin.outputs.sha }}
+          persist-credentials: false
+      - name: Verify exact source and iOS 27 SDK
+        env:
+          SOURCE_SHA: ${{ needs.pin.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          [[ "$sdk" =~ ^[0-9]+([.][0-9]+)*$ ]]
+          (( 10#${sdk%%.*} >= 27 ))
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Fresh iPhone simulator and actual visible gameplay
+        timeout-minutes: 55
+        run: |
+          set -euo pipefail
+          runtime="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-") and int(x["version"].split(".")[0])>=27]; print(max(r,key=lambda x:tuple(map(int,x["version"].split("."))))["identifier"])')"
+          type="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; a=[x for x in json.load(sys.stdin)["devicetypes"] if x["name"]=="iPhone 16"]; assert len(a)==1; print(a[0]["identifier"])')"
+          device="$(xcrun simctl create "Pancha Nightly $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$type" "$runtime")"
+          trap 'xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device" || true' EXIT
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild -project ios/PanchaTarka.xcodeproj -scheme PanchaTarka \
+            -destination "platform=iOS Simulator,id=$device" -configuration Release \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath "$RUNNER_TEMP/pancha-nightly.xcresult" test 2>&1 | tee "$RUNNER_TEMP/pancha-nightly.log"
+      - name: Retain failed native test result
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panchatarka-nightly-failure
+          path: |
+            ${{ runner.temp }}/pancha-nightly.xcresult
+            ${{ runner.temp }}/pancha-nightly.log
+          retention-days: 7
+  promote:
+    needs: [admission, pin, native]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.native.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Promote the exact tested Dev build, never newest
+        uses: mohanpednekar/.github/actions/testflight-groups@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        with:
+          command: promote-exact
+          bundle-id: com.mohanpednekar.panchatarka
+          dev-group: PanchaTarka Dev
+          nightly-group: PanchaTarka Nightly
+          version: ${{ needs.pin.outputs.version }}
+          build: ${{ needs.pin.outputs.build }}
+      - name: Record exact native validation and Nightly membership
+        env:
+          SOURCE_SHA: ${{ needs.pin.outputs.sha }}
+          VERSION: ${{ needs.pin.outputs.version }}
+          BUILD: ${{ needs.pin.outputs.build }}
+          DEV_RUN_ID: ${{ needs.pin.outputs.run_id }}
+        run: |
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg sha "$SOURCE_SHA" --arg version "$VERSION" --arg build "$BUILD" --arg run_id "$DEV_RUN_ID" --arg validation_run_id "$GITHUB_RUN_ID" '{repo:$repo,sha:$sha,version:$version,build:$build,run_id:$run_id,validation_run_id:$validation_run_id}' > validated-dev-receipt.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validated-dev-receipt
+          path: validated-dev-receipt.json
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true
