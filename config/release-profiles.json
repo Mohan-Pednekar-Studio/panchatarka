@@ -17,9 +17,9 @@
     "daily": true,
     "commerce": true,
     "advertising": true,
-    "accounts": false,
+    "accounts": true,
     "cloudSync": false,
-    "multiplayer": false,
+    "multiplayer": true,
     "liveCompetition": false
   },
   "publicPractice": {

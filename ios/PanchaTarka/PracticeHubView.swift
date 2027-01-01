@@ -11,6 +11,7 @@ import SwiftUI
 
     var body: some View {
         PanchaLaunchContainer(ready: dailyModel.initialRefreshFinished) { hub }
+            .panchaFriends()
     }
 
     private var hub: some View {
@@ -323,6 +324,7 @@ private struct CollectionPracticeView: View {
         PracticePage {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "The collection", subtitle: subtitle)
+                FriendsEntryRow()
                 FamilySearchField(query: $query)
                 if matches.isEmpty {
                     Text("No matching puzzles").font(.headline)

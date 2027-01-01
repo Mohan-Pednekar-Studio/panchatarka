@@ -30,7 +30,7 @@ enum LocalDailyFamilyState: Sendable {
     case relay(RelayPracticeState)
     case mill(MillPracticeState)
 
-    fileprivate static func restore(_ payload: LocalDailyPayload) -> Self? {
+    static func restore(_ payload: LocalDailyPayload) -> Self? {
         switch payload {
         case .magic(let x): MagicSquareSession.restore(x).map(Self.magic)
         case .pandiagonal(let x): PandiagonalSession.restore(x).map(Self.pandiagonal)
@@ -42,7 +42,7 @@ enum LocalDailyFamilyState: Sendable {
         }
     }
 
-    fileprivate var payload: LocalDailyPayload {
+    var payload: LocalDailyPayload {
         switch self {
         case .magic(let x): .magic(x.snapshot)
         case .pandiagonal(let x): .pandiagonal(x.snapshot)
@@ -80,7 +80,7 @@ enum LocalDailyFamilyState: Sendable {
 
     /// Use the existing pure state methods. A rejected move leaves the
     /// original committed value unchanged; no generation or saving here.
-    fileprivate func applying(_ move: LocalDailyMove) -> (Self, LocalDailyTransition?)? {
+    func applying(_ move: LocalDailyMove) -> (Self, LocalDailyTransition?)? {
         if move == .undo { return undoing().map { ($0, nil) } }
         switch (self, move) {
         case (.magic(var x), .squareEnter(let i, let value)):
