@@ -159,6 +159,7 @@ struct RelayPracticeView:View {
         // Save committed root+inputs now. Interruption can never lose a legal
         // player move or leave an opponent phase as writable authoritative state.
         practice=next;save()
+        PanchaFeel.play(.move)
         guard !reduceMotion,transition.response != nil else{return}
         let token=UUID();generation=token;animating=true
         withAnimation(.easeInOut(duration:0.25)){display=transition.player}

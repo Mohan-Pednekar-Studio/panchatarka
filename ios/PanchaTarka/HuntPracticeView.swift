@@ -80,7 +80,7 @@ struct HuntPracticeView: View {
             }
         }
         .foregroundStyle(ink)
-        .sensoryFeedback(.selection, trigger: selected)
+        .panchaSelectFeedback(selected)
         .panchaSolvedFeedback(practice.map { $0.session.status == .won })
         .task {
             guard !initialOpened else{return}
@@ -164,6 +164,7 @@ struct HuntPracticeView: View {
         guard !busy,var game=practice else{return}
         guard game.play(from:from,to:to) != nil else {notice="That move is not legal.";return}
         practice=game;selected=nil;notice=nil;save()
+        PanchaFeel.play(.move)
     }
     private func applyHint(_ move:LocalDailyMove) {
         guard case .hunt(let from, let to)=move else{return}

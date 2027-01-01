@@ -97,6 +97,7 @@ import PuzzleMechanics
             }
         }
         .onChange(of: revision) { _, _ in selected = nil; chosen = nil; checking = false }
+        .panchaSelectFeedback(selected)
         .task(id: notesBoard + notesKey) { notes = .load(key: notesKey, puzzle: notesBoard) }
     }
 
@@ -171,7 +172,7 @@ import PuzzleMechanics
     }
     private func selectValue(_ v: Int) {
         chosen = v
-        if let selected { send(v, at: selected) }
+        if let selected { send(v, at: selected) } else { PanchaFeel.play(.select) }
     }
     private func send(_ value: Int?, at i: Int) {
         if noteMode, let value {
@@ -219,6 +220,7 @@ import PuzzleMechanics
             }
             }
         }.onChange(of: revision) { _, _ in selected = nil }
+        .panchaSelectFeedback(selected)
     }
 
     private var board: some View {

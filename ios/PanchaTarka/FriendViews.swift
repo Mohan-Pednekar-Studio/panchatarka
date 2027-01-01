@@ -534,6 +534,7 @@ private func clock(_ seconds: Int) -> String {
         guard center.isCurrent(attempt.scope), let item, var next = run, next.play(move, at: Date()) else { return }
         run = next
         FriendRunStore.save(next, for: item)
+        PanchaFeel.playLanded(move)
         if next.result != nil { Task { await send() } }
     }
 

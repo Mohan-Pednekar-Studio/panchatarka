@@ -163,6 +163,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }.buttonStyle(PanchaPressStyle())
                 .accessibilityHint("Opens the separate local practice collection")
+                PanchaSettingsRow()
                 PanchaRemoveAdsRow()
             }
         }
@@ -430,13 +431,13 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         Task { @MainActor in
             while busy { try? await Task.sleep(for: .milliseconds(50)) }
             let before = adapter?.board
-            perform(move)
+            perform(move, feel: false) // The hint tool already played its cue.
             while busy { try? await Task.sleep(for: .milliseconds(50)) }
             if adapter?.board == before { HintWallet.shared.refundHint() }
         }
     }
 
-    private func perform(_ move: LocalDailyMove) {
+    private func perform(_ move: LocalDailyMove, feel: Bool = true) {
         guard !busy, !expireIfNeeded(), !requiresReload, let original = adapter else { return }
         busy = true; note = nil
         Task { @MainActor in
@@ -453,6 +454,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 guard !expireIfNeeded() else { await model.refresh(); return }
                 switch adoption {
                 case .kept(let committed, _):
+                    if feel { PanchaFeel.playLanded(move) }
                     if reduceMotion { adapter = committed }
                     else { withAnimation(.easeInOut(duration: 0.22)) { adapter = committed } }
                 case .reloaded(let current):

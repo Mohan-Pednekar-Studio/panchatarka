@@ -77,7 +77,7 @@ struct SquarePracticeView: View {
             }
             .presentationDetents([.medium, .large])
         }
-        .sensoryFeedback(.selection, trigger: selected)
+        .panchaSelectFeedback(selected)
         .panchaSolvedFeedback(session?.solved)
         .task {
             guard !started else { return }
@@ -271,6 +271,7 @@ struct SquarePracticeView: View {
         }
         if value == nil { notes.clear(selected); saveNotes() }
         guard session?.enter(value, at: selected) == true else { return }
+        PanchaFeel.play(value == nil ? .clear : .place)
         notes.clear(selected)
         saveNotes()
         checking = false
