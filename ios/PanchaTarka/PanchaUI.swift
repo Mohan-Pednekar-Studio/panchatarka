@@ -285,6 +285,7 @@ struct PanchaDifficultyBar: View {
 struct PanchaSolvedCard: View {
     private static let anchor = "pancha-solved"
     var title = "Solved!"
+    var detail: String? = nil
     var nextTitle = "Play another"
     var next: (() -> Void)? = nil
     @State private var shown = false
@@ -301,6 +302,9 @@ struct PanchaSolvedCard: View {
                 .scaleEffect(shown || reduceMotion ? 1 : 0.4)
                 .accessibilityHidden(true)
             Text(title).font(.system(.title2, design: .serif).weight(.semibold))
+            if let detail {
+                Text(detail).font(.subheadline).multilineTextAlignment(.center)
+            }
             if let next {
                 Button(action: next) {
                     Text(nextTitle).font(.headline)
