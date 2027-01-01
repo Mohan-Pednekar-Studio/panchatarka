@@ -10,11 +10,12 @@ import java.util.Arrays;
 final class ExtraPracticeWire {
     enum Family {
         MAGIC("magicSquare", 2, true), KNIGHT("knightsTour", 2, true),
-        RELAY("relaySowing", 1, false), MILL("millPlacement", 1, false);
+        RELAY("relaySowing", 1, false), MILL("millPlacement", 1, false), PYRAMID("numberPyramid", 1, true);
         final String wire; final int recipe; final boolean numeric;
         Family(String wire, int recipe, boolean numeric) {
             this.wire = wire; this.recipe = recipe; this.numeric = numeric;
         }
+        int maxEntry() { return this == PYRAMID ? 144 : 100; }
         boolean supports(String band) {
             return "beginner".equals(band) || "easy".equals(band) ||
                 (this == KNIGHT && ("medium".equals(band) || "hard".equals(band)));
@@ -39,9 +40,9 @@ final class ExtraPracticeWire {
         return request(family, band, rootSeed, null, null);
     }
     ExtraPracticeBoard numeric(Family family, String band, String seed, Integer[] entries) throws Exception {
-        if (family == null || !family.numeric || entries == null || entries.length == 0 || entries.length > 100)
+        if (family == null || !family.numeric || entries == null || entries.length == 0 || entries.length > 100 || (family == Family.PYRAMID && entries.length != 15))
             throw new IllegalArgumentException("Invalid numeric inputs");
-        for (Integer entry : entries) if (entry != null && (entry < 1 || entry > 100))
+        for (Integer entry : entries) if (entry != null && (entry < 1 || entry > family.maxEntry()))
             throw new IllegalArgumentException("Invalid numeric entry");
         return request(family, band, seed, entries.clone(), null);
     }
@@ -73,6 +74,6 @@ final class ExtraPracticeWire {
         String raw = StandardCharsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
             .decode(ByteBuffer.wrap(result)).toString();
-        return ExtraPracticeBoard.parse(raw, family, band, seed, generated && family.numeric);
+        return ExtraPracticeBoard.parse(raw, family, band, seed, generated && family.numeric && family != Family.PYRAMID);
     }
 }

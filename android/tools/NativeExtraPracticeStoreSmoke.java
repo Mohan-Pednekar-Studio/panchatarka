@@ -193,8 +193,8 @@ public final class NativeExtraPracticeStoreSmoke {
                     System.out.println(family.wire+" "+band+" durable host round trip and failure/CAS matrix passed");
                 }
             }
-            check(routes==10,"Not all routes tested");
-            System.out.println("V2 storage: 10/10 actual JNI routes; real host atomic rename, failure fences, exact CAS/recovery and concurrent serialization passed.");
+            check(routes==12,"Not all routes tested");
+            System.out.println("V2 storage: 12/12 actual JNI routes; real host atomic rename, failure fences, exact CAS/recovery and concurrent serialization passed.");
         } finally {
             try(java.util.stream.Stream<Path> paths=Files.walk(root)) {
                 for(Path path:(Iterable<Path>)paths.sorted(java.util.Comparator.reverseOrder())::iterator) Files.delete(path);
