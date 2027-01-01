@@ -99,9 +99,9 @@ final class LocalDailyBoardAdapterTests: XCTestCase {
                 XCTAssertNil(undoTransition)
                 seen.insert(slot.family)
             }
-            if seen == Set(PracticeFamily.allCases) { break }
+            if seen == Set(LocalDailyPlan.familiesV1) { break }
         }
-        XCTAssertEqual(seen, Set(PracticeFamily.allCases))
+        XCTAssertEqual(seen, Set(LocalDailyPlan.familiesV1))
     }
 
     func testConflictAndMismatchedAdmissionCannotAdoptHistory() throws {

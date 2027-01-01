@@ -11,8 +11,8 @@ test('catalogue search only considers actual existing names and descriptions, wi
     const matching=cat.slice(cat.indexOf('static func matching('),cat.indexOf('/// Five static practice shortcuts'));
     assert.match(matching,/let categories = PracticeTrail\.allCases\.filter \{ \$0\.families\.contains\(family\) \}\.map\(\\\.name\)/);
     assert.match(matching,/let names = \(\[family\.name, family\.regionalName, family\.description\] \+ categories\)/);
-    assert.match(matching,/guard !terms\.isEmpty else \{ return allCases \}/);
-    assert.match(matching,/allCases\.filter/);
+    assert.match(matching,/guard !terms\.isEmpty else \{ return available \}/);
+    assert.match(matching,/available\.filter/);
     assert.match(matching,/terms\.allSatisfy/);
     assert.match(matching,/folding\(options: \[\.caseInsensitive, \.diacriticInsensitive, \.widthInsensitive\], locale: locale\)/);
     assert.match(matching,/\.union\(\.punctuationCharacters\)\.union\(\.symbols\)/);

@@ -141,9 +141,9 @@ final class LocalDailyCoordinatorTests: XCTestCase {
             let restarted = try LocalDailyCoordinator(parentDirectory: root, clock: { clock.get() })
             let restored = try await restarted.openDay(proposedZoneID: "Etc/UTC", difficulty: .beginner)
             XCTAssertEqual(restored, session)
-            if represented == Set(PracticeFamily.allCases) { break }
+            if represented == Set(LocalDailyPlan.familiesV1) { break }
         }
-        XCTAssertEqual(represented, Set(PracticeFamily.allCases))
+        XCTAssertEqual(represented, Set(LocalDailyPlan.familiesV1))
         XCTAssertEqual(try Data(contentsOf: sentinel), contents)
     }
 

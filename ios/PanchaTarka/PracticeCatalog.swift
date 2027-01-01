@@ -4,9 +4,21 @@ import Foundation
 /// engine-backed practice implementation. This is not a daily schedule or
 /// a progression/unlock manifest.
 enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Sendable {
-    case magic, pandiagonal, hunt, loop, knight, relay, mill
+    case magic, pandiagonal, hunt, loop, knight, relay, mill, meru
 
     var id: Self { self }
+
+    /// Families still on internal builds only; not in the public profile.
+    static let internalPreview: Set<Self> = [.meru]
+    static var publicCases: [Self] { allCases.filter { !internalPreview.contains($0) } }
+    /// What this build lists.
+    static var available: [Self] {
+        #if PANCHATARKA_PUBLIC
+        publicCases
+        #else
+        allCases
+        #endif
+    }
 
     var name: String {
         switch self {
@@ -17,6 +29,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .knight: "Turagapada"
         case .relay: "Pallanguzhi"
         case .mill: "Navakankari"
+        case .meru: "Meru Prastara"
         }
     }
 
@@ -29,6 +42,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .knight: "तुरगपद"
         case .relay: "பல்லாங்குழி"
         case .mill: "ಸಾಲು ಮನೆ ಆಟ"
+        case .meru: "मेरु प्रस्तार"
         }
     }
 
@@ -41,6 +55,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .knight: "Knight’s Tour"
         case .relay: "Seed-sowing tactics"
         case .mill: "Nine Men’s Morris placement tactics"
+        case .meru: "Number pyramid"
         }
     }
 
@@ -53,6 +68,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .knight: "figure.equestrian.sports"
         case .relay: "circle.grid.3x3"
         case .mill: "square.on.square"
+        case .meru: "triangle.tophalf.filled"
         }
     }
 
@@ -60,8 +76,8 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
     /// English names. No engine identity, route or save is changed by search.
     static func matching(_ query: String, locale: Locale = .current) -> [Self] {
         let terms = searchTerms(query, locale: locale)
-        guard !terms.isEmpty else { return allCases }
-        return allCases.filter { family in
+        guard !terms.isEmpty else { return available }
+        return available.filter { family in
             let categories = PracticeTrail.allCases.filter { $0.families.contains(family) }.map(\.name)
             let names = ([family.name, family.regionalName, family.description] + categories).joined(separator: " ")
             let haystack = searchTerms(names, locale: locale).joined(separator: " ")
@@ -99,7 +115,7 @@ enum PracticeTrail: String, CaseIterable, Hashable, Identifiable {
 
     var families: [PracticeFamily] {
         switch self {
-        case .numbers: [.magic, .pandiagonal]
+        case .numbers: [.magic, .pandiagonal, .meru]
         case .patterns: [.loop]
         case .strategy: [.hunt, .knight, .mill]
         case .seeds: [.relay]
