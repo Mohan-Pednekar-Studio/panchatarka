@@ -8,11 +8,11 @@ json="$(realpath "${2:?Original API26 org/json sources required}")"
 host="$(realpath "${3:?Existing actual host JNI library directory required}")"
 out="$(realpath "${4:?Empty scratch classes directory required}")"
 android="$(cd "$(dirname "$0")/.." && pwd)"
-test "$(git -C "$engine" rev-parse HEAD)" = a448ba0109edbca0ae08b7abfc9169b5a58fa14b
+test "$(git -C "$engine" rev-parse HEAD)" = 56729799fb00bf53ff949048e2025bbd85188393
 test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"
 test -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)"
 # Bind actual reviewed engine and native boundary bytes, not a mutable tag.
-test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = 35a7566040707d5d7b5adb26294d4a934d01b6b5
+test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = ff471be6782f014cf7cacc970316c7e4dfd0948f
 test "$(git -C "$engine" hash-object Sources/PuzzleMechanicsC/WireABI.swift)" = 62d1c37fb62a547dd9430abc884ff55dcdaa7872
 test "$(git -C "$engine" hash-object interop/jni/puzzle_mechanics_jni.c)" = 75f777d9c098d50a4d4c7bfe2c84d26d3294b0e7
 test "$(git -C "$engine" hash-object interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java)" = 04d863790e9aefaf2377a1869dd37dc6f12f35b2
@@ -34,8 +34,8 @@ if command -v javac >/dev/null; then compile=(javac); else compile=(java -m jdk.
 "${compile[@]}" -d "$out" "$json/JSON.java" "$json/JSONArray.java" "$json/JSONException.java" \
   "$json/JSONObject.java" "$json/JSONStringer.java" "$json/JSONTokener.java" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
-  "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" "$src/ExtraPracticeRecord.java" "$src/ExtraPracticeStore.java" "$src/NumericPracticeCoordinator.java" "$src/MagicPracticeCoordinator.java" "$src/KnightPracticeCoordinator.java" "$src/TacticalPracticeCoordinator.java" "$src/LeapPracticeCoordinator.java" "$src/LeapBoardGuide.java" "$src/MillBoardGeometry.java" \
-  "$android/tools/NativeExtraPracticeSmoke.java" "$android/tools/NativeExtraPracticeStoreSmoke.java" "$android/tools/NativeMagicPracticeCoordinatorSmoke.java" "$android/tools/NativeKnightPracticeCoordinatorSmoke.java" "$android/tools/NativeTacticalPracticeCoordinatorSmoke.java" "$android/tools/NativeMillBoardGeometrySmoke.java" "$android/tools/NativeLeapPracticeSmoke.java"
+  "$src/RegionalPracticeRules.java" "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" "$src/ExtraPracticeRecord.java" "$src/ExtraPracticeStore.java" "$src/NumericPracticeCoordinator.java" "$src/MagicPracticeCoordinator.java" "$src/KnightPracticeCoordinator.java" "$src/TacticalPracticeCoordinator.java" "$src/LeapPracticeCoordinator.java" "$src/LeapBoardGuide.java" "$src/MillBoardGeometry.java" \
+  "$android/tools/NativeExtraPracticeSmoke.java" "$android/tools/NativeExtraPracticeStoreSmoke.java" "$android/tools/NativeMagicPracticeCoordinatorSmoke.java" "$android/tools/NativeKnightPracticeCoordinatorSmoke.java" "$android/tools/NativeTacticalPracticeCoordinatorSmoke.java" "$android/tools/NativeMillBoardGeometrySmoke.java" "$android/tools/NativeLeapPracticeSmoke.java" "$android/tools/NativeRegionalPracticeSmoke.java"
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExtraPracticeSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExtraPracticeStoreSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeMagicPracticeCoordinatorSmoke
@@ -43,3 +43,4 @@ java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.pancha
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeTacticalPracticeCoordinatorSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeMillBoardGeometrySmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeLeapPracticeSmoke
+java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeRegionalPracticeSmoke

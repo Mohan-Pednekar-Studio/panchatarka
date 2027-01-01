@@ -11,17 +11,28 @@ final class ExtraPracticeWire {
     enum Family {
         MAGIC("magicSquare", 2, true), KNIGHT("knightsTour", 2, true),
         RELAY("relaySowing", 1, false), MILL("millPlacement", 1, false), PYRAMID("numberPyramid", 1, true),
-        PRETWA("pretwa",1,false), DASH_GUTI("dashGuti",1,false), TERHUCHU("terhuchu",1,false);
+        PRETWA("pretwa",1,false), DASH_GUTI("dashGuti",1,false), TERHUCHU("terhuchu",1,false),
+        TIGER_TRAP("tigerTrap",1,false), SEED_CAPTURE("seedCapture",1,false), RING_MAZE("ringMaze",1,false);
         final String wire; final int recipe; final boolean numeric;
         Family(String wire, int recipe, boolean numeric) {
             this.wire = wire; this.recipe = recipe; this.numeric = numeric;
         }
         boolean leap() { return this==PRETWA || this==DASH_GUTI || this==TERHUCHU; }
-        int pointCount() { return this==PRETWA?19:this==DASH_GUTI?21:this==TERHUCHU?25:0; }
+        boolean typedMoves(){return leap()||this==TIGER_TRAP;}
+        boolean tactical(){return this==RELAY||this==MILL||this==SEED_CAPTURE||this==RING_MAZE;}
+        int pointCount() { return this==PRETWA?19:this==DASH_GUTI?21:typedMoves()?25:0; }
+        int historyLimit(String band){return this==RING_MAZE?60:leap()?27:maxTurns(band);}
+        int inputCap(){return this==RELAY?7:this==SEED_CAPTURE?6:this==RING_MAZE?61:24;}
+        void requireInputs(String band,int[] inputs){
+            if(!tactical()||!supports(band)||inputs==null||inputs.length>historyLimit(band))throw new IllegalArgumentException("Invalid tactical inputs");
+            java.util.HashSet<Integer> seen=new java.util.HashSet<>();
+            for(int input:inputs)if(input<0||input>=inputCap()||this==RING_MAZE&&(input==0||!seen.add(input)))throw new IllegalArgumentException("Invalid tactical input");
+        }
         int maxEntry() { return this == PYRAMID ? 144 : 100; }
         boolean supports(String band) {
+            if(this==RING_MAZE)return "beginner".equals(band);
             return "beginner".equals(band) || "easy".equals(band) ||
-                (this == KNIGHT && ("medium".equals(band) || "hard".equals(band))) || (leap() && "medium".equals(band));
+                (this == KNIGHT && ("medium".equals(band) || "hard".equals(band))) || ((leap()||this==SEED_CAPTURE) && "medium".equals(band));
         }
     }
 
@@ -59,15 +70,12 @@ final class ExtraPracticeWire {
         return request(family, band, seed, entries.clone(), null, null);
     }
     ExtraPracticeBoard tactical(Family family, String band, String seed, int[] inputs) throws Exception {
-        if (family == null || family.numeric || family.leap() || inputs == null || inputs.length > maxTurns(band))
-            throw new IllegalArgumentException("Invalid tactical inputs");
-        int cap = family == Family.RELAY ? 7 : 24;
-        for (int input : inputs) if (input < 0 || input >= cap)
-            throw new IllegalArgumentException("Invalid tactical input");
+        if(family==null)throw new IllegalArgumentException("Missing tactical family");
+        family.requireInputs(band,inputs);
         return request(family, band, seed, null, inputs.clone(), null);
     }
     ExtraPracticeBoard leap(Family family,String band,String seed,Move[] moves) throws Exception {
-        if(family==null||!family.leap()||moves==null||moves.length>27)throw new IllegalArgumentException("Invalid leap history");
+        if(family==null||!family.typedMoves()||moves==null||moves.length>family.historyLimit(band))throw new IllegalArgumentException("Invalid leap history");
         for(Move move:moves) if(move==null||move.from>=family.pointCount()||move.to>=family.pointCount())
             throw new IllegalArgumentException("Leap endpoint outside board");
         return request(family,band,seed,null,null,moves.clone());

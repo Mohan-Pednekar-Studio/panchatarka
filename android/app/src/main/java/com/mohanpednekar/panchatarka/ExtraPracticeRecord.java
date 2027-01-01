@@ -30,17 +30,14 @@ final class ExtraPracticeRecord {
             for (Integer entry : entries)
                 if (entry != null && (entry < 1 || entry > family.maxEntry()))
                     throw new IllegalArgumentException("Invalid numeric entry");
-        } else if(family.leap()) {
-            if(moves==null||entries!=null||inputs!=null||moves.length>27)throw new IllegalArgumentException("Invalid leap history");
+        } else if(family.typedMoves()) {
+            if(moves==null||entries!=null||inputs!=null||moves.length>family.historyLimit(band))throw new IllegalArgumentException("Invalid leap history");
             moves=moves.clone();
             for(ExtraPracticeWire.Move move:moves)if(move==null||move.from>=family.pointCount()||move.to>=family.pointCount())throw new IllegalArgumentException("Invalid leap endpoints");
         } else {
-            if (inputs == null || entries != null || moves != null || inputs.length > ExtraPracticeWire.maxTurns(band))
-                throw new IllegalArgumentException("Invalid tactical input count");
-            inputs = inputs.clone();
-            int cap = family == ExtraPracticeWire.Family.RELAY ? 7 : 24;
-            for (int input : inputs)
-                if (input < 0 || input >= cap) throw new IllegalArgumentException("Invalid tactical point");
+            if(entries!=null||moves!=null)throw new IllegalArgumentException("Invalid tactical record");
+            family.requireInputs(band,inputs);
+            inputs=inputs.clone();
         }
         this.family = family; this.recipe = family.recipe; this.band = band; this.seed = seed;
         this.entries = entries; this.inputs = inputs; this.moves=moves;
@@ -53,6 +50,7 @@ final class ExtraPracticeRecord {
         if (family == ExtraPracticeWire.Family.MILL) return "mill-placement-practice-v2";
         if (family == ExtraPracticeWire.Family.PYRAMID) return "number-pyramid-practice-v2";
         if(family.leap()) return family.wire+"-capture-practice-v2";
+        if(family==ExtraPracticeWire.Family.TIGER_TRAP||family==ExtraPracticeWire.Family.SEED_CAPTURE||family==ExtraPracticeWire.Family.RING_MAZE)return family.wire+"-practice-v2";
         throw new IllegalArgumentException("Unknown extra practice family");
     }
 
@@ -61,7 +59,7 @@ final class ExtraPracticeRecord {
         if (session == null) throw new IllegalArgumentException("Missing session");
         ExtraPracticeBoard b = session.board;
         return new ExtraPracticeRecord(b.family,b.band,b.seed,
-            b.family.numeric ? session.entries() : null, !b.family.numeric&&!b.family.leap() ? session.inputs() : null, b.family.leap()?session.moves():null);
+            b.family.numeric ? session.entries() : null, !b.family.numeric&&!b.family.typedMoves() ? session.inputs() : null, b.family.typedMoves()?session.moves():null);
     }
 
     Integer[] entries() { return entries == null ? null : entries.clone(); }
@@ -74,7 +72,7 @@ final class ExtraPracticeRecord {
         if (wire == null) throw new IllegalArgumentException("Missing engine");
         ExtraPracticeSession restored = family.numeric
             ? ExtraPracticeSession.reopenNumeric(wire,family,band,seed,entries())
-            : family.leap()?ExtraPracticeSession.reopenLeap(wire,family,band,seed,moves()):ExtraPracticeSession.reopenTactical(wire,family,band,seed,inputs());
+            : family.typedMoves()?ExtraPracticeSession.reopenLeap(wire,family,band,seed,moves()):ExtraPracticeSession.reopenTactical(wire,family,band,seed,inputs());
         if (!equals(from(restored))) throw new IllegalStateException("Replay changed record identity or inputs");
         return restored;
     }
@@ -82,13 +80,13 @@ final class ExtraPracticeRecord {
     byte[] encode() {
         StringBuilder payload = new StringBuilder(HEADER).append('\n').append(family.wire).append('\n')
             .append(recipe).append('\n').append(band).append('\n').append(seed).append('\n')
-            .append(family.numeric ? "entries" : family.leap()?"moves":"inputs").append('\n');
+            .append(family.numeric ? "entries" : family.typedMoves()?"moves":"inputs").append('\n');
         if (family.numeric) {
             for (int i=0;i<entries.length;i++) {
                 if (i>0) payload.append(',');
                 payload.append(entries[i] == null ? "-" : entries[i].toString());
             }
-        } else if(family.leap()) {
+        } else if(family.typedMoves()) {
             for(int i=0;i<moves.length;i++){if(i>0)payload.append(',');payload.append(moves[i].from).append(':').append(moves[i].to);}
         } else {
             for (int i=0;i<inputs.length;i++) {
@@ -109,7 +107,7 @@ final class ExtraPracticeRecord {
         String[] lines = new String(data,StandardCharsets.US_ASCII).split("\n",-1);
         if (lines.length != 9 || !HEADER.equals(lines[0]) || !expected.wire.equals(lines[1]) ||
             !Integer.toString(expected.recipe).equals(lines[2]) ||
-            !(expected.numeric ? "entries" : expected.leap()?"moves":"inputs").equals(lines[5]) ||
+            !(expected.numeric ? "entries" : expected.typedMoves()?"moves":"inputs").equals(lines[5]) ||
             !lines[7].matches("sha256:[0-9a-f]{64}") || !lines[8].isEmpty())
             throw new IllegalArgumentException("Invalid record identity or shape");
         String[] tokens = lines[6].isEmpty() ? new String[0] : lines[6].split(",",-1);
@@ -125,8 +123,8 @@ final class ExtraPracticeRecord {
                 values[i] = Integer.parseInt(tokens[i]);
             }
             record = new ExtraPracticeRecord(expected,lines[3],lines[4],values,null,null);
-        } else if(expected.leap()) {
-            if(tokens.length>27)throw new IllegalArgumentException("Invalid leap history");
+        } else if(expected.typedMoves()) {
+            if(tokens.length>expected.historyLimit(lines[3]))throw new IllegalArgumentException("Invalid leap history");
             ExtraPracticeWire.Move[] values=new ExtraPracticeWire.Move[tokens.length];
             for(int i=0;i<tokens.length;i++){
                 if(!tokens[i].matches("(0|[1-9]|1[0-9]|2[0-4]):(0|[1-9]|1[0-9]|2[0-4])"))throw new IllegalArgumentException("Noncanonical leap move");
@@ -134,11 +132,11 @@ final class ExtraPracticeRecord {
             }
             record=new ExtraPracticeRecord(expected,lines[3],lines[4],null,null,values);
         } else {
-            if (tokens.length > ExtraPracticeWire.maxTurns(lines[3]))
+            if (tokens.length > expected.historyLimit(lines[3]))
                 throw new IllegalArgumentException("Invalid tactical count");
             int[] values = new int[tokens.length];
             for (int i=0;i<values.length;i++) {
-                if (!tokens[i].matches("0|[1-9]|1[0-9]|2[0-3]"))
+                if (!tokens[i].matches("0|[1-9]|[1-5][0-9]|60"))
                     throw new IllegalArgumentException("Noncanonical tactical point");
                 values[i] = Integer.parseInt(tokens[i]);
             }

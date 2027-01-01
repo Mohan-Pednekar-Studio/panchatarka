@@ -15,9 +15,9 @@ PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size o
 | Pretwa capture tactics (internal) | बिहार | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
 | Dash Guti capture tactics (internal) | वाराणसी | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
 | Terhüchü capture tactics (internal) | Nagaland | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
-| Bagh Bandi tiger trap (internal) | Bengal | ✓ | ✓ | — | — | — | — |
-| Vai Lung Thlan seed capture (internal) | Mizoram | ✓ | ✓ | ✓ | — | — | — |
-| Chakravyuha ring maze (internal) | Haryana | ✓ | — | — | — | — | — |
+| Bagh Bandi tiger trap (internal) | Bengal | ✓ | ✓ | — | — | — | Beginner, Easy |
+| Vai Lung Thlan seed capture (internal) | Mizoram | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
+| Chakravyuha ring maze (internal) | Haryana | ✓ | — | — | — | — | Beginner |
 
 Medium for Goat & Tiger, relay sowing and mill placement is a forced win in three turns with one winning opening. Magic Square Medium to Expert are 4×4 boards; a seed without a proof moves to the next derived seed. Sarvatobhadra Medium and Hard are three or four clue boards graded by the common ladder. Today offers Beginner, Easy and Medium.
 
