@@ -1,1 +1,1 @@
-export const publicPractice={"magic":["beginner","easy"],"pandiagonal":["beginner","easy"],"hunt":["beginner","easy"],"loop":["beginner","easy"],"knight":["beginner","easy","medium","hard"],"relay":["beginner","easy"],"mill":["beginner","easy"]};
+export const publicPractice={"magic":["beginner","easy","medium","hard","expert"],"pandiagonal":["beginner","easy","medium","hard"],"hunt":["beginner","easy","medium"],"loop":["beginner","easy"],"knight":["beginner","easy","medium","hard"],"relay":["beginner","easy","medium"],"mill":["beginner","easy","medium"]};

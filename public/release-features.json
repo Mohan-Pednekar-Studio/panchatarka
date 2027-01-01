@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "product": "panchatarka",
   "profile": "production",
-  "sourceSha": "3f854bedb44b4166b63871abbfd3b3e30343cc4f",
-  "runId": "52953545794",
+  "sourceSha": "72d2eac27895fa7ab4b78412d4315e1cd40bfe42",
+  "runId": "53089443229",
   "attempt": "1",
   "features": {
     "soloPractice": true,
@@ -30,8 +30,8 @@
       "sha256": "afbce93941581ef3dad5144e19af794d547ef2baa909621cf3380a4f829ca9a5"
     },
     "index.html": {
-      "bytes": 2287,
-      "sha256": "6aed38fb755d25be4270c930faed21a2c7ff00a8f67ff4a6534c9240a8d3fa9a"
+      "bytes": 2275,
+      "sha256": "f7cc6f6399966709443eae6f144b399a50ae6a24a10c6bce79fce68e3cb7f8ea"
     },
     "ios/index.html": {
       "bytes": 800,
@@ -71,11 +71,11 @@
     },
     "play/engine/payload-000.bin": {
       "bytes": 16777216,
-      "sha256": "640d2f3adaf695ccaa448d516054a0c33eb6a449b90ceae80bf28ad80d8ba173"
+      "sha256": "ab6268c1de7d0c5dc82f248ebfb2232051b982e4c37d610bdbde3505bc2076ed"
     },
     "play/engine/payload-001.bin": {
-      "bytes": 6269270,
-      "sha256": "4bcca1f757aff23c83fd7e018b61272de1b7751086bfad66d165ff6f76afde4a"
+      "bytes": 6364203,
+      "sha256": "8fd7ca3e3ff4434e7ff5825ea75c8c348666dcee2074808410d2407a0dc66b78"
     },
     "play/engine/platforms/browser.d.ts": {
       "bytes": 478,
@@ -143,15 +143,15 @@
     },
     "play/engine/wasm-payload.json": {
       "bytes": 493,
-      "sha256": "9f21ddbb9d2c6d6d2ba277322f8b634dfa5f603f712f399d55812ceefc8c4cf0"
+      "sha256": "7609a17a9b4f2136c91fe88ae26e0e0dabe083fa2a356b301f315ebb6ec4c695"
     },
     "play/index.html": {
-      "bytes": 3428,
-      "sha256": "32fc9d68c6ebe94631558bbf5cf5a060e1a97305c90d48058c38534651a7f5aa"
+      "bytes": 3434,
+      "sha256": "85f023884716def18416cdf8b87eb55409c67b42388dc2e8f1cab8ddb18d0b58"
     },
     "play/release-profile.js": {
-      "bytes": 247,
-      "sha256": "f2b69e8babb0e33947fb7d5acfb3e21309d7610ff608478491c6ed01ba316870"
+      "bytes": 315,
+      "sha256": "acf397dd72710c952e1995953ceaa08736da967819013284baaf0e4a744d0c09"
     },
     "play/style.css": {
       "bytes": 4469,
