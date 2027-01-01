@@ -482,7 +482,7 @@ private func clock(_ seconds: Int) -> String {
             opened = nil
         }
         guard let opened, let started = opened.myStart else {
-            failed = "Couldn’t reach Game Center, or this challenge has closed. Try again."
+            failed = "Couldn’t open this challenge. Check you are online and still Game Center friends, then try again."
             return
         }
         // An attempt begun on another device keeps its own puzzle.
@@ -531,6 +531,6 @@ private func clock(_ seconds: Int) -> String {
         sending = false
         sent = delivered
         if delivered { FriendRunStore.clear(item) }
-        else { failed = "Couldn’t send. Your result is kept; try again." }
+        else { failed = "Couldn’t send. Your result is kept. Check you are online and still Game Center friends, then try again." }
     }
 }

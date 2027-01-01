@@ -51,6 +51,32 @@ final class FriendChallengeTests: XCTestCase {
         XCTAssertEqual(try FriendChallenge.decode(value.encoded()), value)
     }
 
+    func testOnlyTheInviteeMayAnswer() throws {
+        var value = try challenge(result(50))
+        XCTAssertThrowsError(try value.begin(by: "c", at: epoch))
+        try value.begin(by: "b", at: epoch)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: value.encoded()) as? [String: Any])
+        json["responder"] = "c"
+        XCTAssertThrowsError(try FriendChallenge.decode(JSONSerialization.data(withJSONObject: json)))
+    }
+
+    func testMatchMustBeExactlyTheTwoNamedPlayers() throws {
+        let sent = try challenge(result(50))
+        XCTAssertTrue(sent.admits(local: "a", participants: ["a", "b"]))
+        XCTAssertTrue(sent.admits(local: "b", participants: ["a", "b"]))
+        XCTAssertTrue(sent.admits(local: "a", participants: ["a", nil]), "my own, friend unresolved")
+        XCTAssertFalse(sent.admits(local: "b", participants: [nil, "b"]), "unknown sender")
+        XCTAssertFalse(sent.admits(local: "a", participants: ["a", "c"]))
+        XCTAssertFalse(sent.admits(local: "b", participants: ["c", "b"]), "sender is not the named creator")
+        XCTAssertFalse(sent.admits(local: "c", participants: ["a", "c"]), "not the invitee")
+        XCTAssertFalse(sent.admits(local: "a", participants: ["a", "b", "c"]))
+        XCTAssertFalse(sent.admits(local: "a", participants: ["a"]))
+        XCTAssertFalse(sent.admits(local: "a", participants: ["c", "b"]), "I am not in it")
+        var started = sent
+        try started.begin(by: "b", at: epoch)
+        XCTAssertFalse(started.admits(local: "a", participants: ["a", nil]))
+    }
+
     func testSolvedBeatsUnsolvedAndTiesHaveNoWinner() throws {
         func winner(_ first: FriendChallenge.Result, _ second: FriendChallenge.Result) throws -> String? {
             var value = try challenge(first)

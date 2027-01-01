@@ -63,10 +63,23 @@ struct FriendChallenge: Codable, Equatable, Sendable, Identifiable {
         return first.seconds < other.seconds ? creator : responder
     }
 
+    /// The other player the challenge names.
+    func counterpart(of player: String) -> String { player == creator ? invitee : creator }
+
+    /// Whether the match is between exactly the two players named here, with me
+    /// as one of them. `participants` are the match's player IDs; a slot Game
+    /// Center has not resolved is nil, accepted only for my own challenge while
+    /// the friend has not started it.
+    func admits(local: String, participants: [String?]) -> Bool {
+        guard participants.count == 2, local == creator || local == invitee,
+              let mine = participants.firstIndex(of: local) else { return false }
+        let other = participants[1 - mine]
+        return other == counterpart(of: local) || (other == nil && local == creator && responder == nil)
+    }
+
     /// Stamps the friend's one attempt. The first start stands.
     mutating func begin(by player: String, at date: Date) throws {
-        guard creatorResult != nil, !player.isEmpty, player != creator,
-              responder == nil || responder == player else { throw Problem.notAllowed }
+        guard creatorResult != nil, player == invitee else { throw Problem.notAllowed }
         guard responder == nil else { return }
         responder = player
         responderStarted = date
@@ -97,7 +110,8 @@ struct FriendChallenge: Codable, Equatable, Sendable, Identifiable {
               value.engineRevision == LocalDailyPlan.engineRevision else { throw Problem.otherVersion }
         guard !value.creator.isEmpty, !value.invitee.isEmpty, value.invitee != value.creator,
               value.puzzle.family.dailySupported.contains(value.puzzle.difficulty),
-              (value.responder == nil) == (value.responderStarted == nil), value.responder != value.creator,
+              (value.responder == nil) == (value.responderStarted == nil),
+              value.responder == nil || value.responder == value.invitee,
               value.responder == nil || value.creatorResult != nil,
               value.responderResult == nil || value.responder != nil,
               [value.creatorResult, value.responderResult].allSatisfy({ $0.map { secondsRange.contains($0.seconds) } ?? true })

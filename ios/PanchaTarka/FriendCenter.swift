@@ -214,7 +214,9 @@ final class FriendCenter {
                 let stored: Data?
                 do { stored = try await game.loadMatchData() } catch { incomplete = true; continue }
                 let data = stored ?? Data()
-                guard let challenge = try? FriendChallenge.decode(data) else {
+                // One that names other players than its match is not playable either.
+                guard let challenge = try? FriendChallenge.decode(data),
+                      admits(challenge, in: game, scope: scope) else {
                     skipped.append(Unreadable(game: game, data: data, scope: scope))
                     continue
                 }
@@ -239,8 +241,23 @@ final class FriendCenter {
     private func latest(_ matchID: String, scope: SocialAccountScope) async -> Item? {
         guard let game = try? await GKTurnBasedMatch.load(withID: matchID), owns(game, scope: scope),
               let data = try? await game.loadMatchData(),
-              let challenge = try? FriendChallenge.decode(data) else { return nil }
+              let challenge = try? FriendChallenge.decode(data),
+              admits(challenge, in: game, scope: scope) else { return nil }
         return Item(game: game, challenge: challenge, scope: scope)
+    }
+
+    private func admits(_ challenge: FriendChallenge, in game: GKTurnBasedMatch, scope: SocialAccountScope) -> Bool {
+        challenge.admits(local: scope.identity, participants: game.participants.map { $0.player?.gamePlayerID })
+    }
+
+    /// Friends-only, checked again at each write: the account may play with
+    /// others and the other player is on its friend list. Anything unconfirmed
+    /// is refused.
+    private func mayPlay(_ item: Item) async -> Bool {
+        await loadFriends(asking: true)
+        let other = item.challenge.counterpart(of: item.scope.identity)
+        return isCurrent(item.scope) && !isRestricted && friendsAccess == .allowed
+            && friends.contains { $0.gamePlayerID == other }
     }
 
     /// Accepts a match made in code, which still counts its recipient as
@@ -278,7 +295,7 @@ final class FriendCenter {
             created = game
             guard owns(game, scope: scope) else { return nil }
             let others = game.participants.filter { $0.player?.gamePlayerID != scope.identity }
-            guard !others.isEmpty, others.allSatisfy({ $0.player == nil || $0.player?.gamePlayerID == friend }) else {
+            guard others.count == 1, others.allSatisfy({ $0.player == nil || $0.player?.gamePlayerID == friend }) else {
                 return nil
             }
             let challenge = FriendChallenge(puzzle: puzzle, creator: scope.identity, invitee: friend, started: Date())
@@ -297,7 +314,8 @@ final class FriendCenter {
         let scope = item.scope
         guard isCurrent(scope), !isRestricted, busy.insert(item.id).inserted else { return nil }
         defer { busy.remove(item.id) }
-        guard let current = await latest(item.id, scope: scope), current.needsMe else { return nil }
+        guard let current = await latest(item.id, scope: scope), current.needsMe,
+              await mayPlay(current) else { return nil }
         if current.myStart != nil { return current }
         guard let game = await accepted(current) else { return nil }
         var challenge = current.challenge
@@ -319,7 +337,7 @@ final class FriendCenter {
         defer { busy.remove(item.id) }
         guard let current = await latest(item.id, scope: scope) else { return false }
         if current.challenge.result(of: scope.identity) != nil { return true }
-        guard current.needsMe, let game = await accepted(current) else { return false }
+        guard current.needsMe, await mayPlay(current), let game = await accepted(current) else { return false }
         var challenge = current.challenge
         do {
             try challenge.record(result, by: scope.identity)
