@@ -341,7 +341,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     DailyBoardRenderer(state: adapter.state, revision: adapter.token.revision,
                                        notesKey: "panchatarka.daily.notes.\(slot.family.rawValue).\(slot.difficulty.rawValue)",
                                        notesBoard: "\(slot.day.year)-\(slot.day.month)-\(slot.day.day)-\(slot.requestedSeed)",
-                                       disabled: busy || expired || requiresReload, perform: perform)
+                                       disabled: busy || expired || requiresReload, perform: { perform($0) })
                     if adapter.isComplete {
                         PanchaSolvedCard(title: setFinished ? "All five solved!" : "Solved!", detail: solvedDetail,
                                          nextTitle: "Back to Today", next: { dismiss() })
