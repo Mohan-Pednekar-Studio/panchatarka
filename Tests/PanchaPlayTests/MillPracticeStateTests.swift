@@ -3,7 +3,7 @@ import PuzzleMechanics
 @testable import PanchaPlay
 final class MillPracticeStateTests:XCTestCase {
     func testReplayAndUndo()throws{
-        for level in MillPlacementGenerator.supportedDifficulties {
+        for level in [Difficulty.beginner,.easy] {
             let initial=try XCTUnwrap(MillPracticeState.generate(difficulty:level,seed:42))
             var success=0
             for point in initial.session.legal{

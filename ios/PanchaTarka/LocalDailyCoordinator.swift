@@ -19,7 +19,7 @@ struct LocalDailyReadySession: Equatable, Sendable {
 
 /// App-side orchestration, not yet connected to UI. Own a caller-provided
 /// app-private file backend and explicit clock. Generation is detached from
-/// the UI, with at most today's two supported band preparations cached.
+/// the UI, with at most today's supported band preparations cached.
 /// Every mutation reopens/replays durable data and uses atomic CAS.
 actor LocalDailyCoordinator {
     enum Failure: Error, Equatable {

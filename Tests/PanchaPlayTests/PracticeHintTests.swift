@@ -29,7 +29,7 @@ final class PracticeHintTests: XCTestCase {
     }
 
     func testHintsAloneSolveEveryTacticalBand() throws {
-        for difficulty in [Difficulty.beginner, .easy] {
+        for difficulty in [Difficulty.beginner, .easy, .medium] {
             var hunt = try first { HuntPracticeState.generate(difficulty: difficulty, seed: $0) }
             while case .hunt(let from, let to)? = hunt.hint { XCTAssertNotNil(hunt.play(from: from, to: to)) }
             XCTAssertEqual(hunt.session.status, .won)

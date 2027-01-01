@@ -114,6 +114,7 @@ struct PanchaHeaderTool: View {
 struct PanchaTool: View {
     let title: String
     let symbol: String
+    var isOn = false
     let action: () -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
@@ -130,12 +131,15 @@ struct PanchaTool: View {
             .foregroundStyle(palette.ink)
             .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
             .padding(.vertical, 8)
-            .background(palette.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.line))
+            .background(isOn ? palette.gold.opacity(0.32) : palette.tint,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(isOn ? palette.gold : palette.line, lineWidth: isOn ? 2 : 1))
             .contentShape(Rectangle())
             .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(PanchaPressStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -218,7 +222,7 @@ struct PanchaDifficultyBar: View {
             ForEach(levels) { level in
                 let active = level == selected
                 Button { choose(level) } label: {
-                    HStack(spacing: 6) {
+                    VStack(spacing: 3) {
                         if meter {
                             PanchaDifficultyBadge(level: level, showsLabel: false)
                                 .accessibilityHidden(true)
@@ -226,12 +230,14 @@ struct PanchaDifficultyBar: View {
                         Text(PanchaDifficultyBadge.title(level))
                             .fixedSize(horizontal: true, vertical: false)
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 6)
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 4)
                     .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
-                    .background(active ? palette.accent : Color.clear, in: Capsule())
+                    .background(active ? palette.accent : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .foregroundStyle(active ? palette.surface : palette.ink)
-                    .contentShape(Capsule())
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PanchaPressStyle())
                 .accessibilityAddTraits(active ? [.isSelected] : [])
@@ -239,7 +245,7 @@ struct PanchaDifficultyBar: View {
             }
         }
         .padding(4)
-        .background(palette.tint, in: Capsule())
+        .background(palette.tint, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var menu: some View {

@@ -25,15 +25,21 @@
   "publicPractice": {
     "magic": [
       "beginner",
-      "easy"
+      "easy",
+      "medium",
+      "hard",
+      "expert"
     ],
     "pandiagonal": [
       "beginner",
-      "easy"
+      "easy",
+      "medium",
+      "hard"
     ],
     "hunt": [
       "beginner",
-      "easy"
+      "easy",
+      "medium"
     ],
     "loop": [
       "beginner",
@@ -47,11 +53,13 @@
     ],
     "relay": [
       "beginner",
-      "easy"
+      "easy",
+      "medium"
     ],
     "mill": [
       "beginner",
-      "easy"
+      "easy",
+      "medium"
     ]
   }
 }

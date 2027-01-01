@@ -1,5 +1,7 @@
 # Product direction
 
+The store listing name is **PanchaTarka: Indian Puzzles**; the home-screen label stays PanchaTarka.
+
 ## The living banyan
 
 Five daily puzzles become five leaves or branches. Discovery journeys visit forests, rivers, ancient cities and places of learning; the personal collection is represented by illustrated manuscripts. The graphic language uses indigo, turmeric gold, terracotta and peacock green, with original geometric motifs. This is a cultural and learning theme, not a religious app or a claim that a puzzle is historically Indian without evidence.

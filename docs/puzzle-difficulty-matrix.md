@@ -4,14 +4,16 @@ PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size o
 
 | Puzzle family | Native name | Beginner | Easy | Medium | Hard | Expert |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| Bhadra Ganita (Magic Square) | भद्रगणित | ✓ | ✓ | — | — | — |
-| Sarvatobhadra (Pandiagonal Magic Square) | सर्वतोभद्र | ✓ | ✓ | — | — | — |
-| Aadu Puli Attam (Goat & Tiger) | ஆடு புலி ஆட்டம் | ✓ | ✓ | — | — | — |
+| Bhadra Ganita (Magic Square) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Sarvatobhadra (Pandiagonal Magic Square) | ✓ | ✓ | ✓ | ✓ | — |
+| Aadu Puli Attam (Goat & Tiger) | ✓ | ✓ | ✓ | — | — |
 | Pulli Kolam-inspired single-loop | புள்ளிக் கோலம் | ✓ | ✓ | — | — | — |
 | Turagapada (Knight’s Tour) | तुरगपद | ✓ | ✓ | ✓ | ✓ | — |
-| Pallanguzhi-inspired relay sowing | பல்லாங்குழி | ✓ | ✓ | — | — | — |
-| Navakankari placement tactics | ಸಾಲು ಮನೆ ಆಟ | ✓ | ✓ | — | — | — |
+| Pallanguzhi-inspired relay sowing | ✓ | ✓ | ✓ | — | — |
+| Navakankari placement tactics | ✓ | ✓ | ✓ | — | — |
 
-The two magic-square types generate unique solutions. Aadu Puli Attam generates a unique winning opening, with one immediate capture or one necessary prerequisite move against every legal defender reply; 32 seeds per supported band passed the shared proof. Bhadra Ganita uses ordinary rows, columns and diagonals, while Sarvatobhadra uses a four-by-four square with all eight cyclic diagonals. The latter's two bands are individually checked by the shared logical-difficulty proof; a 64-seed sample in each band passed. Pulli Kolam-inspired practice qualifies local degree deductions and necessary combined connectivity deductions with 32 procedural anchors per band. Turagapada’s first four bands each passed 3/3 exact generated/replayed anchors (seeds 1, 42, 314); Expert passed 2/3, with generation/replay taking around 27–33 seconds on the accepted seeds. Expert is not offered in this on-demand practice build; prewarming and reliability require separate validation. Pallanguzhi-inspired tactics passed 64 distinct reachable positions per band, with unique direct capture or one necessary prerequisite opening against all legal replies, not raw seed drops. Navakankari placement tactics passed 64 distinct reachable boards per band, classified by direct or necessary setup placement under every legal opponent response including captures. These are engineering proof categories, not empirical ratings.
+Medium for Goat & Tiger, relay sowing and mill placement is a forced win in three turns with one winning opening. Magic Square Medium to Expert are 4×4 boards; a seed without a proof moves to the next derived seed. Sarvatobhadra Medium and Hard are three or four clue boards graded by the common ladder. Today offers Beginner, Easy and Medium.
+
+The two magic-square types generate unique solutions. Aadu Puli Attam generates a unique winning opening, with one immediate capture or one necessary prerequisite move against every legal defender reply; 32 seeds per supported band passed the shared proof. Bhadra Ganita uses ordinary rows, columns and diagonals, while Sarvatobhadra uses a four-by-four square with all eight cyclic diagonals. The latter's first two bands are individually checked by the shared logical-difficulty proof; a 64-seed sample in each band passed. Pulli Kolam-inspired practice qualifies local degree deductions and necessary combined connectivity deductions with 32 procedural anchors per band. Turagapada’s first four bands each passed 3/3 exact generated/replayed anchors (seeds 1, 42, 314); Expert passed 2/3, with generation/replay taking around 27–33 seconds on the accepted seeds. Expert is not offered in this on-demand practice build; prewarming and reliability require separate validation. Pallanguzhi-inspired tactics passed 64 distinct reachable positions per band, with unique direct capture or one necessary prerequisite opening against all legal replies, not raw seed drops. Navakankari placement tactics passed 64 distinct reachable boards per band, classified by direct or necessary setup placement under every legal opponent response including captures. These are engineering proof categories, not empirical ratings.
 
 Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Native practice only; neither daily or competitive access nor Android gameplay is implied.

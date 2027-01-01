@@ -89,7 +89,7 @@ enum LocalDailyPersistence {
         if let existing {
             guard let stored = try? JSONDecoder().decode(LocalDailyStoredRecord.self, from: existing),
                   stored.schemaVersion == 1, stored.revision > 0,
-                  stored.admission == prepared.admission,
+                  stored.admission.matches(prepared.admission),
                   let progress = LocalDailyProgress.restore(stored.snapshot, prepared: prepared,
                                                            at: date, calendar: calendar) else { return .corrupt }
             return .opened(.init(prepared: prepared, profile: profile, progress: progress,

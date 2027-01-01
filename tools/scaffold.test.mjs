@@ -165,7 +165,7 @@ test('Aadu Puli Attam practice uses the reviewed neutral tactical engine and iso
   assert.match(state,/HuntPracticeGenerator\.replay/);
   assert.match(state,/session\.play\(from: from, to: to\)/);
   assert.match(read('Package.swift'),/"HuntPracticeState.swift"/);
-  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Aadu Puli Attam.*✓ \| ✓ \| — \| — \| —/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Aadu Puli Attam.*✓ \| ✓ \| ✓ \| — \| —/);
 })
 
 test('Kolam-inspired practice uses actual loop rule validation and an isolated durable snapshot',()=>{
@@ -197,7 +197,7 @@ test('Turagapada practice uses calibrated accepted-seed replay, independent stat
   assert.match(app,/KnightPracticeView\(\)/);
   assert.match(view,/Select number/);
   assert.match(view,/Select square/);
-  assert.match(view,/frame\(width:44,height:44\)/);
+  assert.match(view,/PanchaNumberPad\(/);
   assert.match(view,/onDisappear\{generation=UUID\(\)\}/);
   assert.match(state,/panchatarka\.practice\.knights-tour\.v1/);
   assert.match(state,/CalibratedPuzzleGenerator\.generate/);
@@ -220,7 +220,7 @@ test('Pallanguzhi-inspired local practice is separately selectable and replayabl
   assert.match(state,/panchatarka\.practice\.relay-sowing\.v1/);
   assert.match(state,/RelaySowingPracticeGenerator\.replay/);
   assert.match(read('Package.swift'),/"RelayPracticeState.swift"/);
-  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Pallanguzhi-inspired relay sowing.*✓ \| ✓ \| — \| — \| —/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Pallanguzhi-inspired relay sowing.*✓ \| ✓ \| ✓ \| — \| —/);
 });
 
 test('Navakankari placement tactics use independent deterministic replay and real board lines',()=>{
@@ -237,7 +237,7 @@ test('Navakankari placement tactics use independent deterministic replay and rea
   assert.match(state,/panchatarka\.practice\.mill-placement\.v1/);
   assert.match(state,/MillPlacementGenerator\.replay/);
   assert.match(read('Package.swift'),/"MillPracticeState.swift"/);
-  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Navakankari placement tactics.*✓ \| ✓ \| — \| — \| —/);
+  assert.match(read('docs/puzzle-difficulty-matrix.md'),/Navakankari placement tactics.*✓ \| ✓ \| ✓ \| — \| —/);
 });
 
 
@@ -279,7 +279,7 @@ test('local daily admission uses immutable engine pins and opt-in heavier covera
   assert.match(coverage, /environment\["PANCHATARKA_FULL_DAILY_COVERAGE"\] == "1"/);
   const persistence = read('ios/PanchaTarka/LocalDailyPersistence.swift');
   assert.match(persistence, /compareAndSwap/);
-  assert.match(persistence, /stored.admission == prepared.admission/);
+  assert.match(persistence, /stored.admission.matches\(prepared.admission\)/);
   assert.doesNotMatch(persistence, /UserDefaults|\.practice\.|URLSession|Date\(\)/);
 });
 

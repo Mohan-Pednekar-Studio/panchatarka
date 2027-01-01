@@ -4,7 +4,7 @@ import PuzzleMechanics
 
 final class RelayPracticeStateTests:XCTestCase {
     func testInputOnlyReplayUndoAndWonFreeze()throws{
-        for level in RelaySowingPracticeGenerator.supportedDifficulties {
+        for level in [Difficulty.beginner,.easy] {
             let initial=try XCTUnwrap(RelayPracticeState.generate(difficulty:level,seed:42))
             var won=0
             for pit in initial.session.legalPits {

@@ -47,12 +47,14 @@ struct RelayPracticeView:View {
                 if game.session.status == .playing && !animating {
                     Text("Tap a highlighted pit to sow.").font(.headline).multilineTextAlignment(.center)
                     Text("Follow the relay around the board.").font(.subheadline).multilineTextAlignment(.center)
-                    Menu{
-                        ForEach(game.session.legalPits,id:\.self){pit in
-                            Button("Pit \(pit+1), \(game.session.pits[pit]) seeds"){play(pit)}
-                        }
-                    }label:{Label("Select pit",systemImage:"hand.point.up.left").frame(minHeight:44)}
-                        .disabled(locked)
+                    PanchaMoveList {
+                        Menu{
+                            ForEach(game.session.legalPits,id:\.self){pit in
+                                Button("Pit \(pit+1), \(game.session.pits[pit]) seeds"){play(pit)}
+                            }
+                        }label:{Label("Select pit",systemImage:"hand.point.up.left").frame(minHeight:44)}
+                            .disabled(locked)
+                    }
                 } else if animating {
                     Text("Sowing…").font(.subheadline).accessibilityLabel("Sowing move")
                 } else if game.session.status == .failed {
@@ -83,7 +85,7 @@ struct RelayPracticeView:View {
                         VStack(alignment:.leading,spacing:14){
                             Text("Pallanguzhi").font(.title.bold())
                             Text("Choose a nonempty pit in your row. Drop each seed into the next pit along the ring, continuing on the opposite row. After dropping the last seed, lift the seeds in the following pit and relay again. If that pit is empty, collect the seeds in the pit after it and end your turn.")
-                            Text("This modern tactical practice starts late in a round. Collect the additional target in one or two turns. The opponent chooses a legal response that makes your next capture as difficult as possible. Some regional games have other capture or refill rules; those are not part of this practice.")
+                            Text("This modern tactical practice starts late in a round. Collect the additional target within the turns shown. The opponent chooses a legal response that makes your next capture as difficult as possible. Some regional games have other capture or refill rules; those are not part of this practice.")
                         }.padding(20)
                     }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])

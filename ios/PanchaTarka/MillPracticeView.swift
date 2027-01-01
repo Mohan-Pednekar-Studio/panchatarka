@@ -36,22 +36,21 @@ struct MillPracticeView:View {
                 Button("Try another"){request(difficulty)}.buttonStyle(.bordered).disabled(loading)
             }
             if let game{
-                VStack(alignment:.leading,spacing:4){
-                    Text(game.session.status == .won ? "Solved!" : game.session.status == .failed ? "No mill formed" : "Form a mill in \(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s")").font(.headline)
-                    Text("Three stones in one connected line").font(.subheadline)
-                }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
-                    .background(green.opacity(scheme == .dark ? 0.5:0.14),in:RoundedRectangle(cornerRadius:16))
+                PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "No mill formed" : "Form a mill",
+                                 detail: "\(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s") left")
                 board(game)
                 if game.session.status == .won { PanchaSolvedCard(next: { request(game.session.puzzle.difficulty) }) }
                 HStack{Label("Your stones",systemImage:"circle.circle").foregroundStyle(gold);Spacer();Label("Opponent",systemImage:"diamond.circle")}.font(.subheadline)
                 if game.session.status == .playing {
                     Text("Your turn · place a stone").font(.headline)
-                    Menu{
-                        ForEach(game.session.legal,id:\.self){p in
-                            Button(pointName(p)){place(p)}
-                        }
-                    }label:{Label("Select intersection",systemImage:"hand.point.up.left").frame(minHeight:44)}
-                        .disabled(loading)
+                    PanchaMoveList {
+                        Menu{
+                            ForEach(game.session.legal,id:\.self){p in
+                                Button(pointName(p)){place(p)}
+                            }
+                        }label:{Label("Select intersection",systemImage:"hand.point.up.left").frame(minHeight:44)}
+                            .disabled(loading)
+                    }
                 }else if game.session.status == .failed{
                     Text("Not this one. Tap Undo.").font(.headline)
                 }
@@ -77,7 +76,7 @@ struct MillPracticeView:View {
                         VStack(alignment:.leading,spacing:12){
                             Text("Navakankari").font(.title.bold())
                             Text("Place a stone on an empty intersection. Form three stones along a single complete marked side of a square or along a connecting spoke. Diagonal lines do not count.")
-                            Text("The starting positions are reachable during the placement phase. In this practice, form a new mill in one or two placements. After an unsuccessful first placement, the opponent places a stone and may remove one of yours if it forms a mill. A protected stone is removed only when no unprotected stone remains. The game ends at your first new mill, not a complete match.")
+                            Text("The starting positions are reachable during the placement phase. In this practice, form a new mill within the placements shown. After an unsuccessful first placement, the opponent places a stone and may remove one of yours if it forms a mill. A protected stone is removed only when no unprotected stone remains. The game ends at your first new mill, not a complete match.")
                         }.padding(20)
                     }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])
