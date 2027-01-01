@@ -28,7 +28,7 @@ struct MillPracticeState:Sendable {
         guard let t=session.play(point:point) else{return nil};inputs.append(point);return t
     }
     static func restore(_ snapshot:Snapshot)->Self?{
-        guard snapshot.family==family,snapshot.inputs.count<=2,
+        guard snapshot.family==family,snapshot.inputs.count<=3,
               let p=MillPlacementGenerator.replay(recipeVersion:snapshot.recipeVersion,difficulty:snapshot.difficulty,seed:snapshot.seed)
         else{return nil}
         var result=Self(puzzle:p)

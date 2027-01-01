@@ -30,7 +30,7 @@ final class LocalDailyTests: XCTestCase {
     func testUniqueEligibleFamiliesAndNoUnsupportedBandFallback() throws {
         let calendar = try XCTUnwrap(LocalDailyCalendar(timeZoneID: "Etc/UTC"))
         let now = date("2026-12-30T12:00:00Z")
-        for band in [Difficulty.beginner, .easy] {
+        for band in [Difficulty.beginner, .easy, .medium] {
             let plan = try XCTUnwrap(LocalDailyPlan.make(at: now, calendar: calendar, difficulty: band))
             XCTAssertEqual(plan.slots.count, 5)
             XCTAssertEqual(Set(plan.slots.map(\.family)).count, 5)
@@ -38,7 +38,7 @@ final class LocalDailyTests: XCTestCase {
             XCTAssertTrue(plan.slots.allSatisfy { $0.difficulty == band })
             XCTAssertEqual(plan.slots.map(\.ordinal), Array(0..<5))
         }
-        for band in [Difficulty.medium, .hard, .expert] {
+        for band in [Difficulty.hard, .expert] {
             XCTAssertNil(LocalDailyPlan.make(at: now, calendar: calendar, difficulty: band))
         }
     }

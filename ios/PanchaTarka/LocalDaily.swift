@@ -63,10 +63,10 @@ extension PracticeFamily {
 struct LocalDailyPlan: Sendable {
     static let version = 1
     static let puzzleCount = 5
-    // The engine revision daily v1 was admitted with, stored in saved days. It
-    // stays put while a newer package pin leaves every v1 generator unchanged;
-    // change it only with an explicit daily version migration.
-    static let engineRevision = "f8bcdc6a8be4d811017706b774f4b05a1a41607a"
+    // The engine revision saved days are admitted with. It stays put while a
+    // newer package pin leaves every daily v1 generator unchanged; change it
+    // only with an explicit daily version migration.
+    static let engineRevision = "66ffb9317d118028d5984c42f2714383a89c3950"
     // Version 1 intentionally freezes the admitted family list: adding a
     // family, changing calibration or modifying generation requires a reviewed
     // version migration rather than silently replacing previously offered days.
@@ -96,8 +96,8 @@ struct LocalDailyPlan: Sendable {
         return value ^ (value >> 31)
     }
 
-    /// A band must have five distinct eligible families. Medium/Hard currently
-    /// have only one; return unavailable, not easier substitute puzzles.
+    /// A band must have five distinct eligible families. Hard and Expert have
+    /// fewer; return unavailable, not easier substitute puzzles.
     static func make(at date: Date, calendar: LocalDailyCalendar, difficulty: Difficulty) -> Self? {
         guard let day = calendar.day(at: date) else { return nil }
         let eligible = familiesV1.filter { $0.dailySupported.contains(difficulty) }
@@ -194,6 +194,16 @@ struct LocalDailyAdmission: Codable, Equatable, Sendable {
     let day: LocalDailyDay
     let difficulty: Difficulty
     let receipts: [Receipt]
+
+    /// Engine revisions whose Beginner and Easy boards are identical to the
+    /// current pin, so a day saved before an app update still opens.
+    static let carriedEngineRevisions: Set<String> = ["f8bcdc6a8be4d811017706b774f4b05a1a41607a"]
+
+    func matches(_ current: Self) -> Bool {
+        self == current || (Self.carriedEngineRevisions.contains(engineRevision)
+            && version == current.version && day == current.day
+            && difficulty == current.difficulty && receipts == current.receipts)
+    }
 }
 
 /// Atomic preparation of all five validated unsolved boards.

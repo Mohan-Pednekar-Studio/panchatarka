@@ -41,39 +41,35 @@ struct HuntPracticeView: View {
                 Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(busy)
             }
             if let game=practice {
-                HStack {
-                    Text(game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat")
-                        .font(.headline)
-                    Spacer()
-                    Text("\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s")").font(.subheadline.monospacedDigit())
-                }
-                .padding(12).frame(maxWidth:.infinity)
-                .background(forest,in:RoundedRectangle(cornerRadius:12))
+                PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat",
+                                 detail: "\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s") left")
                 board(game)
                 if game.session.status == .won { PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) }) }
                 if game.session.status == .playing {
                     Text(notice ?? "Tap a tiger, then an empty point.").font(.subheadline).multilineTextAlignment(.center)
-                    // Visible full-size route for smaller screens and VoiceOver.
+                    // Full-size route for smaller screens and VoiceOver.
                     // List every legal move for the selected tiger, never the answer.
-                    if let selected {
-                        let legal=game.session.legalMoves.filter{$0.from==selected}
-                        if !legal.isEmpty {
-                            Menu {
-                                ForEach(legal.indices,id:\.self) { i in
-                                    let move=legal[i]
-                                    Button("Move to point \(move.to+1)") { perform(from:selected,to:move.to) }
-                                }
-                            } label: {
-                                Label("Legal destinations",systemImage:"arrow.turn.down.right").frame(minHeight:44)
-                            }.disabled(busy)
+                    PanchaMoveList {
+                        Menu {
+                            ForEach(game.session.board.hunters,id:\.self) { tiger in
+                                Button("Tiger at point \(tiger+1)") { selected=tiger;notice=nil }
+                            }
+                        } label: { Label("Select tiger",systemImage:"hand.point.up.left").frame(minHeight:44) }
+                        .disabled(busy)
+                        if let selected {
+                            let legal=game.session.legalMoves.filter{$0.from==selected}
+                            if !legal.isEmpty {
+                                Menu {
+                                    ForEach(legal.indices,id:\.self) { i in
+                                        let move=legal[i]
+                                        Button("Move to point \(move.to+1)") { perform(from:selected,to:move.to) }
+                                    }
+                                } label: {
+                                    Label("Legal destinations",systemImage:"arrow.turn.down.right").frame(minHeight:44)
+                                }.disabled(busy)
+                            }
                         }
                     }
-                    Menu {
-                        ForEach(game.session.board.hunters,id:\.self) { tiger in
-                            Button("Tiger at point \(tiger+1)") { selected=tiger;notice=nil }
-                        }
-                    } label: { Label("Select tiger",systemImage:"hand.point.up.left").frame(minHeight:44) }
-                    .disabled(busy)
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
@@ -125,12 +121,14 @@ struct HuntPracticeView: View {
                     let tiger=game.session.board.hunters.contains(i)
                     let goat=game.session.board.herd.contains(i)
                     let role=tiger ? "Tiger":goat ? "Goat":"Empty"
+                    let reachable:Bool=selected.map{from in game.session.legalMoves.contains{$0.from==from && $0.to==i}} ?? false
                     let gap=points.indices.filter{$0 != i}.map{hypot(points[$0].x-points[i].x,points[$0].y-points[i].y)}.min() ?? 44
                     let tap=min(44,max(22,gap-2))
                     Button { tapPoint(i,game:game) } label:{
                         ZStack {
                             Circle().fill(tiger ? Color(red:0.84,green:0.64,blue:0.30):goat ? Color(red:0.84,green:0.90,blue:0.78):forest)
                             Circle().strokeBorder(selected==i ? PanchaPalette(scheme).alert:lineColor,lineWidth:selected==i ? 3:1.5)
+                            if reachable { Circle().fill(PanchaPalette(scheme).alert.opacity(0.55)).padding(-5) }
                             if tiger || goat { HuntToken(tiger:tiger).foregroundStyle(Color(red:0.12,green:0.24,blue:0.20)).padding(5) }
                         }
                         .frame(width:tiger || goat ? 27:12,height:tiger || goat ? 27:12)

@@ -50,7 +50,7 @@ final class LocalDailyCoverageTests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: timezone))
         let anchor = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-30T06:00:00Z"))
-        let eligibleBands: [Difficulty] = [.beginner, .easy]
+        let eligibleBands: [Difficulty] = [.beginner, .easy, .medium]
         for band in eligibleBands {
             var families: Set<PracticeFamily> = []
             var acceptedDays = 0
@@ -94,7 +94,7 @@ final class LocalDailyCoverageTests: XCTestCase {
             print("DAILY-SUMMARY \(band.rawValue) days=\(acceptedDays)/14 boards=\(acceptedBoards)/70 adjusted=\(adjustedSeeds) families=\(families.map(\.rawValue).sorted().joined(separator: ","))")
             XCTAssertEqual(acceptedDays, 14)
             XCTAssertEqual(acceptedBoards, 70)
-            XCTAssertEqual(families, Set(LocalDailyPlan.familiesV1))
+            XCTAssertEqual(families, Set(LocalDailyPlan.familiesV1.filter { band != .medium || $0 != .loop }))
         }
     }
 }

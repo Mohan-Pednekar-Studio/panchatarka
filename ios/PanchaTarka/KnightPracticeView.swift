@@ -12,6 +12,8 @@ struct KnightPracticeView:View {
     @State private var failed=false
     @State private var restoreFailed=false
     @State private var checking=false
+    @State private var noteMode=false
+    @State private var notes=PanchaNotes(puzzle:"")
     @State private var confirmNew=false
     @State private var rules=false
     @State private var opened=false
@@ -60,6 +62,8 @@ struct KnightPracticeView:View {
                     }.disabled(!game.canUndo || busy)
                     PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
                         .disabled(selectedCell==nil || busy)
+                    PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
+                        .disabled(game.solved || busy)
                     PanchaHintTool(next: hint, apply: applyHint)
                         .disabled(game.solved || busy)
                 }
@@ -150,7 +154,7 @@ struct KnightPracticeView:View {
         let n = game.puzzle.size
         let given = game.puzzle.givens[index] != nil
         let selected = selectedCell == index
-        return KnightBoardCell(value: game.entries[index], row: index / n + 1,
+        return KnightBoardCell(value: game.entries[index], notes: notes[index], row: index / n + 1,
                                column: index % n + 1, minimum: minimum,
                                given: given, conflict: conflict, selected: selected,
                                unavailable: given || game.solved || busy,
@@ -160,10 +164,11 @@ struct KnightPracticeView:View {
         }
     }
     private func keypad(_ game:KnightPracticeState)->some View{
-        VStack(spacing:4){
-            VStack(alignment:.leading,spacing:0){
-                Text(selectionContext(game)).font(.subheadline)
-                HStack{
+        VStack(spacing:6){
+            Text(selectionContext(game)).font(.subheadline).multilineTextAlignment(.center)
+            PanchaNumberPad(symbols:game.puzzle.symbols,used:Set(game.entries.compactMap{$0}),
+                            chosen:chosen,noteMode:noteMode,disabled:busy) { select($0) }
+            PanchaMoveList {
                 Menu("Select number") {
                     ForEach(game.unused,id:\.self){v in Button(String(v)){select(v)}}
                 }.frame(minHeight:44).disabled(game.unused.isEmpty || busy)
@@ -174,20 +179,7 @@ struct KnightPracticeView:View {
                         }
                     }
                 }.frame(minHeight:44).disabled(busy || game.solved)
-                Spacer(minLength:0)
-                }
             }
-            ScrollView(.horizontal,showsIndicators:true){
-                LazyHGrid(rows:[GridItem(.fixed(44)),GridItem(.fixed(44))],spacing:7){
-                    ForEach(game.unused,id:\.self){v in
-                        Button{select(v)}label:{
-                            Text(String(v)).font(.headline.monospacedDigit())
-                                .frame(width:44,height:44).background(chosen==v ? gold.opacity(0.3):Color.clear,in:RoundedRectangle(cornerRadius:7))
-                        }.buttonStyle(.bordered).accessibilityLabel("Choose \(v)")
-                            .accessibilityAddTraits(chosen==v ? [.isSelected]:[])
-                    }
-                }
-            }.frame(height:95)
         }
     }
     private func selectionContext(_ game: KnightPracticeState) -> String {
@@ -201,8 +193,20 @@ struct KnightPracticeView:View {
 
     private func select(_ value:Int){chosen=value;if selectedCell != nil{edit(value)}}
     private func edit(_ value:Int?){
-        guard !busy,let cell=selectedCell,game?.enter(value,at:cell)==true else{return}
+        guard !busy,let cell=selectedCell,let current=game,current.editable(cell) else{return}
+        if noteMode,let value{
+            if current.entries[cell]==nil{notes.toggle(value,at:cell);saveNotes()}
+            chosen=nil;return
+        }
+        if value==nil{notes.clear(cell);saveNotes()}
+        guard game?.enter(value,at:cell)==true else{return}
+        notes.clear(cell);saveNotes()
         chosen=nil;selectedCell=nil;checking=false;save()
+    }
+    private static let notesKey=KnightPracticeState.saveKey+".notes"
+    private func saveNotes(){notes.save(key:Self.notesKey)}
+    private func loadNotes(_ game:KnightPracticeState){
+        notes = .load(key:Self.notesKey,puzzle:"\(game.puzzle.difficulty.rawValue)-\(game.puzzle.seed)")
     }
     private func hint()->LocalDailyMove?{
         guard let game else{return nil}
@@ -211,7 +215,7 @@ struct KnightPracticeView:View {
     }
     private func applyHint(_ move:LocalDailyMove){
         guard !busy,case .knightEnter(let index,let value)=move,game?.enter(value,at:index)==true else{return}
-        chosen=nil;selectedCell=index;checking=false;save()
+        notes.clear(index);saveNotes();chosen=nil;selectedCell=index;checking=false;save()
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}
@@ -219,7 +223,7 @@ struct KnightPracticeView:View {
     }
     private func propose(_ difficulty:Difficulty){
         guard !busy else{return};level=difficulty
-        if game?.hasProgress==true || restoreFailed{confirmNew=true}else{load(difficulty)}
+        if game?.hasProgress==true || !notes.isEmpty || restoreFailed{confirmNew=true}else{load(difficulty)}
     }
     private func load(_ difficulty:Difficulty){
         level=difficulty;busy=true;failed=false;restoreFailed=false
@@ -227,7 +231,7 @@ struct KnightPracticeView:View {
         Task{@MainActor in
             let candidate=await Task.detached(priority:.userInitiated){KnightPracticeState.generate(difficulty:difficulty,seed:seed)}.value
             guard generation==token else{return};busy=false
-            if let candidate{game=candidate;chosen=nil;selectedCell=nil;checking=false;save()}
+            if let candidate{game=candidate;loadNotes(candidate);chosen=nil;selectedCell=nil;checking=false;save()}
             else{failed=true;restoreFailed=game==nil && UserDefaults.standard.data(forKey:KnightPracticeState.saveKey) != nil}
         }
     }
@@ -239,7 +243,7 @@ struct KnightPracticeView:View {
             return KnightPracticeState.restore(snapshot)
         }.value
         guard generation==token else{return};busy=false
-        if let restored{game=restored;level=restored.puzzle.difficulty}
+        if let restored{game=restored;loadNotes(restored);level=restored.puzzle.difficulty}
         else{failed=true;restoreFailed=true}
     }
 }
@@ -249,6 +253,7 @@ struct KnightPracticeView:View {
 /// Swift's type-checker out of the grid's deeply nested result builder.
 private struct KnightBoardCell: View {
     let value: Int?
+    let notes: [Int]
     let row: Int
     let column: Int
     let minimum: CGFloat
@@ -270,7 +275,7 @@ private struct KnightBoardCell: View {
     }
 
     private var spokenLabel: String {
-        let number: String = value.map { String($0) } ?? "empty"
+        let number: String = PanchaNotes.spoken(value, notes: notes)
         return "Row \(row), column \(column), \(number)"
             + (given ? ", given" : "") + (conflict ? ", rule conflict" : "")
     }
@@ -283,11 +288,7 @@ private struct KnightBoardCell: View {
     }
 
     private var tile: some View {
-        let text: String = value.map { String($0) } ?? " "
-        return Text(text)
-            .font(.headline.monospacedDigit())
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+        PanchaCellText(value: value, notes: notes)
             .frame(maxWidth: .infinity, minHeight: minimum)
             .aspectRatio(1, contentMode: .fit)
             .frame(minWidth: minimum, minHeight: minimum)
