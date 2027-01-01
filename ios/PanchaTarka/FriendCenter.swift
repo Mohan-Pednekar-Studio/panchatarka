@@ -135,31 +135,35 @@ final class FriendCenter {
     }
 
     /// Friend names are read only after the player allows it. A late answer
-    /// for a signed-out or switched account is discarded.
-    func loadFriends(asking: Bool) async {
+    /// for a signed-out or switched account is discarded. True only when this
+    /// call itself read the current list; a superseded call returns false.
+    @discardableResult
+    func loadFriends(asking: Bool) async -> Bool {
         syncIdentity()
-        guard let token = friendsFence.begin(identity: Self.actualAccount) else { return }
+        guard let token = friendsFence.begin(identity: Self.actualAccount) else { return false }
         guard let access = await friendsPermission() else {
-            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return }
+            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
             friends = []; friendsAccess = .failed
-            return
+            return false
         }
-        guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return }
+        guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
         friendsAccess = access
         guard access == .allowed || (access == .notAsked && asking) else {
             friends = []
-            return
+            return false
         }
         do {
             let loaded = try await GKLocalPlayer.local.loadFriends()
-            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return }
+            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
             friends = loaded.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
             friendsAccess = .allowed
+            return true
         } catch {
             let permission = await friendsPermission()
-            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return }
+            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
             friends = []
             friendsAccess = permission == .refused ? .refused : .failed
+            return false
         }
     }
 
@@ -184,11 +188,16 @@ final class FriendCenter {
         }
     }
 
-    /// The name to show for the other player.
+    /// On the friend list as last read. For what is shown; every write checks again.
+    func isFriend(_ id: String) -> Bool {
+        friendsAccess == .allowed && friends.contains { $0.gamePlayerID == id }
+    }
+
+    /// A name is shown only for a confirmed friend.
     func opponentName(_ item: Item) -> String {
-        let id = item.sentByMe ? item.challenge.invitee : item.challenge.creator
-        return item.game.participants.compactMap(\.player).first { $0.gamePlayerID == id }?.displayName
-            ?? friends.first { $0.gamePlayerID == id }?.displayName ?? "A friend"
+        let id = item.challenge.counterpart(of: item.scope.identity)
+        guard isFriend(id) else { return "A player" }
+        return friends.first { $0.gamePlayerID == id }?.displayName ?? "A friend"
     }
 
     /// An attempt of mine this friend has not received yet.
@@ -250,14 +259,18 @@ final class FriendCenter {
         challenge.admits(local: scope.identity, participants: game.participants.map { $0.player?.gamePlayerID })
     }
 
-    /// Friends-only, checked again at each write: the account may play with
-    /// others and the other player is on its friend list. Anything unconfirmed
-    /// is refused.
+    /// Friends-only, read afresh: the account may play with others and this
+    /// player is on its friend list now. Anything unconfirmed is nil.
+    private func verifiedFriend(_ id: String, scope: SocialAccountScope) async -> GKPlayer? {
+        var read = await loadFriends(asking: true)
+        // A routine read can supersede this one, so ask once more.
+        if !read { read = await loadFriends(asking: false) }
+        guard read, isCurrent(scope), !GKLocalPlayer.local.isMultiplayerGamingRestricted else { return nil }
+        return friends.first { $0.gamePlayerID == id }
+    }
+
     private func mayPlay(_ item: Item) async -> Bool {
-        await loadFriends(asking: true)
-        let other = item.challenge.counterpart(of: item.scope.identity)
-        return isCurrent(item.scope) && !isRestricted && friendsAccess == .allowed
-            && friends.contains { $0.gamePlayerID == other }
+        await verifiedFriend(item.challenge.counterpart(of: item.scope.identity), scope: item.scope) != nil
     }
 
     /// Accepts a match made in code, which still counts its recipient as
@@ -274,15 +287,14 @@ final class FriendCenter {
     /// Creates the match and records my start in it before any board is shown.
     /// Returns the attempt this friend is already waiting on, if there is one.
     func begin(_ puzzle: LocalDailyPayload.Identity, to friend: String, scope: SocialAccountScope) async -> Item? {
-        guard isCurrent(scope), !isRestricted, friend != scope.identity,
-              let player = friends.first(where: { $0.gamePlayerID == friend }),
-              busy.insert(friend).inserted else { return nil }
+        guard isCurrent(scope), friend != scope.identity, busy.insert(friend).inserted else { return nil }
         defer { busy.remove(friend) }
         // Never create from a partial or superseded list: it could hide an
         // attempt this friend is already waiting on.
         var reconciled = await refresh()
         if !reconciled { reconciled = await refresh() }
-        guard reconciled, isCurrent(scope) else { return nil }
+        guard reconciled, isCurrent(scope),
+              let player = await verifiedFriend(friend, scope: scope) else { return nil }
         if let item = unsentItem(for: friend) { return item }
         let request = GKMatchRequest()
         request.minPlayers = 2
@@ -296,6 +308,12 @@ final class FriendCenter {
             guard owns(game, scope: scope) else { return nil }
             let others = game.participants.filter { $0.player?.gamePlayerID != scope.identity }
             guard others.count == 1, others.allSatisfy({ $0.player == nil || $0.player?.gamePlayerID == friend }) else {
+                return nil
+            }
+            // Permission or the friendship may have changed while Game Center
+            // made the match.
+            guard await verifiedFriend(friend, scope: scope) != nil, owns(game, scope: scope) else {
+                await quit(game, data: Data(), scope: scope)
                 return nil
             }
             let challenge = FriendChallenge(puzzle: puzzle, creator: scope.identity, invitee: friend, started: Date())
@@ -317,7 +335,7 @@ final class FriendCenter {
         guard let current = await latest(item.id, scope: scope), current.needsMe,
               await mayPlay(current) else { return nil }
         if current.myStart != nil { return current }
-        guard let game = await accepted(current) else { return nil }
+        guard let game = await accepted(current), await mayPlay(current) else { return nil }
         var challenge = current.challenge
         do {
             try challenge.begin(by: scope.identity, at: Date())
@@ -337,7 +355,8 @@ final class FriendCenter {
         defer { busy.remove(item.id) }
         guard let current = await latest(item.id, scope: scope) else { return false }
         if current.challenge.result(of: scope.identity) != nil { return true }
-        guard current.needsMe, await mayPlay(current), let game = await accepted(current) else { return false }
+        guard current.needsMe, await mayPlay(current), let game = await accepted(current),
+              await mayPlay(current) else { return false }
         var challenge = current.challenge
         do {
             try challenge.record(result, by: scope.identity)

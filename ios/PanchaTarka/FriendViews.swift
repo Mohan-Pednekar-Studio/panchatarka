@@ -177,10 +177,13 @@ private struct FriendPick: Identifiable {
                 Text("No challenges yet.").font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(center.items) { item in
-                ChallengeRow(item: item, name: center.opponentName(item)) { attempt = .match(item) }
+                let verified = center.isFriend(item.challenge.counterpart(of: item.scope.identity))
+                // Only once the list is known not to include them, not while it loads.
+                let stranger = !verified && (center.friendsAccess == .allowed || center.friendsAccess == .refused)
+                ChallengeRow(item: item, name: center.opponentName(item), verified: verified) { attempt = .match(item) }
                     .swipeActions {
                         // A started attempt of your own is finished or given up, never redrawn.
-                        if !item.unsent {
+                        if !item.unsent || stranger {
                             Button(item.challenge.isFinished ? "Clear" : item.sentByMe ? "Withdraw" : "Decline",
                                    role: .destructive) { Task { await center.remove(item) } }
                         }
@@ -238,11 +241,26 @@ private struct FriendPick: Identifiable {
 @MainActor private struct ChallengeRow: View {
     let item: FriendCenter.Item
     let name: String
+    /// Until the other player is a confirmed friend, nothing about the
+    /// challenge is shown and it cannot be played.
+    let verified: Bool
     let play: () -> Void
 
     var body: some View {
+        if verified {
+            details
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("A challenge").font(.headline)
+                Text("Allow friend access and stay Game Center friends to open it, or swipe to remove it.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var details: some View {
         let identity = item.challenge.puzzle
-        VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 4) {
             Text(item.sentByMe ? "To \(name)" : "From \(name)").font(.headline)
             Text("\(identity.family.name) · \(identity.difficulty.rawValue.capitalized)")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -475,8 +493,6 @@ private func clock(_ seconds: Int) -> String {
         if let match {
             opened = await center.start(match)
         } else if case .new(let friend, _, _, _, let scope) = attempt {
-            await center.loadFriends(asking: false)
-            guard !Task.isCancelled else { return }
             opened = await center.begin(prepared.identity, to: friend, scope: scope)
         } else {
             opened = nil
