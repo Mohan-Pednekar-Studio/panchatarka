@@ -10,6 +10,7 @@ enum LocalDailyMove: Equatable, Sendable {
     case hunt(from: Int, to: Int)
     case relay(pit: Int)
     case mill(point: Int)
+    case pretwa(from: Int, to: Int)
     case undo
 }
 

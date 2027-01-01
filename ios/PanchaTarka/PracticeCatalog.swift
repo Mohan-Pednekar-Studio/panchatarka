@@ -4,12 +4,12 @@ import Foundation
 /// engine-backed practice implementation. This is not a daily schedule or
 /// a progression/unlock manifest.
 enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Sendable {
-    case magic, pandiagonal, hunt, loop, knight, relay, mill, meru
+    case magic, pandiagonal, hunt, loop, knight, relay, mill, meru, pretwa
 
     var id: Self { self }
 
     /// Families still on internal builds only; not in the public profile.
-    static let internalPreview: Set<Self> = [.meru]
+    static let internalPreview: Set<Self> = [.meru, .pretwa]
     static var publicCases: [Self] { allCases.filter { !internalPreview.contains($0) } }
     /// What this build lists.
     static var available: [Self] {
@@ -30,6 +30,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .relay: "Pallanguzhi"
         case .mill: "Navakankari"
         case .meru: "Meru Prastara"
+        case .pretwa: "Pretwa"
         }
     }
 
@@ -43,6 +44,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .relay: "பல்லாங்குழி"
         case .mill: "ಸಾಲು ಮನೆ ಆಟ"
         case .meru: "मेरु प्रस्तार"
+        case .pretwa: "बिहार"
         }
     }
 
@@ -56,6 +58,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .relay: "Seed-sowing tactics"
         case .mill: "Nine Men’s Morris placement tactics"
         case .meru: "Number pyramid"
+        case .pretwa: "Circle-board capture tactics"
         }
     }
 
@@ -69,6 +72,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .relay: "circle.grid.3x3"
         case .mill: "square.on.square"
         case .meru: "triangle.tophalf.filled"
+        case .pretwa: "circle.circle"
         }
     }
 
@@ -117,7 +121,7 @@ enum PracticeTrail: String, CaseIterable, Hashable, Identifiable {
         switch self {
         case .numbers: [.magic, .pandiagonal, .meru]
         case .patterns: [.loop]
-        case .strategy: [.hunt, .knight, .mill]
+        case .strategy: [.hunt, .knight, .mill, .pretwa]
         case .seeds: [.relay]
         }
     }
