@@ -20,17 +20,31 @@ claims in product metadata.
 
 The pilot offers Bhadra Ganita and Sarvatobhadra in Beginner and Easy,
 with genuine pinned PuzzleMechanics generation/replay, select and enter,
-clear, undo, checks, first-encounter and repeatable How to play,
+clear, undo, opt-in incorrect-entry Check/removal, first-encounter and repeatable How to play,
 confirmed same-board Restart, next-board generation, and confirmed replacement.
 Restarts clear entries and undo history without changing seed/givens or the
 practice namespace. Rule acknowledgement is separate by family and scope.
+Check is above the board. It reports only the number of incorrect player
+entries and explicitly says that removal adds zero seconds in this untimed
+practice. Keeping entries never changes the board. Confirmed removal clears
+only incorrect entries as one undoable edit, retaining the seed/givens and
+save namespace. Home cards use two columns from 700 points; accessibility
+text forces a single column, and board/control side-by-side also requires a
+viewport at least 700 points wide and wider than tall, plus actual width fit.
 Leaving during restoration/generation abandons the ticket without writing;
 a retained view reloads on return. No new haptic is added for informational
-rules navigation or the confirmed local restart in this untimed pilot.
+rules navigation, Check choice or the confirmed local restart in this untimed pilot.
 The Watch pilot deliberately uses only a real 3×3 Beginner Magic Square,
 with Crown-adjustable value and explicit previous/next/enter buttons; no
 claim that it supports the 4×4 family or phone progression. Its own Watch
 namespace is separate from the other platform pilots.
+Shared-rule scope: this isolated pilot is explicitly untimed, so clock,
+pause/resume and time penalties do not apply. It has no progression, streak,
+wallet, achievement, tutorial reward or competitive systems. Difficulty
+unlocking, Notes, Hint/Reveal, shared celebration and Settings audio/haptics
+are not implemented in this source-only local pilot and remain parity gaps;
+there is no new app-owned haptic/sound for the Check flow. The Watch crown
+retains its standard system feedback.
 It is not complete parity with the iOS daily, collection, other puzzle
 families or social/commerce features. Device-local practice has its own
 save namespace; it never writes daily, rewards or existing phone practice.

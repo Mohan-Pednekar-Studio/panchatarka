@@ -19,6 +19,7 @@ struct PanchaPlatformApp: App {
 private struct PlatformPracticeHome: View {
     @State private var family: SquareFamily?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
@@ -31,40 +32,46 @@ private struct PlatformPracticeHome: View {
                 PlatformSquareView(family: family, back: { self.family = nil }).id(family)
                 #endif
             } else {
-                ScrollView {
-                    VStack(spacing: 24) {
-                        PlatformBrand()
-                        Text("Practice").font(.title.bold())
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(SquareFamily.allCases) { item in
-                            let entry = item == .magic ? PracticeFamily.magic : .pandiagonal
-                            Button {
-                                family = item
-                            } label: {
-                                HStack(spacing: 16) {
-                                    Image(systemName: entry.symbol)
-                                        .font(.title)
-                                        .accessibilityHidden(true)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(entry.name).font(.headline)
-                                        Text(entry.regionalName)
-                                        Text(entry.description).font(.caption)
+                GeometryReader { viewport in
+                    ScrollView {
+                        VStack(spacing: 24) {
+                            PlatformBrand()
+                            Text("Practice").font(.title.bold())
+                                .accessibilityAddTraits(.isHeader)
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16),
+                                                      count: PortablePracticeLayout.homeColumns(width: viewport.size.width,
+                                                                                               accessibilityText: dynamicTypeSize.isAccessibilitySize)), spacing: 16) {
+                                ForEach(SquareFamily.allCases) { item in
+                                    let entry = item == .magic ? PracticeFamily.magic : .pandiagonal
+                                    Button {
+                                        family = item
+                                    } label: {
+                                        HStack(spacing: 16) {
+                                            Image(systemName: entry.symbol)
+                                                .font(.title)
+                                                .accessibilityHidden(true)
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                Text(entry.name).font(.headline)
+                                                Text(entry.regionalName)
+                                                Text(entry.description).font(.caption)
+                                            }
+                                            Spacer(minLength: 0)
+                                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
                                     }
-                                    Spacer(minLength: 0)
-                                    Image(systemName: "chevron.right").accessibilityHidden(true)
+                                    .buttonStyle(.bordered)
+                                    .accessibilityLabel("\(entry.name), \(entry.regionalName), \(entry.description)")
                                 }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
                             }
-                            .buttonStyle(.bordered)
-                            .accessibilityLabel("\(entry.name), \(entry.regionalName), \(entry.description)")
+                            Text("Local practice · progress stays on this device")
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
-                        Text("Local practice · progress stays on this device")
-                            .font(.footnote).foregroundStyle(.secondary)
+                        .frame(maxWidth: 1050)
+                        .padding(24)
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: 620)
-                    .padding(24)
-                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -98,8 +105,10 @@ private struct PlatformSquareView: View {
     @State private var confirmReplace = false
     @State private var confirmRestart = false
     @State private var showRules = false
-    @State private var checking = false
+    @State private var checkReport: PortablePracticeCheck?
+    @State private var showCheck = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(family: SquareFamily, back: @escaping () -> Void) {
         self.family = family
@@ -132,6 +141,14 @@ private struct PlatformSquareView: View {
             loading.abandonPending()
         }
         .sheet(isPresented: $showRules) { rulesSheet }
+        .alert("Check puzzle", isPresented: $showCheck, presenting: checkReport) { report in
+            if report.wrongCount > 0 {
+                Button("Remove wrong entries", role: .destructive) { removeWrongEntries(report) }
+                Button("Keep entries", role: .cancel) {}
+            } else {
+                Button("Done", role: .cancel) {}
+            }
+        } message: { report in Text(report.summary) }
         .alert("Restart this puzzle?", isPresented: $confirmRestart) {
             Button("Restart", role: .destructive) { restart() }
             Button("Keep playing", role: .cancel) {}
@@ -185,9 +202,11 @@ private struct PlatformSquareView: View {
                         .foregroundStyle(.secondary)
                 }
                 if let game = practice.session {
+                    check
+                        .buttonStyle(.bordered)
                     Text("Sum = \(game.magicTotal) · \(game.filled)/\(game.cellCount) filled")
                         .font(.headline)
-                    if PortablePracticeLayout.allowsSideBySide(in: viewport) {
+                    if PortablePracticeLayout.allowsSideBySide(in: viewport, accessibilityText: dynamicTypeSize.isAccessibilitySize) {
                         ViewThatFits(in: .horizontal) {
                             HStack(alignment: .top, spacing: 32) { board(game); playControls(game) }
                             VStack(spacing: 18) { board(game); playControls(game) }
@@ -226,9 +245,21 @@ private struct PlatformSquareView: View {
         .onAppear { UserDefaults.standard.set(true, forKey: practice.rulesSeenKey) }
     }
 
+    private func requestCheck() {
+        guard !pending, let report = practice.checkReport else { return }
+        checkReport = report
+        showCheck = true
+    }
+
+    private func removeWrongEntries(_ report: PortablePracticeCheck) {
+        guard !pending, practice.removeWrongEntries(report) else { return }
+        checkReport = nil
+        persist()
+    }
+
     private func restart() {
         guard !pending, practice.restart() else { return }
-        checking = false
+        checkReport = nil
         persist()
     }
 
@@ -239,26 +270,24 @@ private struct PlatformSquareView: View {
                     ForEach(0..<game.size, id: \.self) { column in
                         let i = row * game.size + column
                         let label = game.entries[i].map(String.init) ?? "–"
-                        let conflict = checking && game.conflicts.contains(i)
                         if game.givens[i] != nil || game.solved {
                             Text(label).font(.title2.bold())
                                 .frame(width: cellSize, height: cellSize)
                                 .background(.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-                                .accessibilityLabel(spoken(game, i, conflict: conflict))
+                                .accessibilityLabel(spoken(game, i))
                         } else {
                             Button {
                                 _ = practice.select(i)
                             } label: {
                                 VStack(spacing: 2) {
                                     Text(label).font(.title2)
-                                    if conflict { Image(systemName: "exclamationmark.circle.fill").font(.caption2) }
                                 }
                                 .frame(width: cellSize, height: cellSize)
                                 .overlay(RoundedRectangle(cornerRadius: 8)
                                     .strokeBorder(practice.selected == i ? gold : .clear, lineWidth: 3))
                             }
                             .buttonStyle(.bordered)
-                            .accessibilityLabel(spoken(game, i, conflict: conflict))
+                            .accessibilityLabel(spoken(game, i))
                             .accessibilityAddTraits(practice.selected == i ? [.isSelected] : [])
                             .disabled(pending)
                         }
@@ -292,8 +321,8 @@ private struct PlatformSquareView: View {
                     }
                 }
                 ViewThatFits(in: .horizontal) {
-                    HStack { clear; undo; check }
-                    VStack { clear; undo; check }
+                    HStack { clear; undo }
+                    VStack { clear; undo }
                 }.buttonStyle(.bordered)
                 Button("New puzzle") { request(game.difficulty) }
                     .buttonStyle(.bordered).disabled(pending)
@@ -309,14 +338,13 @@ private struct PlatformSquareView: View {
             .disabled(practice.session?.canUndo != true || pending)
     }
     private var check: some View {
-        Button(checking ? "Hide checks" : "Check") { checking.toggle() }.disabled(pending)
+        Button("Check", systemImage: "checkmark.circle", action: requestCheck).disabled(pending)
     }
 
-    private func spoken(_ game: SquarePractice, _ i: Int, conflict: Bool) -> String {
+    private func spoken(_ game: SquarePractice, _ i: Int) -> String {
         let value = game.entries[i].map(String.init) ?? "empty"
         return "Row \(i/game.size+1), column \(i%game.size+1), \(value)"
             + (game.givens[i] != nil ? ", given" : "")
-            + (conflict ? ", conflicts with rules" : "")
     }
 
     private func commit(_ value: Int?) {
@@ -375,7 +403,7 @@ private struct PlatformSquareView: View {
             guard loading.finish(ticket) else { return }
             generationTask = nil
             if let prepared, practice.replace(with: prepared) {
-                checking = false
+                checkReport = nil
                 persist()
             } else { loadFailed = true }
         }

@@ -14,7 +14,8 @@ private struct WatchSquareView: View {
     @State private var loading = PortablePracticeLoading()
     @State private var generationTask: Task<Void, Never>?
     @State private var failure = false
-    @State private var checking = false
+    @State private var checkReport: PortablePracticeCheck?
+    @State private var showCheck = false
     @State private var confirmReplace = false
     @State private var confirmRestart = false
     @State private var showRules = false
@@ -40,6 +41,8 @@ private struct WatchSquareView: View {
                     Text("Puzzle unavailable. Try again.").font(.caption2)
                 }
                 if let game = practice.session {
+                    Button("Check", systemImage: "checkmark.circle", action: requestCheck)
+                        .font(.caption2).buttonStyle(.bordered).disabled(pending)
                     Text("Sum = \(game.magicTotal)").font(.caption.bold())
                     VStack(spacing: 3) {
                         ForEach(0..<3, id: \.self) { row in
@@ -47,7 +50,6 @@ private struct WatchSquareView: View {
                                 ForEach(0..<3, id: \.self) { col in
                                     let i = row*3+col
                                     let value = game.entries[i].map(String.init) ?? "–"
-                                    let conflict = checking && game.conflicts.contains(i)
                                     if game.givens[i] != nil || game.solved {
                                         Text(value).font(.body.bold())
                                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -59,7 +61,6 @@ private struct WatchSquareView: View {
                                         } label: {
                                             VStack(spacing: 0) {
                                                 Text(value)
-                                                if conflict { Image(systemName: "exclamationmark.circle").font(.caption2) }
                                             }
                                             .frame(maxWidth: .infinity, minHeight: 44)
                                             .overlay(RoundedRectangle(cornerRadius: 6)
@@ -67,7 +68,7 @@ private struct WatchSquareView: View {
                                         }
                                         .buttonStyle(.plain)
                                         .background(.secondary.opacity(0.13), in: RoundedRectangle(cornerRadius: 6))
-                                        .accessibilityLabel(spoken(game, i) + (conflict ? ", conflicts" : ""))
+                                        .accessibilityLabel(spoken(game, i))
                                         .accessibilityAddTraits(practice.selected == i ? [.isSelected] : [])
                                         .disabled(pending)
                                     }
@@ -103,9 +104,6 @@ private struct WatchSquareView: View {
                             Button { if practice.undo() { persist() } } label: { Image(systemName: "arrow.uturn.backward") }
                                 .accessibilityLabel("Undo")
                                 .disabled(!game.canUndo || pending)
-                            Button { checking.toggle() } label: { Image(systemName: checking ? "checkmark.circle.fill" : "checkmark.circle") }
-                                .accessibilityLabel(checking ? "Hide checks" : "Check")
-                                .disabled(pending)
                         }.buttonStyle(.bordered)
                         Button("New puzzle") { request() }.disabled(pending)
                     }
@@ -122,6 +120,14 @@ private struct WatchSquareView: View {
             loading.abandonPending()
         }
         .sheet(isPresented: $showRules) { rulesSheet }
+        .alert("Check puzzle", isPresented: $showCheck, presenting: checkReport) { report in
+            if report.wrongCount > 0 {
+                Button("Remove wrong entries", role: .destructive) { removeWrongEntries(report) }
+                Button("Keep entries", role: .cancel) {}
+            } else {
+                Button("Done", role: .cancel) {}
+            }
+        } message: { report in Text(report.summary) }
         .alert("Restart this puzzle?", isPresented: $confirmRestart) {
             Button("Restart", role: .destructive) { restart() }
             Button("Keep playing", role: .cancel) {}
@@ -145,10 +151,22 @@ private struct WatchSquareView: View {
         .onAppear { UserDefaults.standard.set(true, forKey: practice.rulesSeenKey) }
     }
 
+    private func requestCheck() {
+        guard !pending, let report = practice.checkReport else { return }
+        checkReport = report
+        showCheck = true
+    }
+
+    private func removeWrongEntries(_ report: PortablePracticeCheck) {
+        guard !pending, practice.removeWrongEntries(report) else { return }
+        checkReport = nil
+        persist()
+    }
+
     private func restart() {
         guard !pending, practice.restart() else { return }
         number = 1
-        checking = false
+        checkReport = nil
         persist()
     }
 
@@ -199,7 +217,7 @@ private struct WatchSquareView: View {
             generationTask = nil
             if let prepared, practice.replace(with: prepared) {
                 number = 1
-                checking = false
+                checkReport = nil
                 persist()
             } else { failure = true }
         }

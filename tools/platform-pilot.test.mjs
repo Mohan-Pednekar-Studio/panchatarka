@@ -58,7 +58,7 @@ test('both native pilots expose first-encounter rules and a confirmed same-board
         assert.match(ui,/\.alert\("Restart this puzzle\?", isPresented: \$confirmRestart\)/);
         assert.match(ui,/Button\("Restart", role: .destructive\) \{ restart\(\) \}/);
         assert.match(ui,/guard !pending, practice\.restart\(\) else \{ return \}/);
-        assert.match(ui,/checking = false\n        persist\(\)/);
+        assert.match(ui,/checkReport = nil\n        persist\(\)/);
     }
     const model=read('ios/PanchaTarka/PortableSquarePractice.swift');
     assert.match(model,/updated\.restart\(\)/);
@@ -84,6 +84,32 @@ test('board and controls use actual viewport aspect before width-fit can choose 
     const model=read('ios/PanchaTarka/PortableSquarePractice.swift');
     assert.match(ui,/GeometryReader \{ viewport in scrollContent\(viewport: viewport.size\) \}/);
     assert.match(ui,/private func scrollContent\(viewport: CGSize\) -> some View \{\s*ScrollView/);
-    assert.match(ui,/if PortablePracticeLayout\.allowsSideBySide\(in: viewport\) \{\s*ViewThatFits\(in: \.horizontal\) \{\s*HStack\(alignment: \.top, spacing: 32\) \{ board\(game\); playControls\(game\) \}\s*VStack\(spacing: 18\) \{ board\(game\); playControls\(game\) \}\s*\}\s*\} else \{\s*VStack\(spacing: 18\) \{ board\(game\); playControls\(game\) \}/);
-    assert.match(model,/viewport.width > viewport.height/);
+    assert.match(ui,/if PortablePracticeLayout\.allowsSideBySide\(in: viewport, accessibilityText: dynamicTypeSize.isAccessibilitySize\) \{\s*ViewThatFits\(in: \.horizontal\) \{\s*HStack\(alignment: \.top, spacing: 32\) \{ board\(game\); playControls\(game\) \}\s*VStack\(spacing: 18\) \{ board\(game\); playControls\(game\) \}\s*\}\s*\} else \{\s*VStack\(spacing: 18\) \{ board\(game\); playControls\(game\) \}/);
+    assert.match(model,/viewport.width >= 700 && viewport.width > viewport.height/);
+});
+
+
+test('both pilot Check actions are above the board and require an explicit removal choice',()=>{
+    for(const p of ['ios/PlatformPilot/PanchaPlatformApp.swift','ios/PlatformPilot/PanchaWatchPilotApp.swift']){
+        const ui=read(p);
+        const checkTop=ui.indexOf(p.includes('Watch')?'Button("Check", systemImage:':'                    check\n');
+        assert.ok(checkTop>=0&&checkTop<ui.indexOf('Text("Sum ='));
+        assert.match(ui,/\.alert\("Check puzzle", isPresented: \$showCheck, presenting: checkReport\)/);
+        assert.match(ui,/Button\("Remove wrong entries", role: \.destructive\) \{ removeWrongEntries\(report\) \}/);
+        assert.match(ui,/Button\("Keep entries", role: \.cancel\) \{\}/);
+        assert.match(ui,/Text\(report.summary\)/);
+        assert.match(ui,/guard !pending, practice\.removeWrongEntries\(report\) else \{ return \}\s*checkReport = nil\s*persist\(\)/);
+        assert.doesNotMatch(ui,/checking\.toggle|Hide checks|game\.conflicts\./);
+    }
+    const model=read('ios/PanchaTarka/PortableSquarePractice.swift');
+    assert.match(model,/report == checkReport, report.wrongCount > 0/);
+    assert.match(model,/removing them adds 0 seconds/);
+    const square=read('ios/PanchaTarka/SquarePractice.swift');
+    assert.match(square,/givens\[\$0\] == nil && entries\[\$0\] != nil/);
+});
+test('home cards use two columns at width 700 with accessible single-column fallback',()=>{
+    const ui=read('ios/PlatformPilot/PanchaPlatformApp.swift'), model=read('ios/PanchaTarka/PortableSquarePractice.swift');
+    assert.match(ui,/LazyVGrid\(columns: Array\(repeating: GridItem/);
+    assert.match(ui,/homeColumns\(width: viewport.size.width,\s*accessibilityText: dynamicTypeSize.isAccessibilitySize\)/);
+    assert.match(model,/width >= 700 \? 2 : 1/);
 });

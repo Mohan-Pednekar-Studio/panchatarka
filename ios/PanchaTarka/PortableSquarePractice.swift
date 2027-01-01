@@ -1,13 +1,29 @@
 import Foundation
 import PuzzleMechanics
 
-/// A portrait or square window always stacks board and controls. Landscape
+/// A window below 700 points, or portrait or square, always stacks board and controls. Landscape
 /// is only permission to try a side-by-side layout; ViewThatFits still checks
 /// whether the actual content fits the available width.
 enum PortablePracticeLayout {
-    static func allowsSideBySide(in viewport: CGSize) -> Bool {
-        viewport.width > viewport.height && viewport.width.isFinite &&
+    static func allowsSideBySide(in viewport: CGSize, accessibilityText: Bool = false) -> Bool {
+        !accessibilityText && viewport.width >= 700 && viewport.width > viewport.height && viewport.width.isFinite &&
             viewport.height.isFinite && viewport.height > 0
+    }
+    static func homeColumns(width: CGFloat, accessibilityText: Bool) -> Int {
+        !accessibilityText && width.isFinite && width >= 700 ? 2 : 1
+    }
+}
+
+/// An informational check report binds the exact input state and identity.
+/// Only the count is exposed to the views; a stale report cannot clear edits.
+struct PortablePracticeCheck: Sendable, Equatable {
+    fileprivate let saveKey: String
+    fileprivate let puzzleID: String
+    fileprivate let entries: [Int?]
+    let wrongCount: Int
+    var summary: String {
+        let count = wrongCount == 1 ? "1 incorrect entry." : "\(wrongCount) incorrect entries."
+        return count + " Untimed practice: removing them adds 0 seconds."
     }
 }
 
@@ -43,8 +59,9 @@ struct PortableSquarePractice: Sendable {
             ? "Select an editable square, choose a number with the Digital Crown or the plus/minus buttons, then tap Enter."
             : "Select an editable square, then choose a number."
         return [goal, controls,
-                "Given numbers cannot be changed. Clear removes your selected entry, Undo takes back your last change, and Check marks conflicts.",
-                "Restart clears your entries on this same puzzle. New puzzle prepares a different board."]
+                "Given numbers cannot be changed. Clear removes your selected entry, Undo takes back your last change, and Check reports incorrect entries and offers to remove them.",
+                "Restart clears your entries on this same puzzle. New puzzle prepares a different board.",
+                "Untimed local practice. Undo, Clear and Check removal add no seconds."]
     }
     var supportedLevels: [Difficulty] {
         if scope == .watch { return family == .magic ? [.beginner] : [] }
@@ -98,6 +115,20 @@ struct PortableSquarePractice: Sendable {
     mutating func undo() -> Bool {
         guard var updated = session, updated.canUndo else { return false }
         updated.undo()
+        session = updated
+        return true
+    }
+
+    var checkReport: PortablePracticeCheck? {
+        guard let game = session else { return nil }
+        return PortablePracticeCheck(saveKey: saveKey, puzzleID: game.id, entries: game.entries, wrongCount: game.wrongEnteredCells.count)
+    }
+
+    /// A removed batch is one undoable edit. Keep entries is simply dismissal
+    /// (no mutation or save). The original report must still match exactly.
+    mutating func removeWrongEntries(_ report: PortablePracticeCheck) -> Bool {
+        guard report == checkReport, report.wrongCount > 0, var updated = session,
+              updated.clearWrongEntries() else { return false }
         session = updated
         return true
     }

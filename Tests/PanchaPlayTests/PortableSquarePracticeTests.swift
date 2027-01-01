@@ -8,13 +8,83 @@ final class PortableSquarePracticeTests: XCTestCase {
         // still must stack; a square window is not landscape either.
         for size in [CGSize(width: 430, height: 932), CGSize(width: 1024, height: 1366),
                      CGSize(width: 1050, height: 1200), CGSize(width: 1024, height: 1024),
+                     CGSize(width: 430, height: 320), CGSize(width: 601, height: 600),
+                     CGSize(width: 699, height: 320), CGSize(width: 700, height: 700),
                      CGSize(width: 0, height: 500), CGSize(width: 900, height: 0),
                      CGSize(width: CGFloat.infinity, height: 900)] {
             XCTAssertFalse(PortablePracticeLayout.allowsSideBySide(in: size), "\(size)")
         }
         for size in [CGSize(width: 860, height: 720), CGSize(width: 1920, height: 1080),
-                     CGSize(width: 601, height: 600), CGSize(width: 430, height: 320)] {
+                     CGSize(width: 700, height: 699), CGSize(width: 700, height: 320)] {
             XCTAssertTrue(PortablePracticeLayout.allowsSideBySide(in: size), "\(size)")
+            XCTAssertFalse(PortablePracticeLayout.allowsSideBySide(in: size, accessibilityText: true))
+        }
+    }
+
+    func testHomeCardsRespectWidthAndAccessibilityText() {
+        XCTAssertEqual(PortablePracticeLayout.homeColumns(width: 699, accessibilityText: false), 1)
+        XCTAssertEqual(PortablePracticeLayout.homeColumns(width: 700, accessibilityText: false), 2)
+        XCTAssertEqual(PortablePracticeLayout.homeColumns(width: 1400, accessibilityText: true), 1)
+        XCTAssertEqual(PortablePracticeLayout.homeColumns(width: .infinity, accessibilityText: false), 1)
+    }
+
+    func testCheckKeepRemoveAndPersistenceForAllPilotRoutes() throws {
+        let routes: [(SquareFamily, Difficulty, PortableSquarePractice.StorageScope)] = [
+            (.magic, .beginner, .platform), (.magic, .easy, .platform),
+            (.pandiagonal, .beginner, .platform), (.pandiagonal, .easy, .platform), (.magic, .beginner, .watch)]
+        for (family, level, scope) in routes {
+            let generated = try XCTUnwrap(SquarePractice.generate(family: family, difficulty: level, seed: 12345))
+            let answer = try XCTUnwrap(visibleSolution(generated))
+            let blanks = generated.entries.indices.filter { generated.givens[$0] == nil }
+            XCTAssertGreaterThanOrEqual(blanks.count, 2)
+            var play = PortableSquarePractice(family: family, saved: nil, scope: scope)
+            XCTAssertNil(play.checkReport)
+            XCTAssertTrue(play.replace(with: generated))
+            let key = play.saveKey
+            XCTAssertEqual(play.checkReport?.wrongCount, 0)
+            let incorrect = Array(blanks.prefix(blanks.count >= 3 ? 2 : 1))
+            let correct = try XCTUnwrap(blanks.first(where: { !incorrect.contains($0) }))
+            XCTAssertTrue(play.select(correct)); XCTAssertTrue(play.enter(answer[correct]))
+            for index in incorrect {
+                XCTAssertTrue(play.select(index))
+                XCTAssertTrue(play.enter(try XCTUnwrap(generated.symbols.first { $0 != answer[index] })))
+            }
+            let wrongInputs = try XCTUnwrap(play.session?.entries)
+            let report = try XCTUnwrap(play.checkReport)
+            XCTAssertEqual(report.wrongCount, incorrect.count)
+            XCTAssertTrue(report.summary.contains("0 seconds"))
+            XCTAssertEqual(play.session?.entries, wrongInputs) // Check/Keep never changes entries.
+            let kept = PortableSquarePractice(family: family, saved: try XCTUnwrap(play.snapshot), scope: scope)
+            XCTAssertEqual(kept.session?.entries, wrongInputs)
+            XCTAssertEqual(kept.checkReport, report)
+            // A report from another scope or stale edited state cannot clear anything.
+            if family == .magic && level == .beginner {
+                let otherScope: PortableSquarePractice.StorageScope = scope == .watch ? .platform : .watch
+                var other = PortableSquarePractice(family: family, saved: try XCTUnwrap(play.snapshot), scope: otherScope)
+                XCTAssertFalse(other.removeWrongEntries(report))
+                XCTAssertEqual(other.session?.entries, wrongInputs)
+            }
+            XCTAssertTrue(play.select(correct)); XCTAssertTrue(play.enter(nil))
+            XCTAssertFalse(play.removeWrongEntries(report)); XCTAssertNil(play.session?.entries[correct])
+            XCTAssertTrue(play.undo()); XCTAssertEqual(play.session?.entries, wrongInputs)
+            XCTAssertTrue(play.removeWrongEntries(report))
+            XCTAssertEqual(play.saveKey, key); XCTAssertEqual(play.session?.id, generated.id)
+            XCTAssertEqual(play.session?.givens, generated.givens); XCTAssertEqual(play.session?.entries[correct], answer[correct])
+            for index in incorrect { XCTAssertNil(play.session?.entries[index]) }
+            XCTAssertEqual(play.checkReport?.wrongCount, 0)
+            XCTAssertFalse(play.removeWrongEntries(report))
+            let removed = PortableSquarePractice(family: family, saved: try XCTUnwrap(play.snapshot), scope: scope)
+            XCTAssertEqual(removed.session?.entries, play.session?.entries)
+            XCTAssertTrue(play.undo()); XCTAssertEqual(play.session?.entries, wrongInputs) // entire removal one undo
+            XCTAssertTrue(play.removeWrongEntries(try XCTUnwrap(play.checkReport)))
+            for index in blanks where play.session?.entries[index] == nil {
+                XCTAssertTrue(play.select(index)); XCTAssertTrue(play.enter(answer[index]))
+            }
+            XCTAssertTrue(play.session?.solved == true)
+            let solved = try XCTUnwrap(play.checkReport)
+            XCTAssertEqual(solved.wrongCount, 0); XCTAssertFalse(play.removeWrongEntries(solved))
+            XCTAssertTrue(play.restart()); XCTAssertEqual(play.session?.id, generated.id)
+            XCTAssertEqual(play.checkReport?.wrongCount, 0); XCTAssertFalse(play.removeWrongEntries(report))
         }
     }
 
