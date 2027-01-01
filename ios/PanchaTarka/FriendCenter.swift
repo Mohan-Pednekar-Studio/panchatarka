@@ -142,25 +142,26 @@ final class FriendCenter {
         syncIdentity()
         guard let token = friendsFence.begin(identity: Self.actualAccount) else { return false }
         guard let access = await friendsPermission() else {
-            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
+            guard friendsFence.apply(token, actualIdentity: Self.actualAccount) else { return false }
             friends = []; friendsAccess = .failed
             return false
         }
         guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
         friendsAccess = access
         guard access == .allowed || (access == .notAsked && asking) else {
+            guard friendsFence.apply(token, actualIdentity: Self.actualAccount) else { return false }
             friends = []
             return false
         }
         do {
             let loaded = try await GKLocalPlayer.local.loadFriends()
-            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
+            guard friendsFence.apply(token, actualIdentity: Self.actualAccount) else { return false }
             friends = loaded.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
             friendsAccess = .allowed
             return true
         } catch {
             let permission = await friendsPermission()
-            guard friendsFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
+            guard friendsFence.apply(token, actualIdentity: Self.actualAccount) else { return false }
             friends = []
             friendsAccess = permission == .refused ? .refused : .failed
             return false
@@ -193,11 +194,17 @@ final class FriendCenter {
         friendsAccess == .allowed && friends.contains { $0.gamePlayerID == id }
     }
 
-    /// The last look before a board is shown, with no wait after it: the other
-    /// player is still on the applied friend list and play is not restricted.
+    /// The last look before a board is shown, with no wait after it.
     func maySee(_ item: Item) -> Bool {
-        isCurrent(item.scope) && !GKLocalPlayer.local.isMultiplayerGamingRestricted
-            && isFriend(item.challenge.counterpart(of: item.scope.identity))
+        currentFriend(item.challenge.counterpart(of: item.scope.identity), scope: item.scope) != nil
+    }
+
+    /// This player from the friend list as it stands: nil while a newer read is
+    /// pending, when friend access is off, or when play is restricted.
+    private func currentFriend(_ id: String, scope: SocialAccountScope) -> GKPlayer? {
+        guard isCurrent(scope), friendsFence.isSettled, friendsAccess == .allowed,
+              !GKLocalPlayer.local.isMultiplayerGamingRestricted else { return nil }
+        return friends.first { $0.gamePlayerID == id }
     }
 
     /// A name is shown only for a confirmed friend.
@@ -241,13 +248,13 @@ final class FriendCenter {
                 let last = game.participants.compactMap(\.lastTurnDate).max() ?? challenge.creatorStarted
                 loaded.append((last, Item(game: game, challenge: challenge, scope: scope)))
             }
-            guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return false }
+            guard isCurrent(scope), matchFence.apply(token, actualIdentity: Self.actualAccount) else { return false }
             items = loaded.sorted { $0.0 > $1.0 }.map(\.1)
             unreadable = skipped
             loadFailed = incomplete
             return !incomplete
         } catch {
-            guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return false }
+            guard isCurrent(scope), matchFence.apply(token, actualIdentity: Self.actualAccount) else { return false }
             loadFailed = true
             return false
         }
@@ -272,8 +279,7 @@ final class FriendCenter {
         var read = await loadFriends(asking: true)
         // A routine read can supersede this one, so ask once more.
         if !read { read = await loadFriends(asking: false) }
-        guard read, isCurrent(scope), !GKLocalPlayer.local.isMultiplayerGamingRestricted else { return nil }
-        return friends.first { $0.gamePlayerID == id }
+        return read ? currentFriend(id, scope: scope) : nil
     }
 
     private func mayPlay(_ item: Item) async -> Bool {
@@ -296,15 +302,19 @@ final class FriendCenter {
     func begin(_ puzzle: LocalDailyPayload.Identity, to friend: String, scope: SocialAccountScope) async -> Item? {
         guard isCurrent(scope), friend != scope.identity, busy.insert(friend).inserted else { return nil }
         defer { busy.remove(friend) }
-        guard let player = await verifiedFriend(friend, scope: scope) else { return nil }
         // Never create from a partial or superseded list: it could hide an
-        // attempt this friend is already waiting on. The lookup follows the
-        // read with no wait between them.
-        var reconciled = await refresh()
-        if !reconciled { reconciled = await refresh() }
-        guard reconciled, isCurrent(scope) else { return nil }
-        // A newer friend read may have landed while the matches were loading.
-        if let item = unsentItem(for: friend) { return maySee(item) ? item : nil }
+        // attempt this friend is already waiting on. Both reads must be the
+        // newest and complete at the moment of the lookup, with no wait between
+        // that and asking Game Center for a match.
+        var chosen: GKPlayer?
+        for _ in 0..<3 where chosen == nil {
+            guard await verifiedFriend(friend, scope: scope) != nil else { return nil }
+            guard await refresh(), matchFence.isSettled, !loadFailed else { continue }
+            chosen = currentFriend(friend, scope: scope)
+        }
+        guard let player = chosen else { return nil }
+        // Nothing was awaited since the check above, so the list is the same.
+        if let item = unsentItem(for: friend) { return item }
         let request = GKMatchRequest()
         request.minPlayers = 2
         request.maxPlayers = 2

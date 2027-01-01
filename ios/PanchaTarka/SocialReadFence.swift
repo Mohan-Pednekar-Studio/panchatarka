@@ -1,6 +1,6 @@
 /// Copied from PuzzleCore's `SocialReadFence`, which Puzzall uses. PuzzleCore's
 /// library also bundles Puzzall's catalog and store data, so this app links only
-/// PuzzleMechanics. In-memory identity fencing for social lists: nothing here
+/// PuzzleMechanics. Added here: whether the newest read has landed. In-memory identity fencing for social lists: nothing here
 /// is persisted, ranked or scored.
 struct SocialReadFence: Sendable {
     struct Token: Equatable, Sendable {
@@ -11,6 +11,18 @@ struct SocialReadFence: Sendable {
     private var identity: String?
     private var epoch: UInt64 = 0
     private var request: UInt64 = 0
+    private var applied: UInt64 = 0
+
+    /// The newest read begun has been applied. False while one is pending,
+    /// after an account change, and before the first.
+    var isSettled: Bool { applied != 0 && applied == request }
+
+    /// Accepts the read's answer as the one now on show.
+    mutating func apply(_ token: Token, actualIdentity: String?) -> Bool {
+        guard accepts(token, actualIdentity: actualIdentity) else { return false }
+        applied = token.request
+        return true
+    }
 
     @discardableResult
     mutating func update(identity: String?) -> Bool {

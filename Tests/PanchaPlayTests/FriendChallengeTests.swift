@@ -151,6 +151,24 @@ final class FriendChallengeTests: XCTestCase {
         XCTAssertEqual(run.result, result(30))
     }
 
+    func testFenceIsSettledOnlyWhenTheNewestReadHasLanded() {
+        var fence = SocialReadFence()
+        XCTAssertFalse(fence.isSettled)
+        fence.update(identity: "a")
+        let first = fence.begin(identity: "a")!
+        XCTAssertFalse(fence.isSettled, "pending")
+        XCTAssertTrue(fence.apply(first, actualIdentity: "a"))
+        XCTAssertTrue(fence.isSettled)
+        let second = fence.begin(identity: "a")!
+        XCTAssertFalse(fence.isSettled, "a newer read is in flight")
+        XCTAssertFalse(fence.apply(first, actualIdentity: "a"), "superseded")
+        XCTAssertFalse(fence.isSettled)
+        XCTAssertTrue(fence.apply(second, actualIdentity: "a"))
+        XCTAssertTrue(fence.isSettled)
+        fence.update(identity: "b")
+        XCTAssertFalse(fence.isSettled)
+    }
+
     func testFenceDropsReadsFromAnEarlierAccount() {
         var fence = SocialReadFence()
         fence.update(identity: "a")
