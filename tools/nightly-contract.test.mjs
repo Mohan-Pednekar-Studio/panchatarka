@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const workflow=readFileSync('.github/workflows/native-validation.yml','utf8');
+const project=readFileSync('ios/project.yml','utf8');
+const smoke=readFileSync('ios/PanchaTarkaUITests/NightlySmokeTests.swift','utf8');
+test('Nightly is dispatched exclusively via existing central admission',()=>{
+  assert.match(workflow,/on:\s*workflow_dispatch:/);
+  assert.doesNotMatch(workflow,/pull_request:|schedule:|workflow_call:/);
+  assert.equal((workflow.match(/runs-on: xcode-27/g)||[]).length,1);
+  assert.match(workflow,/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5/);
+  assert.match(workflow,/needs: \[admission, pin\]/);
+  assert.match(workflow,/needs\.pin\.outputs\.sha != ''/);
+  assert.match(workflow,/git merge-base --is-ancestor "\$SOURCE_SHA" "\$ADMITTED_SHA"/);
+  assert.match(workflow,/test "\$\(git rev-parse HEAD\)" = "\$SOURCE_SHA"/);
+  assert.match(workflow,/validation-workflow: native-validation.yml/);
+  assert.match(workflow,/simctl create .*Pancha Nightly/);
+  assert.match(workflow,/simctl delete "\$device"/);
+  assert.match(workflow,/set -euo pipefail/);
+});
+test('Nightly tests and assigns only exact internal source after native pass',()=>{
+  assert.match(project,/PanchaTarkaUITests:\s*type: bundle\.ui-testing/);
+  assert.match(project,/test:\s*config: Release\s*targets:\s*- PanchaTarkaUITests/);
+  assert.match(workflow,/configuration Release/);
+  assert.match(workflow,/needs\.native\.result == 'success'/);
+  assert.match(workflow,/command: promote-exact/);
+  assert.match(workflow,/nightly-group: PanchaTarka Nightly/);
+  assert.match(workflow,/validated-dev-receipt\.json/);
+  assert.doesNotMatch(workflow,/promote-nightly|continue-on-error|upload to App Store/i);
+  assert.match(smoke,/0 \/ 5 solved/);
+  assert.match(smoke,/Bhadra Ganita, Magic Square/);
+  assert.match(smoke,/loShu\(\)\.filter/);
+  assert.match(smoke,/app\.buttons\["Undo"\]/);
+  assert.match(smoke,/app\.navigationBars\["How to play"\]/);
+  assert.match(smoke,/app\.buttons\["Done"\]/);
+  assert.match(smoke,/app\.buttons\["Resume"\]/);
+  assert.match(smoke,/confirmation\.buttons\["Restart"\]/);
+  assert.match(smoke,/app\.staticTexts\["Solved!"\]/);
+  assert.doesNotMatch(smoke,/launchArguments|launchEnvironment|UserDefaults|coordinate\(/);
+});
