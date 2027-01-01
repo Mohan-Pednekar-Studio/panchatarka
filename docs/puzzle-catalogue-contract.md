@@ -1,0 +1,22 @@
+# One PanchaTarka product catalogue
+
+config/puzzle-catalogue.json is the product selection manifest. It preserves
+the fourteen native practice families, seven public families and exactly
+their existing 24 public family/band pairs. Target platforms express the
+owner's parity goal, not platform release approval.
+
+The generated internalPreview selection in PracticeCatalog.swift and
+publicPractice in the existing config/release-profiles.json come from the
+same manifest. Native Public admission still verifies every generated band
+against its actual engine route. The public web preparation and existing
+production receipts validate the same profile. Other release switches remain
+unchanged; no internal family, provider or commerce feature is enabled in
+public.
+
+Run tools/generate-puzzle-catalogue.mjs to regenerate, or --check in CI.
+The catalogue specifies product selection, not a second implementation of
+mechanics. Native Swift and WASM already use pinned PuzzleMechanics, Android
+uses the separate compiled Swift C/JNI pin. Reconcile those pins through
+exact fixtures, use the shared engine capability descriptor and actual
+renderer coverage reports to close platform gaps. Current Mac/TV/Vision and
+Watch practice pilots are source-only subsets, not final parity.

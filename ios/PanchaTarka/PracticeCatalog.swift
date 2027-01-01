@@ -9,6 +9,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
 
     var id: Self { self }
 
+    /// Generated from config/puzzle-catalogue.json by tools/generate-puzzle-catalogue.mjs.
     /// Families still on internal builds only; not in the public profile.
     static let internalPreview: Set<Self> = [.meru, .pretwa, .dashGuti, .terhuchu, .baghBandi, .vaiLungThlan, .chakravyuha]
     static var publicCases: [Self] { allCases.filter { !internalPreview.contains($0) } }

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "product": "panchatarka",
+  "targetPlatforms": [
+    "ios",
+    "ipados",
+    "android",
+    "macos",
+    "watchos",
+    "tvos",
+    "visionos",
+    "web"
+  ],
+  "families": [
+    {
+      "id": "magic",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard",
+        "expert"
+      ]
+    },
+    {
+      "id": "pandiagonal",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard"
+      ]
+    },
+    {
+      "id": "hunt",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "loop",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy"
+      ]
+    },
+    {
+      "id": "knight",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard"
+      ]
+    },
+    {
+      "id": "relay",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "mill",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "meru",
+      "profile": "internalPreview"
+    },
+    {
+      "id": "pretwa",
+      "profile": "internalPreview"
+    },
+    {
+      "id": "dashGuti",
+      "profile": "internalPreview"
+    },
+    {
+      "id": "terhuchu",
+      "profile": "internalPreview"
+    },
+    {
+      "id": "baghBandi",
+      "profile": "internalPreview"
+    },
+    {
+      "id": "vaiLungThlan",
+      "profile": "internalPreview"
+    },
+    {
+      "id": "chakravyuha",
+      "profile": "internalPreview"
+    }
+  ]
+}
