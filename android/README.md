@@ -6,7 +6,7 @@ requires actual Android storage and device verification.
 
 ## Engine provenance and local build
 
-PuzzleCore revision `6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. Each practice Activity serializes its mechanics work on a dedicated background executor and accepts a candidate entry only after the engine returns a matching practice identity and the private storage boundary verifies the commit. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited; Bhadra, Turagapada, Pallanguzhi and Navakankari use the existing schema-2 adapter and separate private input-only family stores. Sarvatobhadra and graph practice keep their original V1 wire. No accounts, purchases, provider integrations or public release are enabled.
+PuzzleCore revision `a448ba0109edbca0ae08b7abfc9169b5a58fa14b` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. Each practice Activity serializes its mechanics work on a dedicated background executor and accepts a candidate entry only after the engine returns a matching practice identity and the private storage boundary verifies the commit. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited; Bhadra, Turagapada, Pallanguzhi and Navakankari use the existing schema-2 adapter and separate private input-only family stores. Sarvatobhadra and graph practice keep their original V1 wire. No accounts, purchases, provider integrations or public release are enabled.
 
 For a pre-provisioned Linux Android toolchain matching PuzzleCore's reviewed release: official Swift 6.4.4 host, exact verified Android SDK bundle and NDK r30 (30.0.16248370), API 26; Android SDK platform 35 and AGP 8.7.3's compatible Gradle/JDK are also required. Start from a clean checked-out engine revision and a fresh existing scratch directory containing its already verified `swift-sdks` directory, then run:
 
@@ -44,9 +44,9 @@ before unpacking/executing, and performs no system installation. It stops on
 missing Android SDK/NDK/JDK, never installing them or accepting licenses.
 AGP 8.7.3 remains unchanged; see [its compatibility table](https://developer.android.com/build/releases/agp-8-7-0-release-notes).
 It uses the neutral engine's exact reviewed cross-link workflow inputs (engine
-`6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc`, its
+`a448ba0109edbca0ae08b7abfc9169b5a58fa14b`, its
 `.github/workflows/android-mechanics-probe.yml` Git blob
-`e984d13283cd1770a2c184e710507212f4917ae8`), including the checksummed
+`827b741bd2558e9b1233e34e557d7723959edb94`), including the checksummed
 official Swift SDK and digest-pinned image. Public Maven dependencies for the
 existing pinned AGP are fetched on the disposable runner if absent; no
 dependency, plaintext app binary or cache is uploaded. The default path
@@ -475,3 +475,5 @@ independence of all seven family records. The source has all seven
 practice entry points, not proven full Android parity or public delivery.
 
 Meru Prastara shares the input-only schema-2 numeric session, durable CAS and undo boundary. Its distinct `pyramid` response contains engine-owned sum triples, immutable clues and conflict/completion results; it never treats the triangle as a square or embeds a solver. The Android host smoke now includes both pyramid bands, independently checks uniqueness with test-only base-digit enumeration, actual solve/conflict and record restore. Existing 10 prior family-band routes remain unchanged; the expanded 12-route tests must execute against the final protected engine pin before delivery.
+
+Pretwa, Dash Guti and Terhüchü share one visible Android capture board, with engine-owned points, lines/circles, legal destination controls, separate records, typed hop history and durable replay/undo. Source adds three families × Beginner/Easy/Medium. Numbered canvas points match the visible spatial/occupancy labels on the move buttons. The optional board guide lists every point, its current stone and its drawn connections; the engine still provides the legal destination set. Native generation and replay run off the UI thread. The existing twelve schema-2 family-band tests remain separate; nine new actual JNI route tests check public geometry/point descriptions, legal moves, continuation, real terminal boards, record isolation and recovery. These are host/package proofs, not physical Android execution.

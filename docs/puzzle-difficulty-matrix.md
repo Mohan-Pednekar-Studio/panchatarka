@@ -2,22 +2,22 @@
 
 PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size or speed. Each family offers its own qualified common bands; higher common bands are not artificially offered.
 
-| Puzzle family | Native name | Beginner | Easy | Medium | Hard | Expert |
-|---|---|:---:|:---:|:---:|:---:|:---:|
-| Bhadra Ganita (Magic Square) | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Sarvatobhadra (Pandiagonal Magic Square) | ✓ | ✓ | ✓ | ✓ | — |
-| Aadu Puli Attam (Goat & Tiger) | ✓ | ✓ | ✓ | — | — |
-| Pulli Kolam-inspired single-loop | புள்ளிக் கோலம் | ✓ | ✓ | — | — | — |
-| Turagapada (Knight’s Tour) | तुरगपद | ✓ | ✓ | ✓ | ✓ | — |
-| Pallanguzhi-inspired relay sowing | ✓ | ✓ | ✓ | — | — |
-| Navakankari placement tactics | ✓ | ✓ | ✓ | — | — |
-| Meru Prastara-inspired number pyramid (internal builds only) | ✓ | ✓ | — | — | — |
-| Pretwa capture tactics (internal builds only) | ✓ | ✓ | ✓ | — | — |
-| Dash Guti capture tactics (internal builds only) | ✓ | ✓ | ✓ | — | — |
-| Terhüchü capture tactics (internal builds only) | ✓ | ✓ | ✓ | — | — |
-| Bagh Bandi tiger trap (internal builds only) | ✓ | ✓ | — | — | — |
-| Vai Lung Thlan seed capture (internal builds only) | ✓ | ✓ | ✓ | — | — |
-| Chakravyuha ring maze (internal builds only) | ✓ | — | — | — | — |
+| Puzzle family | Regional label | iOS Beginner | iOS Easy | iOS Medium | iOS Hard | iOS Expert | Android internal practice bands |
+|---|---|:---:|:---:|:---:|:---:|:---:|---|
+| Bhadra Ganita (Magic Square) | भद्रगणित | ✓ | ✓ | ✓ | ✓ | ✓ | Beginner, Easy |
+| Sarvatobhadra (Pandiagonal Magic Square) | सर्वतोभद्र | ✓ | ✓ | ✓ | ✓ | — | Beginner, Easy |
+| Aadu Puli Attam (Goat & Tiger) | ஆடு புலி ஆட்டம் | ✓ | ✓ | ✓ | — | — | Beginner, Easy |
+| Pulli Kolam-inspired single-loop | புள்ளிக் கோலம் | ✓ | ✓ | — | — | — | Beginner, Easy |
+| Turagapada (Knight’s Tour) | तुरगपद | ✓ | ✓ | ✓ | ✓ | — | Beginner, Easy, Medium, Hard |
+| Pallanguzhi-inspired relay sowing | பல்லாங்குழி | ✓ | ✓ | ✓ | — | — | Beginner, Easy |
+| Navakankari placement tactics | ಸಾಲು ಮನೆ ಆಟ | ✓ | ✓ | ✓ | — | — | Beginner, Easy |
+| Meru Prastara-inspired number pyramid (internal) | मेरु प्रस्तार | ✓ | ✓ | — | — | — | Beginner, Easy |
+| Pretwa capture tactics (internal) | बिहार | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
+| Dash Guti capture tactics (internal) | वाराणसी | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
+| Terhüchü capture tactics (internal) | Nagaland | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
+| Bagh Bandi tiger trap (internal) | Bengal | ✓ | ✓ | — | — | — | — |
+| Vai Lung Thlan seed capture (internal) | Mizoram | ✓ | ✓ | ✓ | — | — | — |
+| Chakravyuha ring maze (internal) | Haryana | ✓ | — | — | — | — | — |
 
 Medium for Goat & Tiger, relay sowing and mill placement is a forced win in three turns with one winning opening. Magic Square Medium to Expert are 4×4 boards; a seed without a proof moves to the next derived seed. Sarvatobhadra Medium and Hard are three or four clue boards graded by the common ladder. Today offers Beginner, Easy and Medium.
 
@@ -25,7 +25,7 @@ The two magic-square types generate unique solutions. Aadu Puli Attam generates 
 
 The number pyramid always gives five stones with exactly one solution (a full-rank check). Beginner finishes by completing one-gap sums; Easy stalls there and needs one unknown carried through the sums. 40 seeds per band are checked in the shared engine.
 
-Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Native practice only; neither daily or competitive access nor Android gameplay is implied.
+Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Native practice only; Android bands show source-backed internal practice routes, not physical-device validation, daily or competitive access. A dash in Android means no admitted route. Regional labels sometimes identify the documented place rather than a native-script game name.
 
 Pretwa, Dash Guti and Terhüchü (internal builds only): Beginner, Easy and Medium are a forced win in one, two or three turns with one winning first turn, proved by searching every reply on generation. Hard and Expert are not offered.
 
