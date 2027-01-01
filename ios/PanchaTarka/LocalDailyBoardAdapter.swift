@@ -11,6 +11,9 @@ enum LocalDailyMove: Equatable, Sendable {
     case relay(pit: Int)
     case mill(point: Int)
     case leap(from: Int, to: Int)
+    case bagh(from: Int, to: Int)
+    case sow(pit: Int)
+    case step(cell: Int)
     case undo
 }
 

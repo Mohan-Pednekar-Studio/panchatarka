@@ -64,6 +64,12 @@ The **Meru Prastara-inspired (मेरु प्रस्तार)** number py
 
 **Dash Guti** is a two-triangle capture game. Board researchers reported finding its boards only at Sheetala Ghat, Varanasi ([30 Stades](https://30stades.com/2020/07/20/meet-indias-ancient-board-game-hunters-discover-them-in-temples-palaces-and-preserve-craft)); rules are taken from [Dash-guti](https://en.wikipedia.org/wiki/Dash-guti). **Terhüchü** is the Angami Naga capture game J.H. Hutton recorded in 1921 ([Terhüchü](https://en.wikipedia.org/wiki/Terh%C3%BCch%C3%BC)). Hutton leaves capture compulsion and continuation unstated and the source does not spell out the start, so this practice makes capture optional, one stone a turn, from the two nearest rows. Both follow Pretwa's solo-tactic form and stay internal only. Dash Guti's card shows Varanasi and Terhüchü's shows Nagaland, not native-script names, which were not found.
 
+**Bagh Bandi** (Lower Bengal; rules from [Bagh bandi](https://en.wikipedia.org/wiki/Bagh_bandi)), **Vai Lung Thlan** (Mizo; rules from [Mancala World](https://mancala.fandom.com/wiki/Vai_Lung_Thlan)) and a **Chakravyuha** ring maze are internal-only practices. The maze takes only its name and ringed shape from the [Chakravyuha](https://en.wikipedia.org/wiki/Chakravyuha) formation; it is not a historical puzzle.
+
+Notes on how existing families connect to places come from: [Parshvanatha temple](https://en.wikipedia.org/wiki/Parshvanatha_temple,_Khajuraho) (magic square), a [Heritage University of Kerala journal paper](https://www.heritageuniversityofkerala.com/JournalPDF/Volume12/31.pdf) (boards at Vadnagar, Gudimallam, Ellora), a [DiGRA paper](https://dl.digra.org/index.php/dl/article/download/2982/2966/3025) (tigers and goats at Ellora), [Mayhematics](https://mayhematics.com/t/indian.htm) (Mysore tours) and [Traditional games of Andhra Pradesh](https://en.wikipedia.org/wiki/Traditional_games_of_Andhra_Pradesh) (Vamana Guntalu).
+
+Left out for now: Kei-Yen (Manipur) and Borha Khu (Punjab), because no source read gave the board and start clearly enough; Edakoodam (Kerala), a 3D take-apart toy; Amir Khusrau's riddles (Delhi), which cannot be generated or proved; Nau Gotiya (Chhattisgarh) and the Socorro carvings (Goa), whose identification is a guess.
+
 ## Gaps against the shared puzzle game rules
 
 The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAME_RULES.md) apply. Not built here yet:

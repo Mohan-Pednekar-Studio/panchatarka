@@ -1,0 +1,183 @@
+import SwiftUI
+import PuzzleMechanics
+
+/// What a board needs to make a move.
+struct PracticeTurn {
+    let busy: Bool
+    let play: @MainActor (LocalDailyMove) -> Void
+}
+
+/// Header, levels, status, tools, rules and saving around one puzzle board.
+struct PracticeShell<Game: PracticeGame, Board: View>: View {
+    let family: PracticeFamily
+    let levels: [Difficulty]
+    let saveKey: String
+    let howToPlay: [String]
+    let generate: @Sendable (Difficulty, UInt64) -> Game?
+    @ViewBuilder let board: (Game, PracticeTurn) -> Board
+
+    @State private var game: Game?
+    @State private var level: Difficulty = .beginner
+    @State private var pending = false
+    @State private var failedToLoad = false
+    @State private var brokenSave = false
+    @State private var confirmNew = false
+    @State private var showRules = false
+    @State private var opened = false
+    @State private var generation = UUID()
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var palette: PanchaPalette { PanchaPalette(scheme) }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            PanchaPuzzleHeader(family: family) {
+                if let game {
+                    PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
+                    PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
+                        propose(game.level)
+                    }.disabled(pending)
+                }
+            }
+            PanchaDifficultyBar(levels: levels, selected: game?.level ?? level,
+                                disabled: pending) { if $0 != game?.level { propose($0) } }
+            if pending { ProgressView("Preparing your puzzle…") }
+            if failedToLoad {
+                Text(brokenSave ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle yet.")
+                    .font(.subheadline).multilineTextAlignment(.center)
+                Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(pending)
+            }
+            if let game { content(game) }
+        }
+        .foregroundStyle(palette.ink)
+        .panchaSolvedFeedback(game.map { $0.solved })
+        .task {
+            guard !opened else { return }
+            opened = true
+            await initialLoad()
+        }
+        // A tab switch mid-load drops the result, so load again on return.
+        .onDisappear { if pending { generation = UUID(); pending = false; opened = false } }
+        .confirmationDialog("Start a new puzzle?", isPresented: $confirmNew, titleVisibility: .visible) {
+            Button("Start new puzzle", role: .destructive) { load(level) }
+            Button("Keep playing", role: .cancel) {}
+        } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
+        .sheet(isPresented: $showRules) { rules }
+    }
+
+    @ViewBuilder private func content(_ state: Game) -> some View {
+        PanchaStatusCard(title: state.statusTitle, detail: state.statusDetail)
+        board(state, PracticeTurn(busy: pending, play: play))
+        if state.solved {
+            PanchaSolvedCard(next: { propose(state.level) })
+        } else if state.failed {
+            Text("Not this one. Tap Undo.").font(.headline)
+        }
+        HStack(spacing: 10) {
+            PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
+                .disabled(!state.canUndo || pending)
+            PanchaHintTool(next: { self.game?.hint }, apply: play)
+                .disabled(state.solved || pending)
+        }
+    }
+
+    private var rules: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(family.name).font(.title.bold())
+                    ForEach(howToPlay, id: \.self) { Text($0) }
+                }.padding(20)
+            }
+            .navigationTitle("How to play")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showRules = false } } }
+        }.presentationDetents([.medium, .large])
+    }
+
+    private func play(_ move: LocalDailyMove) {
+        guard !pending, var next = game, next.apply(move) else { return }
+        if reduceMotion { game = next } else { withAnimation(.easeInOut(duration: 0.22)) { game = next } }
+        save()
+        PanchaFeel.playLanded(move)
+    }
+    private func editUndo() {
+        guard !pending, var next = game, next.undo() else { return }
+        game = next
+        save()
+    }
+    private func save() {
+        guard let game, let data = try? JSONEncoder().encode(game.snapshot) else { return }
+        UserDefaults.standard.set(data, forKey: saveKey)
+    }
+    private func propose(_ difficulty: Difficulty) {
+        guard !pending else { return }
+        level = difficulty
+        if game?.hasProgress == true || brokenSave { confirmNew = true } else { load(difficulty) }
+    }
+    private func load(_ difficulty: Difficulty) {
+        level = difficulty
+        pending = true
+        failedToLoad = false
+        brokenSave = false
+        let token = UUID()
+        generation = token
+        let seed = UInt64.random(in: 1...UInt64.max), make = generate
+        Task { @MainActor in
+            let candidate = await Task.detached(priority: .userInitiated) { make(difficulty, seed) }.value
+            guard generation == token else { return }
+            pending = false
+            if let candidate {
+                game = candidate
+                save()
+            } else {
+                failedToLoad = true
+                brokenSave = game == nil && UserDefaults.standard.data(forKey: saveKey) != nil
+            }
+        }
+    }
+    private func initialLoad() async {
+        guard let data = UserDefaults.standard.data(forKey: saveKey) else {
+            load(levels.first ?? .beginner)
+            return
+        }
+        let token = UUID()
+        generation = token
+        pending = true
+        let restored = await Task.detached(priority: .userInitiated) { () -> Game? in
+            guard let snapshot = try? JSONDecoder().decode(Game.Snapshot.self, from: data) else { return nil }
+            return Game.restore(snapshot)
+        }.value
+        guard generation == token else { return }
+        pending = false
+        if let restored {
+            game = restored
+            level = restored.level
+        } else {
+            failedToLoad = true
+            brokenSave = true
+        }
+    }
+}
+
+/// Wooden board colours shared by the point-and-line boards.
+enum PanchaWood {
+    static let fill = Color(red: 0.82, green: 0.72, blue: 0.55)
+    static let line = Color(red: 0.44, green: 0.34, blue: 0.21)
+    static let empty = Color(red: 0.90, green: 0.82, blue: 0.66)
+    static let rim = Color(red: 0.98, green: 0.87, blue: 0.67)
+    static let mine = Color(red: 0.18, green: 0.37, blue: 0.28)
+    static let theirs = Color(red: 0.68, green: 0.33, blue: 0.21)
+}
+
+/// A point on an engine board, whose coordinates run from −1 to 1.
+func panchaPlace(_ point: LeapPoint, size: CGFloat) -> CGPoint {
+    let half = (size - 44) / 2
+    return CGPoint(x: size / 2 + half * CGFloat(point.x), y: size / 2 + half * CGFloat(point.y))
+}
+
+/// "point 3, top left": unique, and says where it is.
+func panchaPointName(_ index: Int, _ point: LeapPoint) -> String {
+    let vertical = point.y < -0.05 ? "top" : point.y > 0.05 ? "bottom" : "middle"
+    let horizontal = point.x < -0.05 ? "left" : point.x > 0.05 ? "right" : "centre"
+    return "point \(index + 1), \(vertical) \(horizontal)"
+}

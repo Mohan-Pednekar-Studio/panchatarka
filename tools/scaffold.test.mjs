@@ -397,9 +397,15 @@ test('ads are opt-in hint videos only, off in the public build, with demo IDs', 
   const tool = read('ios/PanchaTarka/PanchaHintTool.swift');
   assert.match(tool, /Watch video for \\\(HintBank\.perVideo\) Leaves/);
   assert.match(tool, /wallet\.spend\(\)/);
-  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'MeruPracticeView', 'LeapPracticeView', 'DailyNativeViews']) {
+  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'MeruPracticeView', 'PracticeShell', 'DailyNativeViews']) {
     const view = read('ios/PanchaTarka/' + name + '.swift');
     assert.match(view, /PanchaHintTool\(/, name);
+    assert.doesNotMatch(view, /PanchaAds|GoogleMobileAds/, name);
+  }
+  // These boards get their hint tool from the shared shell.
+  for (const name of ['LeapPracticeView', 'TigerTrapPracticeView', 'SeedCapturePracticeView', 'RingMazePracticeView']) {
+    const view = read('ios/PanchaTarka/' + name + '.swift');
+    assert.match(view, /PracticeShell\(/, name);
     assert.doesNotMatch(view, /PanchaAds|GoogleMobileAds/, name);
   }
   const store = read('ios/PanchaTarka/RemoveAds.swift');

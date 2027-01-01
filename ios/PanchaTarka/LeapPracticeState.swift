@@ -2,14 +2,11 @@ import Foundation
 import PuzzleMechanics
 
 /// Product-specific input-only local save; rules reside in shared neutral engine.
-struct LeapPracticeState: Sendable {
+struct LeapPracticeState: PracticeGame {
     /// Three turns of at most nine hops each.
     private static let maximumInputs = 27
 
-    struct Input: Codable, Equatable, Sendable {
-        let from: Int
-        let to: Int
-    }
+    typealias Input = PracticeStep
     struct Snapshot: Codable, Equatable, Sendable {
         let family: String
         let recipeVersion: Int
@@ -33,19 +30,27 @@ struct LeapPracticeState: Sendable {
         .init(family: PracticeFamily(session.puzzle.game).rawValue, recipeVersion: session.puzzle.recipeVersion,
               difficulty: session.puzzle.difficulty, seed: session.puzzle.seed, inputs: inputs)
     }
-    var hasProgress: Bool { !inputs.isEmpty && session.status != .won }
+    var level: Difficulty { session.puzzle.difficulty }
+    var solved: Bool { session.status == .won }
+    var failed: Bool { session.status == .failed }
+    var hasProgress: Bool { !inputs.isEmpty && !solved }
     var canUndo: Bool { hasProgress }
-
-    /// One correct hop. Nil means nothing from here can still win.
-    var hint: LocalDailyMove? {
-        session.hint.map { .leap(from: $0.from, to: $0.to) }
+    var statusTitle: String {
+        solved ? "Solved!" : failed ? "Not this time" : session.active != nil ? "Keep capturing" : "Win from here"
     }
+    var statusDetail: String { practiceTurnsLeft(session.remaining) }
+    var hint: LocalDailyMove? { session.hint.map { .leap(from: $0.from, to: $0.to) } }
 
     @discardableResult
     mutating func play(from: Int, to: Int) -> LeapSession.Transition? {
         guard let transition = session.play(from: from, to: to) else { return nil }
         inputs.append(.init(from: from, to: to))
         return transition
+    }
+
+    mutating func apply(_ move: LocalDailyMove) -> Bool {
+        guard case .leap(let from, let to) = move else { return false }
+        return play(from: from, to: to) != nil
     }
 
     static func restore(_ snapshot: Snapshot) -> Self? {
