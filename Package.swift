@@ -3,7 +3,7 @@ import PackageDescription
 let package = Package(
     name: "PanchaPlay",
     platforms: [.iOS(.v17)],
-    dependencies: [.package(url: "https://github.com/Mohan-Pednekar-Studio/puzzlecore.git", revision: "5d021954640c2f7a2f6d33497185681c759ea6da")],
+    dependencies: [.package(url: "https://github.com/Mohan-Pednekar-Studio/puzzlecore.git", revision: "e5be9b52638ed168079ac049f096864bc092db54")],
     targets: [
         .target(name: "PanchaPlay", dependencies: [.product(name: "PuzzleMechanics", package: "puzzlecore")],
                 path: "ios/PanchaTarka", exclude: ["PanchaTarkaApp.swift", "PracticeHubView.swift", "DailyNativeViews.swift", "DailyBoardRenderers.swift", "HuntPracticeView.swift", "MeruPracticeView.swift", "LoopPracticeView.swift", "KnightPracticeView.swift", "RelayPracticeView.swift", "MillPracticeView.swift", "PretwaPracticeView.swift", "PanchaUI.swift", "PanchaPad.swift", "PanchaLaunchView.swift", "PanchaAds.swift", "PanchaFeel.swift", "PanchaHintTool.swift", "RemoveAds.swift", "DailyGardenViews.swift", "FriendCenter.swift", "FriendViews.swift", "PanchaTarka.entitlements", "Assets.xcassets"],
