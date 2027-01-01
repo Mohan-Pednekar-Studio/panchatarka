@@ -8,11 +8,11 @@ json="$(realpath "${2:?Original API26 org/json sources required}")"
 host="$(realpath "${3:?Existing actual host JNI library directory required}")"
 out="$(realpath "${4:?Empty scratch classes directory required}")"
 android="$(cd "$(dirname "$0")/.." && pwd)"
-test "$(git -C "$engine" rev-parse HEAD)" = 33fca131a56add37ab0338e6dc127391cb0123e8
+test "$(git -C "$engine" rev-parse HEAD)" = 6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc
 test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"
 test -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)"
 # Bind actual reviewed engine and native boundary bytes, not a mutable tag.
-test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = 94f251648de1b7241e94edcb1e05c6f81d922492
+test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = 25fbcdebe031f501fa05e3bfce11117c2a3c26d4
 test "$(git -C "$engine" hash-object Sources/PuzzleMechanicsC/WireABI.swift)" = 62d1c37fb62a547dd9430abc884ff55dcdaa7872
 test "$(git -C "$engine" hash-object interop/jni/puzzle_mechanics_jni.c)" = 75f777d9c098d50a4d4c7bfe2c84d26d3294b0e7
 test "$(git -C "$engine" hash-object interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java)" = 04d863790e9aefaf2377a1869dd37dc6f12f35b2

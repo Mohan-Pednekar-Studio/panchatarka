@@ -70,10 +70,10 @@ final class ExtraPracticeBoard {
             if(clueCount!=5) throw new IllegalStateException("Wrong pyramid clue count");
             int[] symbols=new int[maximum]; for(int i=0;i<maximum;i++) symbols[i]=i+1;
             int[] conflicts=ints(b.getJSONArray("conflicts"),0,count,0,count-1,true);
-            JSONArray raw=b.getJSONArray("sums"); if(raw.length()!=10) throw new IllegalStateException("Wrong pyramid sums");
+            JSONArray rawSums=b.getJSONArray("sums"); if(rawSums.length()!=10) throw new IllegalStateException("Wrong pyramid sums");
             int[][] sums=new int[10][]; int k=0;
             for(int row=0;row<rows-1;row++) for(int col=0;col<=row;col++) {
-                int top=row*(row+1)/2+col; int[] actualSum=ints(raw.getJSONArray(k),3,3,0,count-1,true);
+                int top=row*(row+1)/2+col; int[] actualSum=ints(rawSums.getJSONArray(k),3,3,0,count-1,true);
                 if(!Arrays.equals(actualSum,new int[]{top,top+row+1,top+row+2})) throw new IllegalStateException("Wrong pyramid geometry");
                 sums[k++]=actualSum;
             }
