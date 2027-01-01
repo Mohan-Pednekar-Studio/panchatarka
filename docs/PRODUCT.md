@@ -22,7 +22,7 @@ The current Internal Dev navigation is Explore, Today and Collection. Today is l
 
 ## Monetisation
 
-Opt-in rewarded video for hints only, with one purchase that removes it. See [MONETISATION](MONETISATION.md).
+Opt-in rewarded video that tops up a hint balance, with one purchase that removes it. See [MONETISATION](MONETISATION.md).
 
 ## Launch gates
 

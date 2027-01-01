@@ -1,7 +1,7 @@
 import SwiftUI
 import StoreKit
 
-/// The one purchase in the app: a non-consumable that removes the hint video.
+/// The one purchase in the app: a non-consumable that removes the videos and makes hints free.
 /// StoreKit's entitlements are the only record; nothing is kept locally.
 @MainActor final class RemoveAdsStore: ObservableObject {
     static let shared = RemoveAdsStore()
@@ -105,7 +105,7 @@ private struct PanchaRemoveAdsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    Text("One purchase removes ads from PanchaTarka: hints come without watching a video. Every puzzle stays free.")
+                    Text("One purchase removes ads from PanchaTarka: hints are free and unlimited. Every puzzle stays free.")
                         .multilineTextAlignment(.center)
                     if store.status == .owned {
                         Label("Ads are removed", systemImage: "checkmark.seal.fill").font(.headline)

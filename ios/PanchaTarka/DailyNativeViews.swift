@@ -387,11 +387,15 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     }
 
     /// Returning from a full-screen video reloads the board, and `perform`
-    /// ignores moves while busy, so wait rather than lose a watched hint.
+    /// ignores moves while busy, so wait rather than lose a hint. A move that
+    /// still does not land (save failed, day rolled over) costs nothing.
     private func performHint(_ move: LocalDailyMove) {
         Task { @MainActor in
             while busy { try? await Task.sleep(for: .milliseconds(50)) }
+            let before = adapter?.board
             perform(move)
+            while busy { try? await Task.sleep(for: .milliseconds(50)) }
+            if adapter?.board == before { HintWallet.shared.refundHint() }
         }
     }
 
