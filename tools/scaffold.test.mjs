@@ -346,7 +346,14 @@ test('SwiftUI serif title fonts use supported Font.system design initializer', (
   for (const file of ['PanchaUI.swift','PracticeHubView.swift','DailyNativeViews.swift']) {
     const source = read('ios/PanchaTarka/' + file);
     assert.doesNotMatch(source, /\.design\(\.serif\)/);
-    assert.match(source, /\.system\(\.(largeTitle|title2), design: \.serif\)\.weight\(\.semibold\)/);
+    if (file === 'DailyNativeViews.swift') {
+      // Today now uses the authored compact wordmark, not a redundant serif heading.
+      const today = source.slice(source.indexOf('@MainActor struct DailyTodayView:'), source.indexOf('@MainActor struct DailyBoardScreen:'));
+      assert.match(today, /PanchaBrandTitle\(compact: true\)/);
+      assert.doesNotMatch(today, /Text\(title\)\.font\(\.system\(\.largeTitle/);
+    } else {
+      assert.match(source, /\.system\(\.(largeTitle|title2), design: \.serif\)\.weight\(\.semibold\)/);
+    }
   }
 });
 
