@@ -48,6 +48,10 @@ struct PandiagonalSession: Sendable {
         entries[index]=value
         return true
     }
+    mutating func restart() {
+        entries = puzzle.givens
+        history = []
+    }
     mutating func undo() {
         guard canUndo,let previous=history.popLast() else { return }
         entries=previous

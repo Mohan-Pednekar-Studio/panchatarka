@@ -52,6 +52,7 @@ struct KnightPracticeState:Sendable {
         entries[index]=value
         return true
     }
+    mutating func restart(){entries=puzzle.startEntries;history=[]}
     @discardableResult
     mutating func undo()->Bool{
         guard canUndo,let last=history.popLast() else{return false}

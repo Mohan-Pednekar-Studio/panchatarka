@@ -37,6 +37,7 @@ struct MillPracticeState:Sendable {
         }
         return result
     }
+    mutating func restart(){self=Self(puzzle:session.puzzle)}
     @discardableResult
     mutating func undo()->Bool{
         guard canUndo else{return false}

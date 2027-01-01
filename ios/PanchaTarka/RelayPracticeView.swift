@@ -27,6 +27,8 @@ struct RelayPracticeView:View {
             PanchaPuzzleHeader(family: .relay) {
                 if let game=practice {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(locked || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.session.puzzle.difficulty)
                     }.disabled(locked)
@@ -79,6 +81,7 @@ struct RelayPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(level)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaFirstRules(.relay, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
                     ScrollView{
@@ -175,6 +178,10 @@ struct RelayPracticeView:View {
     private func applyHint(_ move:LocalDailyMove){
         guard case .relay(let pit)=move else{return}
         play(pit)
+    }
+    private func restart(){
+        guard !locked,practice != nil else{return}
+        practice?.restart();display=nil;save()
     }
     private func save(){
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}

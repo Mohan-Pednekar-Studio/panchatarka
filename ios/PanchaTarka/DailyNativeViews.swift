@@ -381,6 +381,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 }
             }
         }
+        .panchaFirstRules(slot.family, isPresented: $rules)
         .sheet(isPresented: $rules) {
             NavigationStack {
                 ScrollView { Text(slot.family.boardRules).padding(20) }

@@ -24,6 +24,8 @@ struct LoopPracticeView:View {
             PanchaPuzzleHeader(family: .loop, title: "Pulli Kolam-inspired") {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(pending || game.solved || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
                     }.disabled(pending)
@@ -68,6 +70,7 @@ struct LoopPracticeView:View {
             Button("Start new puzzle",role:.destructive){load(level)}
             Button("Keep playing",role:.cancel){}
         }message:{Text("Your board will be replaced only when a new puzzle is ready.")}
+        .panchaFirstRules(.loop, isPresented: $showRules)
         .sheet(isPresented:$showRules){
             NavigationStack{
                 ScrollView{
@@ -158,6 +161,11 @@ struct LoopPracticeView:View {
     }
     private func editUndo() {
         guard !pending,game?.undo()==true else{return}
+        save()
+    }
+    private func restart() {
+        guard !pending, game != nil else { return }
+        game?.restart()
         save()
     }
     private func save(){

@@ -66,7 +66,7 @@ The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAM
 
 - Hint sits under the board; it moves to the top.
 - Check marks conflicts without saying what fixing them would cost.
-- How to play does not open by itself on first meeting, and there is no Restart.
+- Daily boards and friend challenges have no Restart.
 - No game clock or pause, and no undo time penalty.
 - Every difficulty is open; earning higher ones needs the owner's decision.
 - No records, achievements or reminders; the streak has no week-long repair.

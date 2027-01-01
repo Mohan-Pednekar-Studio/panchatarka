@@ -66,6 +66,7 @@ struct SquarePracticeView: View {
                 }
             }
         }
+        .panchaFirstRules(family == .magic ? .magic : .pandiagonal, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
             NavigationStack {
                 ScrollView {
@@ -93,6 +94,16 @@ struct SquarePracticeView: View {
         }
     }
 
+    private func restart() {
+        guard !pending, session != nil else { return }
+        session?.restart()
+        notes.clearAll()
+        saveNotes()
+        selected = nil
+        checking = false
+        save()
+    }
+
     private var rulesText: String {
         let goal = family == .magic
             ? "Use every number once. Each row, column and diagonal totals the target above the board."
@@ -111,6 +122,8 @@ struct SquarePracticeView: View {
                         }.disabled(pending)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
+                    PanchaRestartTool { restart() }
+                        .disabled(pending || session.solved || (!session.hasProgress && notes.isEmpty))
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         request(session.difficulty)
                     }.disabled(pending)

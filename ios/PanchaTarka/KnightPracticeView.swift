@@ -34,6 +34,8 @@ struct KnightPracticeView:View {
                         }.disabled(busy)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(busy || game.solved || (!game.hasProgress && notes.isEmpty))
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
                     }.disabled(busy)
@@ -77,6 +79,7 @@ struct KnightPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(level)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaFirstRules(.knight, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
                     ScrollView{
@@ -217,6 +220,11 @@ struct KnightPracticeView:View {
     private func applyHint(_ move:LocalDailyMove){
         guard !busy,case .knightEnter(let index,let value)=move,game?.enter(value,at:index)==true else{return}
         notes.clear(index);saveNotes();chosen=nil;selectedCell=index;checking=false;save()
+    }
+    private func restart(){
+        guard !busy,game != nil else{return}
+        game?.restart();notes.clearAll();saveNotes()
+        chosen=nil;selectedCell=nil;checking=false;save()
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}

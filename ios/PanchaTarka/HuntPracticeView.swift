@@ -26,6 +26,8 @@ struct HuntPracticeView: View {
             PanchaPuzzleHeader(family: .hunt, subtitle: "Goat & Tiger · Tactical practice") {
                 if let game=practice {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(busy || !(practice?.hasProgress ?? false) || practice?.session.status == .won)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.session.puzzle.difficulty)
                     }.disabled(busy)
@@ -92,6 +94,7 @@ struct HuntPracticeView: View {
             Button("Start new puzzle",role:.destructive) { load(level) }
             Button("Keep playing",role:.cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
+        .panchaFirstRules(.hunt, isPresented: $showRules)
         .sheet(isPresented:$showRules) {
             NavigationStack {
                 ScrollView {
@@ -169,6 +172,13 @@ struct HuntPracticeView: View {
     private func applyHint(_ move:LocalDailyMove) {
         guard case .hunt(let from, let to)=move else{return}
         perform(from:from,to:to)
+    }
+    private func restart() {
+        guard !busy, practice != nil else { return }
+        practice?.restart()
+        selected = nil
+        notice = nil
+        save()
     }
     private func save() {
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}

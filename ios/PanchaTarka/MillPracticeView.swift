@@ -22,6 +22,8 @@ struct MillPracticeView:View {
             PanchaPuzzleHeader(family: .mill, subtitle: "Nine Men’s Morris · placement tactics") {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(loading || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         request(game.session.puzzle.difficulty)
                     }.disabled(loading)
@@ -70,6 +72,7 @@ struct MillPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(difficulty)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaFirstRules(.mill, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
                     ScrollView{
@@ -161,6 +164,10 @@ struct MillPracticeView:View {
     private func applyHint(_ move:LocalDailyMove){
         guard case .mill(let point)=move else{return}
         place(point)
+    }
+    private func restart(){
+        guard !loading,game != nil else{return}
+        game?.restart();save()
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}
