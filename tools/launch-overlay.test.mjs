@@ -19,7 +19,7 @@ test('launch observes the real existing internal initial terminal load, while pu
     assert.equal((daily.match(/initialRefreshFinished = true/g)??[]).length,2);
 });
 test('single mounted home remains blocked during overlay, timing and accessibility are independent of gameplay',()=>{
-    assert.match(view,/ZStack \{\s*content\s*\.environment\(\\.panchaLaunchDestination, overlayVisible \? destination : nil\)\s*\.environment\(\\.panchaLaunchTitleHidden, overlayVisible\)\s*\.disabled\(overlayVisible\)\s*\.allowsHitTesting\(!overlayVisible\)\s*\.accessibilityHidden\(overlayVisible\)\s*if overlayVisible/);
+    assert.match(view,/ZStack \{\s*content\s*\.environment\(\\.panchaLaunchDestination, overlayVisible \? destination : nil\)\s*\.environment\(\\.panchaLaunchTitleHidden, overlayVisible\)\s*\.environment\(\\.panchaLaunchTreeHidden, overlayVisible && !treeArriving\)\s*\.disabled\(overlayVisible\)\s*\.allowsHitTesting\(!overlayVisible\)\s*\.accessibilityHidden\(overlayVisible\)\s*if overlayVisible/);
     assert.match(view,/if startedAt == nil \{ startedAt = ContinuousClock\.now \}/);
     assert.match(view,/if value \{ readyLatched = true \}/);
     assert.match(view,/while !PanchaLaunchTiming\.shouldHandoff/);
@@ -57,7 +57,7 @@ test('both independently measured title images stay visible during the sweep and
     assert.match(title,/destination\?\.devanagari = frame/);
     assert.equal((title.match(/\.opacity\(launchDestination && launchTitleHidden \? 0 : 1\)/g)??[]).length,2);
     assert.match(view,/@Entry var panchaLaunchLanding = false/);
-    assert.match(daily,/PanchaBrandTitle\(\)\.environment\(\\.panchaLaunchLanding, true\)/);
+    assert.match(daily,/PanchaBrandTitle\(compact: true\)\.environment\(\\.panchaLaunchLanding, true\)/);
     assert.match(hub,/CollectionPracticeView\(\)\s*\.environment\(\\.panchaLaunchLanding, true\)/);
     assert.match(hub,/PanchaBrandTitle\(\)\.environment\(\\.panchaLaunchLanding, true\)/);
     assert.match(view,/target\.offsetBy\(dx: -origin\.x, dy: -origin\.y\)/);
@@ -66,4 +66,21 @@ test('both independently measured title images stay visible during the sweep and
     const words = view.slice(view.indexOf('private func revealedWordmark'),view.indexOf('/// Original banyan geometry'));
     assert.doesNotMatch(words,/\.opacity\(/);
     assert.match(words,/\.position\(x: frame\.midX, y: frame\.midY\)/);
+});
+
+test('Today tree has measured landing and retains actual playable controls throughout handoff',()=>{
+    const today=daily.slice(daily.indexOf('@MainActor struct DailyTodayView:'),daily.indexOf('@MainActor struct DailyBoardScreen:'));
+    assert.match(today,/PracticePage\(verticalPadding: 4\)/);
+    assert.match(today,/PanchaDifficultyBar\(/);
+    assert.match(today,/banyan\(presentation\)\.frame\(minWidth: 280\)[\s\S]*?dailyList\(presentation\)[\s\S]*?DailyGardenCard\(/);
+    assert.match(today,/if typeSize\.isAccessibilitySize \{\s*dailyList\(presentation\)/);
+    assert.match(today,/BanyanArtwork\(palette: palette\)\s*\.onGeometryChange\(for: CGRect\.self\) \{ \$0\.frame\(in: \.global\) \} action: \{ frame in\s*if PanchaLaunchLayout\.isValid\(frame\) \{ launchDestination\?\.tree = frame \}/);
+    assert.match(today,/\.opacity\(launchHidden \? 0 : 1\)/);
+    assert.match(today,/NavigationLink\(value: board\.slot\)/);
+    assert.match(view,/let hasTree = PanchaLaunchLayout\.isValid\(treeTarget\)/);
+    assert.match(view,/let tree = moving\(source\.emblem, target: treeTarget, origin: origin\)/);
+    assert.match(view,/BanyanArtwork\(palette: PanchaPalette\(scheme\)\)\s*\.opacity\(progress\)/);
+    assert.match(view,/\.frame\(width: tree\.width, height: tree\.height\)\s*\.position\(x: tree\.midX, y: tree\.midY\)/);
+    assert.match(view,/withAnimation\(\.linear\(duration: PanchaLaunchTiming\.handoffDuration \* 0\.28\)\) \{\s*treeArriving = true/);
+    assert.match(view,/\.opacity\(1 - PanchaLaunchTiming\.fraction\(progress, from: 0\.80, duration: 0\.20\)\)/);
 });

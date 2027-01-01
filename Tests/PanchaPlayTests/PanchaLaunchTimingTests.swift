@@ -53,6 +53,20 @@ final class PanchaLaunchTimingTests: XCTestCase {
         XCTAssertTrue(PanchaLaunchTiming.shouldHandoff(elapsed: 0.9, ready: false, reducedMotion: true))
     }
 
+    func testBanyanSweepLandsAtMeasuredTodayTree() {
+        for size in [CGSize(width: 320, height: 600), CGSize(width: 390, height: 844),
+                     CGSize(width: 1024, height: 768), CGSize(width: 844, height: 390)] {
+            let source = PanchaLaunchLayout(size: size).emblem
+            let target = CGRect(x: 18, y: 96, width: min(size.width - 36, 520), height: 288)
+            XCTAssertEqual(PanchaLaunchLayout.moving(source, to: target, progress: 0), source)
+            XCTAssertEqual(PanchaLaunchLayout.moving(source, to: target, progress: 1), target)
+            for tick in 0...10 {
+                let frame = PanchaLaunchLayout.moving(source, to: target, progress: Double(tick) / 10)
+                XCTAssertTrue(PanchaLaunchLayout.isValid(frame))
+            }
+        }
+    }
+
     func testIndependentWordmarksLandExactlyOnMeasuredHeaderFrames() {
         for size in [CGSize(width: 320, height: 600), CGSize(width: 390, height: 844),
                      CGSize(width: 1024, height: 768), CGSize(width: 844, height: 390)] {

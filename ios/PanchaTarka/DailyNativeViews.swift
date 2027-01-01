@@ -142,15 +142,14 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.panchaLaunchDestination) private var launchDestination
+    @Environment(\.panchaLaunchTreeHidden) private var launchHidden
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
-        PracticePage {
-            VStack(alignment: .leading, spacing: 16) {
-                PanchaBrandTitle().environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
-                Divider()
-                Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
+        PracticePage(verticalPadding: 4) {
+            VStack(alignment: .leading, spacing: 8) {
+                PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
                 PanchaDifficultyBar(levels: [Difficulty.beginner, .easy, .medium], selected: model.band,
                                     disabled: false) { model.band = $0 }
                 dailyContent
@@ -189,11 +188,6 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         }
     }
 
-    private var title: String {
-        if case .ready = model.phase { return "Today’s five" }
-        return "Today"
-    }
-
     @ViewBuilder private var dailyContent: some View {
         switch model.phase {
         case .loading:
@@ -205,16 +199,16 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     .buttonStyle(.borderedProminent).frame(minHeight: 44)
             }.frame(maxWidth: .infinity, alignment: .leading)
         case .ready(let presentation):
-            DailyGardenCard(garden: garden.garden, level: presentation.session.token.admission.difficulty,
-                            day: presentation.session.token.admission.day)
             if typeSize.isAccessibilitySize {
                 dailyList(presentation)
             } else {
                 ViewThatFits(in: .horizontal) {
-                    banyan(presentation).frame(minWidth: 340)
+                    banyan(presentation).frame(minWidth: 280)
                     dailyList(presentation)
                 }
             }
+            DailyGardenCard(garden: garden.garden, level: presentation.session.token.admission.difficulty,
+                            day: presentation.session.token.admission.day)
         }
     }
 
@@ -238,19 +232,27 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
 
     private func banyan(_ p: DailyPresentation) -> some View {
         let boards = p.session.boards
-        return VStack(spacing: 15) {
+        return VStack(spacing: 8) {
             leaf(boards[0], p)
-            HStack(alignment: .top, spacing: 58) { leaf(boards[1], p); leaf(boards[2], p) }
-            HStack(alignment: .top, spacing: 62) { leaf(boards[3], p); leaf(boards[4], p) }
-            progress(p).padding(.bottom, 12)
+            HStack(alignment: .top, spacing: 28) { leaf(boards[1], p); leaf(boards[2], p) }
+            HStack(alignment: .top, spacing: 32) { leaf(boards[3], p); leaf(boards[4], p) }
+            progress(p).padding(.bottom, 8)
         }
-        .padding(.top, 16)
+        .padding(.top, 4)
         .background {
             BanyanGrowth(palette: palette, summary: garden.garden.summary(
                 today: DailyGarden.number(p.session.token.admission.day)))
                 .accessibilityHidden(true)
         }
-        .background { BanyanArtwork(palette: palette).accessibilityHidden(true) }
+        .background {
+            BanyanArtwork(palette: palette)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    if PanchaLaunchLayout.isValid(frame) { launchDestination?.tree = frame }
+                }
+                .onDisappear { launchDestination?.tree = .null }
+                .opacity(launchHidden ? 0 : 1)
+                .accessibilityHidden(true)
+        }
     }
 
     private func progress(_ p: DailyPresentation) -> some View {
