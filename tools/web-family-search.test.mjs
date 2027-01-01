@@ -13,7 +13,9 @@ test('web search option metadata mirrors the existing native catalogue and trail
     const membership={};
     for(const match of trail.matchAll(/case \.(\w+): \[([^\]]+)\]/g))for(const member of match[2].matchAll(/\.(\w+)/g))membership[member[1]]=categories[match[1]];
     const options=[...html.matchAll(/<option value="(\w+)" data-regional="([^"]+)" data-category="([^"]+)" data-alias="([^"]+)">/g)];
-    assert.equal(options.length,Object.keys(regional).length);
+    // Internal-preview families are deliberately absent from the public web.
+    const internal=[...cat.match(/static let internalPreview: Set<Self> = \[([^\]]*)\]/)[1].matchAll(/\.(\w+)/g)].map(m=>m[1]);
+    assert.equal(options.length,Object.keys(regional).filter(family=>!internal.includes(family)).length);
     for(const [,family,script,category,alias] of options){assert.equal(script,regional[family]);assert.equal(category,membership[family]);assert.equal(decode(alias),descriptions[family]);}
 });
 test('filter is outside submit form and never changes current selection or board until an explicit existing family choice',()=>{

@@ -34,6 +34,7 @@ final class LocalDailyCoverageTests: XCTestCase {
         case .knight: KnightPracticeState.generate(difficulty: d, seed: s).map { .knight($0.snapshot) }
         case .relay: RelayPracticeState.generate(difficulty: d, seed: s).map { .relay($0.snapshot) }
         case .mill: MillPracticeState.generate(difficulty: d, seed: s).map { .mill($0.snapshot) }
+        case .meru: nil
         }
         guard let state else { return "\(slot.family.rawValue) requested=\(s) generation-miss" }
         let a = accepted(state)
@@ -93,7 +94,7 @@ final class LocalDailyCoverageTests: XCTestCase {
             print("DAILY-SUMMARY \(band.rawValue) days=\(acceptedDays)/14 boards=\(acceptedBoards)/70 adjusted=\(adjustedSeeds) families=\(families.map(\.rawValue).sorted().joined(separator: ","))")
             XCTAssertEqual(acceptedDays, 14)
             XCTAssertEqual(acceptedBoards, 70)
-            XCTAssertEqual(families, Set(PracticeFamily.allCases.filter { band != .medium || $0 != .loop }))
+            XCTAssertEqual(families, Set(LocalDailyPlan.familiesV1.filter { band != .medium || $0 != .loop }))
         }
     }
 }

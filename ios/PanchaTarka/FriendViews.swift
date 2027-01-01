@@ -273,7 +273,8 @@ private func clock(_ seconds: Int) -> String {
             Form {
                 Section("Challenge \(name)") {
                     Picker("Puzzle", selection: $family) {
-                        ForEach(PracticeFamily.allCases) { Text($0.name).tag($0) }
+                        // Only families with a shared board can be sent.
+                        ForEach(PracticeFamily.allCases.filter { !$0.dailySupported.isEmpty }) { Text($0.name).tag($0) }
                     }
                     Picker("Level", selection: $difficulty) {
                         ForEach(family.dailySupported, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
