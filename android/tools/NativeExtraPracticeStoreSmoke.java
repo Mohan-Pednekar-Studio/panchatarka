@@ -89,6 +89,7 @@ public final class NativeExtraPracticeStoreSmoke {
         try {
             ExtraPracticeWire wire=new ExtraPracticeWire(); int routes=0;
             for(ExtraPracticeWire.Family family:ExtraPracticeWire.Family.values()) {
+                if(family.leap()) continue; // separately exercised by NativeLeapPracticeSmoke
                 for(String band:new String[]{"beginner","easy","medium","hard"}) {
                     if(!family.supports(band)) continue;
                     Path directory=Files.createDirectory(root.resolve(family.wire+"-"+band));

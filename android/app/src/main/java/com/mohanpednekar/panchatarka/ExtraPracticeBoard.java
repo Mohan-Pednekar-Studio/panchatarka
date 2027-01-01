@@ -14,9 +14,36 @@ final class ExtraPracticeBoard {
     private final int[] symbols, conflicts, pits, held, player, defender, legal, completed;
     private final Integer[] givens;
     private final int[][] lines;
+    final LeapProjection leap;
+    static final class LeapProjection {
+        final int scale,losingCount; final Integer active;
+        private final int[][] points,segments;
+        private final int[] rings;
+        private final ExtraPracticeWire.Move[] moves;
+        private LeapProjection(int scale,int[][] points,int[][] segments,int[] rings,
+                               ExtraPracticeWire.Move[] moves,int losingCount,Integer active) {
+            this.scale=scale;this.points=points;this.segments=segments;this.rings=rings;
+            this.moves=moves;this.losingCount=losingCount;this.active=active;
+        }
+        private static int[][] copy(int[][] rows){int[][] result=new int[rows.length][];for(int i=0;i<rows.length;i++)result[i]=rows[i].clone();return result;}
+        int[][] points(){return copy(points);}
+        int[][] segments(){return copy(segments);}
+        int[] rings(){return rings.clone();}
+        ExtraPracticeWire.Move[] moves(){return moves.clone();}
+        boolean allows(ExtraPracticeWire.Move move){return Arrays.asList(moves).contains(move);}
+        boolean sameGeometry(LeapProjection other){return other!=null&&scale==other.scale&&losingCount==other.losingCount&&
+            Arrays.deepEquals(points,other.points)&&Arrays.deepEquals(segments,other.segments)&&Arrays.equals(rings,other.rings);}
+        boolean sameState(LeapProjection other){return sameGeometry(other)&&java.util.Objects.equals(active,other.active)&&Arrays.equals(moves,other.moves);}
+    }
     private ExtraPracticeBoard(ExtraPracticeWire.Family family, String band, String seed, String status,
         int size, int target, int collected, int remaining, int[] symbols, Integer[] givens, int[] conflicts,
         int[] pits, int[] held, int[] player, int[] defender, int[] legal, int[][] lines, int[] completed) {
+        this(family,band,seed,status,size,target,collected,remaining,symbols,givens,conflicts,pits,held,player,defender,legal,lines,completed,null);
+    }
+    private ExtraPracticeBoard(ExtraPracticeWire.Family family,String band,String seed,String status,
+        int size,int target,int collected,int remaining,int[] symbols,Integer[] givens,int[] conflicts,
+        int[] pits,int[] held,int[] player,int[] defender,int[] legal,int[][] lines,int[] completed,LeapProjection leap) {
+        this.leap=leap;
         this.family=family; this.band=band; this.seed=seed; this.status=status; this.size=size;
         this.target=target; this.collected=collected; this.remaining=remaining;
         this.symbols=symbols; this.givens=givens; this.conflicts=conflicts;
@@ -52,7 +79,7 @@ final class ExtraPracticeBoard {
                 throw new IllegalStateException("Unknown engine failure");
             throw new IllegalArgumentException("Mechanics rejected request: "+reason);
         }
-        String payload=family==ExtraPracticeWire.Family.PYRAMID?"pyramid":family.numeric?"numeric":family==ExtraPracticeWire.Family.RELAY?"relay":"mill";
+        String payload=family.leap()?"leap":family==ExtraPracticeWire.Family.PYRAMID?"pyramid":family.numeric?"numeric":family==ExtraPracticeWire.Family.RELAY?"relay":"mill";
         keys(r,"schemaVersion","family","recipeVersion","difficulty","seed",payload);
         if (!family.wire.equals(text(r.get("family"))) || integer(r.get("recipeVersion"),family.recipe,family.recipe)!=family.recipe ||
                 !band.equals(text(r.get("difficulty")))) throw new IllegalStateException("Wrong mechanics identity");
@@ -60,6 +87,7 @@ final class ExtraPracticeBoard {
         if (!actual.equals(seed) && !(acceptNewNumericSeed && family.numeric))
             throw new IllegalStateException("Wrong accepted seed");
         JSONObject b=r.getJSONObject(payload);
+        if(family.leap()) return parseLeap(b,family,band,actual);
         if (family==ExtraPracticeWire.Family.PYRAMID) {
             keys(b,"rows","maximumValue","givens","sums","conflicts","solved");
             int rows=integer(b.get("rows"),5,5), maximum=integer(b.get("maximumValue"),144,144);
@@ -135,9 +163,44 @@ final class ExtraPracticeBoard {
         return new ExtraPracticeBoard(family,band,actual,status,0,0,0,remaining,NONE,NO_GIVENS,NONE,NONE,NONE,
             player,defender,legal,lines,completed);
     }
+    private static ExtraPracticeBoard parseLeap(JSONObject b,ExtraPracticeWire.Family family,String band,String seed) throws Exception {
+        if(b.has("active")) keys(b,"coordinateScale","points","segments","rings","player","defender","legal","losingCount","remainingTurns","active","status");
+        else keys(b,"coordinateScale","points","segments","rings","player","defender","legal","losingCount","remainingTurns","status");
+        int scale=integer(b.get("coordinateScale"),10000,10000), count=family.pointCount();
+        JSONArray rawPoints=b.getJSONArray("points"),rawSegments=b.getJSONArray("segments");
+        if(rawPoints.length()!=count||rawSegments.length()<1||rawSegments.length()>80)throw new IllegalStateException("Wrong capture geometry");
+        int[][] points=new int[count][],segments=new int[rawSegments.length()][];
+        Set<String> seen=new HashSet<>();
+        for(int i=0;i<count;i++){points[i]=ints(rawPoints.getJSONArray(i),2,2,-scale,scale,false);if(!seen.add(Arrays.toString(points[i])))throw new IllegalStateException("Duplicate board point");}
+        seen.clear();
+        for(int i=0;i<segments.length;i++){segments[i]=ints(rawSegments.getJSONArray(i),2,2,0,count-1,true);int[] pair=segments[i].clone();Arrays.sort(pair);if(!seen.add(Arrays.toString(pair)))throw new IllegalStateException("Duplicate segment");}
+        int ringCount=family==ExtraPracticeWire.Family.PRETWA?3:0;
+        int[] rings=ints(b.getJSONArray("rings"),ringCount,ringCount,1,scale,true);
+        int[] player=ints(b.getJSONArray("player"),0,count,0,count-1,true),defender=ints(b.getJSONArray("defender"),0,count,0,count-1,true);
+        for(int point:player)if(contains(defender,point))throw new IllegalStateException("Overlapping capture stones");
+        int losingCount=integer(b.get("losingCount"),family==ExtraPracticeWire.Family.PRETWA?3:0,family==ExtraPracticeWire.Family.PRETWA?3:0);
+        String status=text(b.get("status"));if(!Arrays.asList("playing","won","failed").contains(status))throw new IllegalStateException("Invalid capture status");
+        int remaining=integer(b.get("remainingTurns"),0,ExtraPracticeWire.maxTurns(band));
+        Integer active=b.has("active")?integer(b.get("active"),0,count-1):null;
+        if(active!=null&&(!"playing".equals(status)||!contains(player,active)))throw new IllegalStateException("Invalid capture continuation");
+        JSONArray legal=b.getJSONArray("legal");
+        if(legal.length()>count*count||("playing".equals(status)!=(legal.length()>0))||("playing".equals(status)&&remaining==0))
+            throw new IllegalStateException("Inconsistent legal capture moves");
+        ExtraPracticeWire.Move[] moves=new ExtraPracticeWire.Move[legal.length()];Set<ExtraPracticeWire.Move> unique=new HashSet<>();
+        for(int i=0;i<moves.length;i++){JSONObject m=legal.getJSONObject(i);keys(m,"from","to");
+            int from=integer(m.get("from"),0,count-1),to=integer(m.get("to"),0,count-1);
+            ExtraPracticeWire.Move move=new ExtraPracticeWire.Move(from,to);
+            if(!contains(player,from)||contains(player,to)||contains(defender,to)||active!=null&&active!=from||!unique.add(move))
+                throw new IllegalStateException("Invalid legal capture endpoints");
+            moves[i]=move;
+        }
+        LeapProjection projection=new LeapProjection(scale,points,segments,rings,moves,losingCount,active);
+        return new ExtraPracticeBoard(family,band,seed,status,count,0,0,remaining,NONE,NO_GIVENS,NONE,NONE,NONE,player,defender,NONE,NO_LINES,NONE,projection);
+    }
     void requireSamePuzzle(ExtraPracticeBoard other) {
         if (family!=other.family || !band.equals(other.band)||!seed.equals(other.seed)||size!=other.size||target!=other.target ||
-                !Arrays.equals(symbols,other.symbols)||!Arrays.equals(givens,other.givens)||!Arrays.deepEquals(lines,other.lines))
+                !Arrays.equals(symbols,other.symbols)||!Arrays.equals(givens,other.givens)||!Arrays.deepEquals(lines,other.lines)||
+                (leap==null?other.leap!=null:!leap.sameGeometry(other.leap)))
             throw new IllegalStateException("Replay changed puzzle identity");
     }
     boolean sameVisibleState(ExtraPracticeBoard other) {
@@ -145,7 +208,8 @@ final class ExtraPracticeBoard {
         return status.equals(other.status) && remaining==other.remaining && collected==other.collected &&
             Arrays.equals(conflicts,other.conflicts) && Arrays.equals(pits,other.pits) && Arrays.equals(held,other.held) &&
             Arrays.equals(player,other.player) && Arrays.equals(defender,other.defender) &&
-            Arrays.equals(legal,other.legal) && Arrays.equals(completed,other.completed);
+            Arrays.equals(legal,other.legal) && Arrays.equals(completed,other.completed) &&
+            (leap==null?other.leap==null:leap.sameState(other.leap));
     }
     private static void requireLegal(String status,int[] values) {
         if ("playing".equals(status)!=(values.length>0)) throw new IllegalStateException("Inconsistent legal inputs");

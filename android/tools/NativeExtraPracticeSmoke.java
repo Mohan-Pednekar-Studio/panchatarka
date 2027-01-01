@@ -109,6 +109,7 @@ public final class NativeExtraPracticeSmoke {
             check(names.add(ExtraPracticeRecord.storageName(family)),"Storage family collision");
         check(!names.contains("loop-practice-v1")&&!names.contains("hunt-practice-v1"),"Graph storage collision");
         for(ExtraPracticeWire.Family family:ExtraPracticeWire.Family.values()) {
+                if(family.leap()) continue; // separately exercised by NativeLeapPracticeSmoke
             for(String band:new String[]{"beginner","easy","medium","hard"}) {
                 if(!family.supports(band)) continue;
                 final ExtraPracticeSession initial=find(wire,family,band);
