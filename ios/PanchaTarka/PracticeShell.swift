@@ -56,7 +56,8 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
             opened = true
             await initialLoad()
         }
-        .onDisappear { generation = UUID() }
+        // A tab switch mid-load drops the result, so load again on return.
+        .onDisappear { if pending { generation = UUID(); pending = false; opened = false } }
         .confirmationDialog("Start a new puzzle?", isPresented: $confirmNew, titleVisibility: .visible) {
             Button("Start new puzzle", role: .destructive) { load(level) }
             Button("Keep playing", role: .cancel) {}

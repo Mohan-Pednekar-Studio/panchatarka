@@ -41,6 +41,8 @@ private struct LeapBoard: View {
                 Label("Opponent: \(game.session.defender.count)", systemImage: "diamond.circle")
             }.font(.subheadline)
             if !game.solved && !game.failed {
+                Text(kind.losingCount == 3 ? "Leave your opponent three stones, or no move." : "Take every opponent stone, or leave no move.")
+                    .font(.subheadline).multilineTextAlignment(.center)
                 PanchaMoveList {
                     Menu {
                         ForEach(game.session.legal.indices, id: \.self) { index in
@@ -55,6 +57,8 @@ private struct LeapBoard: View {
             }
         }
         .panchaSelectFeedback(selected)
+        // Undo, a hint or a new puzzle leaves no stale selection behind.
+        .onChange(of: game.snapshot) { selected = nil }
     }
 
     private func name(_ point: Int) -> String { panchaPointName(point, kind.points[point]) }

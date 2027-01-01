@@ -42,6 +42,8 @@ private struct TigerTrapBoard: View {
             }
         }
         .panchaSelectFeedback(selected)
+        // Undo, a hint or a new puzzle leaves no stale selection behind.
+        .onChange(of: game.snapshot) { selected = nil }
     }
 
     private func name(_ point: Int) -> String { panchaPointName(point, points[point]) }
