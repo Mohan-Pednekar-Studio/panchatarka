@@ -61,14 +61,15 @@ struct LeapPracticeState: Sendable {
         return state
     }
 
+    /// Replays on the puzzle already in memory: generating one again can take
+    /// long enough to freeze the board.
     @discardableResult
     mutating func undo() -> Bool {
         guard canUndo else { return false }
-        let now = snapshot
-        guard let earlier = Self.restore(.init(family: now.family, recipeVersion: now.recipeVersion,
-                                               difficulty: now.difficulty, seed: now.seed,
-                                               inputs: Array(now.inputs.dropLast())))
-        else { return false }
+        var earlier = Self(puzzle: session.puzzle)
+        for input in inputs.dropLast() {
+            guard earlier.play(from: input.from, to: input.to) != nil else { return false }
+        }
         self = earlier
         return true
     }
