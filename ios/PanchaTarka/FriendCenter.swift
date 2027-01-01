@@ -193,6 +193,13 @@ final class FriendCenter {
         friendsAccess == .allowed && friends.contains { $0.gamePlayerID == id }
     }
 
+    /// The last look before a board is shown, with no wait after it: the other
+    /// player is still on the applied friend list and play is not restricted.
+    func maySee(_ item: Item) -> Bool {
+        isCurrent(item.scope) && !GKLocalPlayer.local.isMultiplayerGamingRestricted
+            && isFriend(item.challenge.counterpart(of: item.scope.identity))
+    }
+
     /// A name is shown only for a confirmed friend.
     func opponentName(_ item: Item) -> String {
         let id = item.challenge.counterpart(of: item.scope.identity)
@@ -296,7 +303,8 @@ final class FriendCenter {
         var reconciled = await refresh()
         if !reconciled { reconciled = await refresh() }
         guard reconciled, isCurrent(scope) else { return nil }
-        if let item = unsentItem(for: friend) { return item }
+        // A newer friend read may have landed while the matches were loading.
+        if let item = unsentItem(for: friend) { return maySee(item) ? item : nil }
         let request = GKMatchRequest()
         request.minPlayers = 2
         request.maxPlayers = 2

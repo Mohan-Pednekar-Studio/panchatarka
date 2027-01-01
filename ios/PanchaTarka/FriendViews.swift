@@ -505,7 +505,12 @@ private func clock(_ seconds: Int) -> String {
         if opened.challenge.puzzle != prepared.identity {
             board = await build(opened.challenge.puzzle, family: family, difficulty: difficulty)
         }
-        guard center.isCurrent(attempt.scope), let board,
+        // Nothing is awaited between this check and showing the board.
+        guard center.maySee(opened) else {
+            failed = "Couldn’t open this challenge. Check you are still Game Center friends."
+            return
+        }
+        guard let board,
               let resumed = FriendRun.resume(FriendRunStore.load(opened), board: board, started: started) else {
             failed = "This puzzle could not be prepared."
             return
