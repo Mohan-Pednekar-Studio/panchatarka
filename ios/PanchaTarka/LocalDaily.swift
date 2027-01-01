@@ -64,7 +64,7 @@ struct LocalDailyPlan: Sendable {
     static let puzzleCount = 5
     // Bind admission to both immutable package pins. Change only with an
     // explicit daily version migration.
-    static let engineRevision = "ec807939f09d87fd0829f3441c74d2ce5875ab8a"
+    static let engineRevision = "66ffb9317d118028d5984c42f2714383a89c3950"
     // Version 1 intentionally freezes the admitted family list: adding a
     // family, changing calibration or modifying generation requires a reviewed
     // version migration rather than silently replacing previously offered days.
