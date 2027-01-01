@@ -24,3 +24,21 @@ test('typed capture input retains bounded moves and existing durable verificatio
  assert.match(coordinator,/store.commitProgress\(expected,candidate\)/);
  assert.match(store,/Arrays.equals\(expected.bytes,readBounded\(\)\)/);
 });
+
+test('numbered canvas and visible board guide expose per-point spatial location, occupancy and drawn connections',()=>{
+ const activity=read(src+'LeapPracticeActivity.java'),guide=read(src+'LeapBoardGuide.java');
+ assert.match(activity,/canvas\.drawText\(Integer\.toString\(i\+1\)/);
+ assert.match(activity,/Show board guide/);
+ assert.match(activity,/guide\.describe\(point\)/);
+ assert.match(activity,/description\.setImportantForAccessibility\(View\.IMPORTANT_FOR_ACCESSIBILITY_YES\)/);
+ assert.match(activity,/button\(guide\.pointAndOccupant\(point\),\(\)->tap\(current\)\)/);
+ assert.match(activity,/ACCESSIBILITY_LIVE_REGION_POLITE/);
+ assert.match(activity,/TYPE_WINDOW_CONTENT_CHANGED/);
+ assert.match(guide,/board\.player\(\)/);assert.match(guide,/board\.defender\(\)/);
+ assert.match(guide,/p\.segments\(\)/);assert.match(guide,/p\.rings\(\)/);
+ assert.doesNotMatch(guide,/\.hint\(|\.solution\(|\.play\(/);
+ const smoke=read('android/tools/NativeLeapPracticeSmoke.java');
+ assert.match(smoke,/verifyGuide\(initial.session.board\)/);
+ assert.match(smoke,/verifyGuide\(changed.session.board\)/);
+ assert.match(smoke,/verifyGuide\(coordinator.snapshot\(\).session.board\)/);
+});

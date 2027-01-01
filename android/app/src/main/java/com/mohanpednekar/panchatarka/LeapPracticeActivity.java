@@ -3,12 +3,13 @@ package com.mohanpednekar.panchatarka;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
-import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -26,11 +27,12 @@ public final class LeapPracticeActivity extends Activity {
     private ExtraPracticeWire.Family family;
     private LeapPracticeCoordinator coordinator;
     private LeapPracticeCoordinator.ViewState visible;
-    private boolean busy;
+    private boolean busy,showBoardGuide;
     private int selected=-1;
-    private Button beginner,easy,medium,reload,undo;
+    private Button beginner,easy,medium,reload,undo,guideToggle;
     private TextView status,goal;
-    private LinearLayout choices;
+    private LinearLayout choices,guideRows;
+    private LeapBoardGuide guide;
     private BoardView board;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -56,6 +58,8 @@ public final class LeapPracticeActivity extends Activity {
         status=label("Restoring saved practice…",16);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(status);
         reload=button("Reload saved practice",this::restore);page.addView(reload);
         board=new BoardView();page.addView(board,new LinearLayout.LayoutParams(-1,-2));
+        guideToggle=button("Show board guide",()->{showBoardGuide=!showBoardGuide;render();});page.addView(guideToggle);
+        guideRows=new LinearLayout(this);guideRows.setOrientation(LinearLayout.VERTICAL);page.addView(guideRows);
         choices=new LinearLayout(this);choices.setOrientation(LinearLayout.VERTICAL);page.addView(choices);
         undo=button("Undo",()->{if(!busy&&visible!=null&&visible.canUndo())run("Checking…",true,coordinator::undo);});page.addView(undo);
         page.addView(button("Return to Sarvatobhadra",this::finish));
@@ -99,7 +103,8 @@ public final class LeapPracticeActivity extends Activity {
             case NEEDS_RELOAD:return "Reload saved practice before moving.";
             case PLAYABLE:
                 ExtraPracticeBoard b=visible.session.board;
-                return b.solved()?"Solved!":!b.playing()?"No turns left. Undo or start again.":b.leap.active!=null?"Continue with the same stone.":"Select a stone, then a legal destination.";
+                return b.solved()?"Solved!":!b.playing()?"Attempt ended. Undo or start again.":
+                    b.leap.active!=null?"Continue with "+LeapBoardGuide.pointLabel(family,b.leap.active)+". Choose a legal destination.":"Select a stone, then a legal destination.";
             default:return "";
         }
     }
@@ -108,7 +113,11 @@ public final class LeapPracticeActivity extends Activity {
         if(busy||visible==null||visible.session==null||!visible.session.board.playing())return;
         ExtraPracticeBoard b=visible.session.board;
         if(selected>=0&&selected!=point&&visible.canPlay(selected,point)){hop(selected,point);return;}
-        if(isOrigin(point,b)){selected=point;render();}
+        if(isOrigin(point,b)){
+            selected=point;
+            status.setText("Selected "+LeapBoardGuide.pointLabel(family,point)+". Choose a legal destination.");
+            render();
+        }
     }
     private void hop(int from,int to){
         if(busy||visible==null||!visible.canPlay(from,to))return;
@@ -120,24 +129,37 @@ public final class LeapPracticeActivity extends Activity {
         reload.setVisibility(visible==null||visible.status!=LeapPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         board.setVisibility(has?View.VISIBLE:View.GONE);choices.setVisibility(has?View.VISIBLE:View.GONE);
         goal.setVisibility(has?View.VISIBLE:View.GONE);undo.setVisibility(has?View.VISIBLE:View.GONE);
-        choices.removeAllViews();board.invalidate();
+        choices.removeAllViews();guideRows.removeAllViews();
+        guideToggle.setVisibility(has?View.VISIBLE:View.GONE);
+        guideRows.setVisibility(has&&showBoardGuide?View.VISIBLE:View.GONE);
+        guide=has?new LeapBoardGuide(visible.session.board):null;board.invalidate();
         if(!has)return;
         ExtraPracticeBoard b=visible.session.board;
-        goal.setText("Leave "+b.leap.losingCount+" opposing stones or no legal move · "+b.remaining+" turns left");
-        board.setContentDescription("Capture board, "+b.player().length+" your stones, "+b.defender().length+" opposing stones. Use legal move buttons below for accessible play.");
+        goal.setText("Leave at most "+b.leap.losingCount+" opposing stones or leave your opponent with no legal move · "+b.remaining+" turns left");
+        board.setContentDescription("Numbered capture board, "+b.player().length+" of your stones, "+b.defender().length+" opposing stones. The board guide describes every point, stone and drawn connection. Use the legal move buttons to play.");
+        guideToggle.setText(showBoardGuide?"Hide board guide":"Show board guide: "+guide.pointCount()+" points");
+        if(showBoardGuide){
+            guideRows.addView(label("Board guide · point numbers match the board and move controls. Drawn connections are not necessarily legal moves.",16));
+            for(int point=0;point<guide.pointCount();point++){
+                TextView description=label(guide.describe(point),16);
+                description.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                description.setFocusable(true);guideRows.addView(description);
+            }
+            guideRows.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        }
         undo.setEnabled(!busy&&visible.canUndo());
         // Visible accessible alternative to spatial touch: select an origin, then destination.
         if(!b.playing())return;
-        choices.addView(label(selected<0?"Select a stone":"Legal destinations for point "+(selected+1),16));
+        choices.addView(label(selected<0?"Select a stone":"Legal destinations for "+guide.pointAndOccupant(selected),16));
         java.util.LinkedHashSet<Integer> points=new java.util.LinkedHashSet<>();
         for(ExtraPracticeWire.Move move:b.leap.moves())if(selected<0)points.add(move.from);else if(move.from==selected)points.add(move.to);
-        LinearLayout row=new LinearLayout(this);int count=0;choices.addView(row);
         for(int point:points){
-            if(count>0&&count%3==0){row=new LinearLayout(this);choices.addView(row);}
             final int current=point;
-            Button control=button("Point "+(point+1),()->tap(current));control.setEnabled(!busy);row.addView(control,new LinearLayout.LayoutParams(0,-2,1f));count++;
+            Button control=button(guide.pointAndOccupant(point),()->tap(current));
+            control.setEnabled(!busy);choices.addView(control,new LinearLayout.LayoutParams(-1,-2));
         }
-        if(selected>=0&&b.leap.active==null){Button back=button("Choose another stone",()->{selected=-1;render();});back.setEnabled(!busy);choices.addView(back);}
+        if(selected>=0&&b.leap.active==null){Button back=button("Choose another stone",()->{selected=-1;status.setText(summary());render();});back.setEnabled(!busy);choices.addView(back);}
+        choices.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
     }
     private final class BoardView extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -157,7 +179,11 @@ public final class LeapPracticeActivity extends Activity {
                 boolean mine=ExtraPracticeBoard.contains(own,i),theirs=ExtraPracticeBoard.contains(other,i),destination=false;
                 for(ExtraPracticeWire.Move move:p.moves())if(move.from==selected&&move.to==i)destination=true;
                 paint.setColor(i==selected?0xffd5aa44:mine?0xff196448:theirs?0xffa94734:destination?0xffbe9445:0xffb9a27c);
-                canvas.drawCircle(x(points[i],p.scale),y(points[i],p.scale),mine||theirs?dp(11):destination?dp(7):dp(3),paint);
+                float cx=x(points[i],p.scale),cy=y(points[i],p.scale);
+                canvas.drawCircle(cx,cy,mine||theirs||destination?dp(11):dp(9),paint);
+                paint.setColor(i!=selected&&(mine||theirs)?0xffffffff:0xff39250e);
+                paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(dp(10));
+                canvas.drawText(Integer.toString(i+1),cx,cy-(paint.ascent()+paint.descent())/2,paint);
             }
         }
         @Override public boolean onTouchEvent(MotionEvent event){
