@@ -62,6 +62,8 @@ The **Meru Prastara-inspired (मेरु प्रस्तार)** number py
 
 **Pretwa** is a circle-board capture game that H.J.R. Murray's *A History of Board-Games Other Than Chess* (1952) records from Bihar; see [Pretwa](https://en.wikipedia.org/wiki/Pretwa), the secondary source read for this. The practice is a modern solo tactic, not a full match: from a position reached by legal play, leave the opponent three stones or no move within one, two or three turns. No native-script spelling of the name was found, so the card names the state. Internal builds only; it is not in the public profile, web or Android catalogues, and the frozen v1 daily list does not include it.
 
+**Dash Guti** is a two-triangle capture game. Board researchers reported finding its boards only at Sheetala Ghat, Varanasi ([30 Stades](https://30stades.com/2020/07/20/meet-indias-ancient-board-game-hunters-discover-them-in-temples-palaces-and-preserve-craft)); rules are taken from [Dash-guti](https://en.wikipedia.org/wiki/Dash-guti). **Terhüchü** is the Angami Naga capture game J.H. Hutton recorded in 1921 ([Terhüchü](https://en.wikipedia.org/wiki/Terh%C3%BCch%C3%BC)). Hutton leaves capture compulsion and continuation unstated and the source does not spell out the start, so this practice makes capture optional, one stone a turn, from the two nearest rows. Both follow Pretwa's solo-tactic form and stay internal only. Dash Guti's card shows Varanasi and Terhüchü's shows Nagaland, not native-script names, which were not found.
+
 ## Gaps against the shared puzzle game rules
 
 The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAME_RULES.md) apply. Not built here yet:
