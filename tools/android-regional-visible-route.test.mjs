@@ -24,3 +24,16 @@ test('maze remembers the path, keeps entrance separate, and backtracking replays
  assert.match(session,/path\[path.length-2\]==point\)return replaceInputs\(Arrays.copyOf\(inputs,inputs.length-1\)\)/);
  assert.match(session,/root.requireSamePuzzle\(accepted\)/);
 });
+
+
+test('regional rules appear on first encounter, remain visible and separate from confirmed restart',()=>{
+ for(const file of ['LeapPracticeActivity.java','RegionalPracticeActivity.java']){
+  const activity=read(src+file);assert.match(activity,/button\("How to play",\(\)->RegionalPracticeRuleDialog\.show\(this,family\)\)/);assert.match(activity,/RegionalPracticeRuleDialog\.firstEncounter\(this,family\)/);
+  assert.match(activity,/button\("Restart",this::confirmRestart\)/);assert.match(activity,/setTitle\("Restart this puzzle\?"\)/);assert.match(activity,/setNegativeButton\("Keep playing",null\)\.setPositiveButton\("Restart"/);assert.match(activity,/coordinator\.restart\(true\)/);assert.match(activity,/Untimed local practice/);
+ }
+ const rules=read(src+'RegionalPracticeRules.java'),dialog=read(src+'RegionalPracticeRuleDialog.java'),session=read(src+'ExtraPracticeSession.java');
+ assert.match(rules,/your pits 1 to 6, then opponent pits 1 to 6/);assert.match(rules,/one tiger automatically replies/);assert.match(rules,/regional-practice\.rules-seen\.v1\."\+family.wire/);
+ assert.match(dialog,/!preferences\(activity\)\.getBoolean\(RegionalPracticeRules\.seenKey\(family\),false\)/);assert.match(dialog,/setOnShowListener/);
+ assert.match(session,/root\.sameVisibleState\(reset.board\)/);assert.match(session,/replaceMoves\(new ExtraPracticeWire.Move\[0\]\):replaceInputs\(new int\[0\]\)/);
+ for(const file of ['LeapPracticeCoordinator.java','TacticalPracticeCoordinator.java']){const c=read(src+file);assert.match(c,/!confirmed\|\|!RegionalPracticeRules\.supports\(family\)/);assert.match(c,/commit\(before.session.restartRegional\(\)\)/);}
+});

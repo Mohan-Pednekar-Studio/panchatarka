@@ -58,6 +58,12 @@ final class TacticalPracticeCoordinator {
         if(!before.canPlay(point)) throw new IllegalArgumentException("Unavailable tactical input");
         commit(before.session.play(point));return snapshot();
     }
+    ViewState restart(boolean confirmed) throws Exception {
+        ViewState before=snapshot();
+        if(!confirmed||!RegionalPracticeRules.supports(family)||before.status!=Status.PLAYABLE)
+            throw new IllegalArgumentException("Confirmed regional restart requires a saved board");
+        commit(before.session.restartRegional());return snapshot();
+    }
     ViewState undo() throws Exception {
         ViewState before=snapshot();
         if(!before.canUndo()) throw new IllegalArgumentException("No undoable committed input");

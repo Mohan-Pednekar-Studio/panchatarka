@@ -29,7 +29,7 @@ public final class LeapPracticeActivity extends Activity {
     private LeapPracticeCoordinator.ViewState visible;
     private boolean busy,showBoardGuide;
     private int selected=-1;
-    private Button beginner,easy,medium,reload,undo,guideToggle;
+    private Button beginner,easy,medium,reload,undo,guideToggle,restart;
     private TextView status,goal;
     private LinearLayout choices,guideRows;
     private LeapBoardGuide guide;
@@ -48,6 +48,12 @@ public final class LeapPracticeActivity extends Activity {
         page.addView(label("PanchaTarka · पंचतर्क",24));
         page.addView(label(family==ExtraPracticeWire.Family.PRETWA?"Pretwa · बिहार":
             family==ExtraPracticeWire.Family.DASH_GUTI?"Dash Guti · वाराणसी":family==ExtraPracticeWire.Family.TIGER_TRAP?"Bagh Bandi · বাঘ বন্দি":"Terhüchü · Nagaland",20));
+        if(family==ExtraPracticeWire.Family.TIGER_TRAP){
+            LinearLayout titleActions=new LinearLayout(this);
+            titleActions.addView(button("How to play",()->RegionalPracticeRuleDialog.show(this,family)),new LinearLayout.LayoutParams(0,-2,1));
+            restart=button("Restart",this::confirmRestart);titleActions.addView(restart,new LinearLayout.LayoutParams(0,-2,1));page.addView(titleActions);
+            page.addView(label("Untimed local practice",14));
+        }
         page.addView(label(family==ExtraPracticeWire.Family.TIGER_TRAP?
             "Move one goat from a pile or single stone to an empty adjacent point. Trap both tigers before the turns run out.":family==ExtraPracticeWire.Family.TERHUCHU?
             "Step or leap across one opposing stone. Each move ends the turn.":
@@ -67,11 +73,20 @@ public final class LeapPracticeActivity extends Activity {
         page.addView(button("Return to Sarvatobhadra",this::finish));
         ExtraPracticeWire wire=new ExtraPracticeWire();
         coordinator=new LeapPracticeCoordinator(family,wire,ExtraPracticeAtomicFile.openPrivate(getNoBackupFilesDir(),family,wire));restore();
+        if(family==ExtraPracticeWire.Family.TIGER_TRAP)RegionalPracticeRuleDialog.firstEncounter(this,family);
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView label(String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setPadding(0,dp(5),0,dp(5));return t;}
     private Button button(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());return b;}
     private void restore(){if(!busy){visible=null;selected=-1;run("Restoring saved practice…",true,coordinator::reload);}}
+    private void confirmRestart(){
+        if(busy||visible==null||visible.session==null||family!=ExtraPracticeWire.Family.TIGER_TRAP)return;
+        new AlertDialog.Builder(this).setTitle("Restart this puzzle?")
+            .setMessage("Your moves will be cleared. The same starting board and turn limit will remain.")
+            .setNegativeButton("Keep playing",null).setPositiveButton("Restart",(d,w)->{
+                if(!busy&&visible!=null&&visible.session!=null)run("Restarting…",true,()->coordinator.restart(true));
+            }).show();
+    }
     private void propose(String band){
         if(busy||visible==null||!visible.canStart())return;
         if(!visible.needsReplacementConfirmation()){start(band,false);return;}
@@ -127,6 +142,7 @@ public final class LeapPracticeActivity extends Activity {
     }
     private void render(){
         boolean enabled=!busy&&visible!=null&&visible.canStart(),has=visible!=null&&visible.session!=null;
+        if(restart!=null)restart.setEnabled(!busy&&has);
         beginner.setEnabled(enabled);easy.setEnabled(enabled);medium.setEnabled(enabled&&family.supports("medium"));reload.setEnabled(!busy);
         reload.setVisibility(visible==null||visible.status!=LeapPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         board.setVisibility(has?View.VISIBLE:View.GONE);choices.setVisibility(has?View.VISIBLE:View.GONE);

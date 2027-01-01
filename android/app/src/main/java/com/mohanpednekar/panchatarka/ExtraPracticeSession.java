@@ -42,6 +42,12 @@ final class ExtraPracticeSession {
         if(!family.typedMoves()||!initial.board.seed.equals(acceptedSeed))throw new IllegalArgumentException("Saved leap seed changed");
         return initial.replaceMoves(moves);
     }
+    ExtraPracticeSession restartRegional() throws Exception {
+        if(!RegionalPracticeRules.supports(board.family))throw new IllegalArgumentException("Regional restart only");
+        ExtraPracticeSession reset=board.family.typedMoves()?replaceMoves(new ExtraPracticeWire.Move[0]):replaceInputs(new int[0]);
+        if(!root.sameVisibleState(reset.board))throw new IllegalStateException("Restart changed initial board");
+        return reset;
+    }
     ExtraPracticeSession hop(int from,int to) throws Exception {
         ExtraPracticeWire.Move move=new ExtraPracticeWire.Move(from,to);
         if(!board.family.typedMoves()||!board.playing()||!board.leap.allows(move)||moves.length>=board.family.historyLimit(board.band))throw new IllegalArgumentException("Unavailable leap");

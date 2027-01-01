@@ -27,7 +27,7 @@ public final class RegionalPracticeActivity extends Activity {
     private TacticalPracticeCoordinator coordinator;
     private TacticalPracticeCoordinator.ViewState visible;
     private boolean busy,showMazeGuide;
-    private Button beginner,easy,medium,reload,undo,guideToggle;
+    private Button beginner,easy,medium,reload,undo,guideToggle,restart;
     private TextView status,goal;
     private LinearLayout pitBoard,choices,guideRows;
     private HorizontalScrollView pitScroll;
@@ -44,6 +44,10 @@ public final class RegionalPracticeActivity extends Activity {
         scroll.addView(page);setContentView(scroll);
         page.addView(label("PanchaTarka · पंचतर्क",24));
         page.addView(label(isMaze()?"Chakravyuha · चक्रव्यूह":"Vai Lung Thlan · Mizoram",20));
+        LinearLayout titleActions=new LinearLayout(this);
+        titleActions.addView(button("How to play",()->RegionalPracticeRuleDialog.show(this,family)),new LinearLayout.LayoutParams(0,-2,1));
+        restart=button("Restart",this::confirmRestart);titleActions.addView(restart,new LinearLayout.LayoutParams(0,-2,1));page.addView(titleActions);
+        page.addView(label("Untimed local practice",14));
         page.addView(label(isMaze()?"Follow the open passages from the outer entrance to the centre. Step back to retrace your trail.":"Choose a pit from your row and sow round the board. If the last seed lands alone, collect it and the unbroken run of single seeds behind it.",16));
         LinearLayout levels=new LinearLayout(this);
         beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));medium=button("Medium",()->propose("medium"));
@@ -61,11 +65,20 @@ public final class RegionalPracticeActivity extends Activity {
         undo=button("Undo",()->{if(!busy&&visible!=null&&visible.canUndo())run("Checking…",coordinator::undo);});page.addView(undo);
         page.addView(button("Return to Sarvatobhadra",this::finish));
         ExtraPracticeWire wire=new ExtraPracticeWire();coordinator=new TacticalPracticeCoordinator(family,wire,ExtraPracticeAtomicFile.openPrivate(getNoBackupFilesDir(),family,wire));restore();
+        RegionalPracticeRuleDialog.firstEncounter(this,family);
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView label(String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setPadding(0,dp(5),0,dp(5));return t;}
     private Button button(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setOnClickListener(v->action.run());return b;}
     private void restore(){if(!busy){visible=null;run("Restoring saved practice…",coordinator::reload);}}
+    private void confirmRestart(){
+        if(busy||visible==null||visible.session==null)return;
+        new AlertDialog.Builder(this).setTitle("Restart this puzzle?")
+            .setMessage("Your moves will be cleared. The same starting board and goal will remain.")
+            .setNegativeButton("Keep playing",null).setPositiveButton("Restart",(d,w)->{
+                if(!busy&&visible!=null&&visible.session!=null)run("Restarting…",()->coordinator.restart(true));
+            }).show();
+    }
     private void propose(String band){
         if(busy||visible==null||!visible.canStart()||!family.supports(band))return;
         if(!visible.needsReplacementConfirmation()){start(band,false);return;}
@@ -107,6 +120,7 @@ public final class RegionalPracticeActivity extends Activity {
     }
     private void render(){
         boolean canStart=!busy&&visible!=null&&visible.canStart(),has=visible!=null&&visible.session!=null;
+        restart.setEnabled(!busy&&has);
         beginner.setEnabled(canStart);easy.setEnabled(canStart&&family.supports("easy"));medium.setEnabled(canStart&&family.supports("medium"));
         reload.setEnabled(!busy);reload.setVisibility(visible==null||visible.status!=TacticalPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         maze.setVisibility(has&&isMaze()?View.VISIBLE:View.GONE);pitScroll.setVisibility(has&&!isMaze()?View.VISIBLE:View.GONE);choices.setVisibility(has&&isMaze()?View.VISIBLE:View.GONE);
@@ -143,7 +157,7 @@ public final class RegionalPracticeActivity extends Activity {
             choices.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }else{
             goal.setText("Collect "+b.target+" seeds · "+b.collected+" collected · "+b.remaining+" turns left");
-            int[] seeds=b.pits();pitBoard.addView(label("Opponent",16));addPits(seeds,6,false);pitBoard.addView(label("Your pits",16));addPits(seeds,0,true);
+            int[] seeds=b.pits();pitBoard.addView(label("Opponent · sow right to left (1 → 6)",16));addPits(seeds,6,false);pitBoard.addView(label("Your pits · sow left to right (1 → 6)",16));addPits(seeds,0,true);
         }
     }
     private void addPits(int[] seeds,int offset,boolean own){
