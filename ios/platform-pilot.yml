@@ -1,0 +1,120 @@
+name: PanchaTarkaPlatformPilot
+options:
+  bundleIdPrefix: com.mohanpednekar
+  deploymentTarget:
+    macOS: "26.0"
+    tvOS: "26.0"
+    visionOS: "26.0"
+    # Provisional for this new target only; no existing Watch floor changes.
+    watchOS: "26.0"
+configs:
+  Debug: debug
+  Release: release
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+packages:
+  PuzzleCore:
+    url: https://github.com/Mohan-Pednekar-Studio/puzzlecore.git
+    revision: 2d57a58674b23427e011138370e71fe81d6742f8
+targetTemplates:
+  localPractice:
+    type: application
+    sources:
+      - path: PlatformPilot/PanchaPlatformApp.swift
+      - path: PanchaTarka/PortableSquarePractice.swift
+      - path: PanchaTarka/PracticeCatalog.swift
+      - path: PanchaTarka/SquarePractice.swift
+      - path: PanchaTarka/MagicSquareSession.swift
+      - path: PanchaTarka/PandiagonalSession.swift
+      - path: PanchaTarka/Assets.xcassets
+    dependencies:
+      - package: PuzzleCore
+        product: PuzzleMechanics
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mohanpednekar.panchatarka
+        PRODUCT_NAME: PanchaTarka
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: PlatformPilot/${target_name}-Info.plist
+      properties:
+        CFBundleDisplayName: PanchaTarka
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.puzzle-games
+        ITSAppUsesNonExemptEncryption: false
+targets:
+  PanchaTarkaMac:
+    templates: [localPractice]
+    platform: macOS
+  PanchaTarkaTV:
+    templates: [localPractice]
+    platform: tvOS
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "3"
+  PanchaTarkaVision:
+    templates: [localPractice]
+    platform: visionOS
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "7"
+  PanchaTarkaWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: PlatformPilot/PanchaWatchPilotApp.swift
+      - path: PanchaTarka/PortableSquarePractice.swift
+      - path: PanchaTarka/PracticeCatalog.swift
+      - path: PanchaTarka/SquarePractice.swift
+      - path: PanchaTarka/MagicSquareSession.swift
+      - path: PanchaTarka/PandiagonalSession.swift
+      - path: PanchaTarka/Assets.xcassets
+    dependencies:
+      - package: PuzzleCore
+        product: PuzzleMechanics
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mohanpednekar.panchatarka.watchkitapp
+        PRODUCT_NAME: PanchaTarka
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+    info:
+      path: PlatformPilot/PanchaTarkaWatch-Info.plist
+      properties:
+        CFBundleDisplayName: PanchaTarka
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.mohanpednekar.panchatarka
+        WKRunsIndependentlyOfCompanionApp: true
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  PanchaTarkaMac:
+    build:
+      targets:
+        PanchaTarkaMac: all
+    run:
+      config: Debug
+  PanchaTarkaTV:
+    build:
+      targets:
+        PanchaTarkaTV: all
+    run:
+      config: Debug
+  PanchaTarkaVision:
+    build:
+      targets:
+        PanchaTarkaVision: all
+    run:
+      config: Debug
+  PanchaTarkaWatch:
+    build:
+      targets:
+        PanchaTarkaWatch: all
+    run:
+      config: Debug

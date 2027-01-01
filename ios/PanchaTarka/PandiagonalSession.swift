@@ -48,6 +48,14 @@ struct PandiagonalSession: Sendable {
         entries[index]=value
         return true
     }
+    /// One confirmed Check removal is one undoable edit, not multiple
+    /// independent history events. Given numbers are never mutable.
+    mutating func clearEntries(at indices: Set<Int>) -> Bool {
+        guard !indices.isEmpty, indices.allSatisfy({ editable($0) && entries[$0] != nil }) else { return false }
+        history.append(entries)
+        for index in indices { entries[index] = nil }
+        return true
+    }
     mutating func restart() {
         entries = puzzle.givens
         history = []
