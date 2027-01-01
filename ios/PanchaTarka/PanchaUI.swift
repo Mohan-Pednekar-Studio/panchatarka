@@ -91,6 +91,16 @@ struct PanchaHeaderTool: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
 
+    init(symbol: String, label: String, isOn: Bool = false, action: @escaping () -> Void) {
+        self.symbol = symbol
+        self.label = label
+        self.isOn = isOn
+        self.action = {
+            PanchaFeel.play(.toggle)
+            action()
+        }
+    }
+
     var body: some View {
         let palette = PanchaPalette(scheme)
         Button(action: action) {
@@ -118,6 +128,16 @@ struct PanchaTool: View {
     let action: () -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
+
+    init(title: String, symbol: String, isOn: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.isOn = isOn
+        self.action = {
+            PanchaFeel.playTool(symbol)
+            action()
+        }
+    }
 
     var body: some View {
         let palette = PanchaPalette(scheme)
@@ -344,11 +364,11 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Buzz only when a board on screen turns solved, not when a solved
+    /// Felt only when a board on screen turns solved, not when a solved
     /// board is reopened (the previous value is then nil).
     func panchaSolvedFeedback(_ solved: Bool?) -> some View {
-        sensoryFeedback(trigger: solved) { old, new in
-            old == false && new == true ? .success : nil
+        onChange(of: solved) { old, new in
+            if old == false && new == true { PanchaFeel.play(.solved) }
         }
     }
 }

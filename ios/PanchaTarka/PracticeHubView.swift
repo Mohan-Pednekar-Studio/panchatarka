@@ -334,6 +334,7 @@ private struct CollectionPracticeView: View {
                         }
                     }
                 }
+                PanchaSettingsRow()
                 PanchaRemoveAdsRow()
             }
         }

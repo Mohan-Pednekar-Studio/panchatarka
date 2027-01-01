@@ -159,6 +159,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }.buttonStyle(PanchaPressStyle())
                 .accessibilityHint("Opens the separate local practice collection")
+                PanchaSettingsRow()
                 PanchaRemoveAdsRow()
             }
         }
@@ -416,6 +417,12 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 guard !expireIfNeeded() else { await model.refresh(); return }
                 switch adoption {
                 case .kept(let committed, _):
+                    // Number and undo keys are felt where they are tapped.
+                    switch move {
+                    case .squareEnter, .knightEnter, .undo: break
+                    case .loopSet, .loopCycle: PanchaFeel.play(.place)
+                    case .hunt, .relay, .mill: PanchaFeel.play(.move)
+                    }
                     if reduceMotion { adapter = committed }
                     else { withAnimation(.easeInOut(duration: 0.22)) { adapter = committed } }
                 case .reloaded(let current):

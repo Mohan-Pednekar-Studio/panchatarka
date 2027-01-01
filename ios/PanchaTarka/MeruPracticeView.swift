@@ -59,7 +59,7 @@ struct MeruPracticeView: View {
             }
         }
         .foregroundStyle(palette.ink)
-        .sensoryFeedback(.selection, trigger: game?.entries)
+        .panchaSelectFeedback(selected)
         .panchaSolvedFeedback(game?.solved)
         .task {
             guard !opened else { return }

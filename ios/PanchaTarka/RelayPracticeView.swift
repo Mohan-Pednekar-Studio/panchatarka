@@ -66,6 +66,7 @@ struct RelayPracticeView:View {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                         guard !locked, var next=practice,next.undo() else{return}
                         practice=next;save()
+        PanchaFeel.play(.move)
                     }.disabled(locked || !game.canUndo)
                     PanchaHintTool(next: { practice?.hint }, apply: applyHint)
                         .disabled(game.session.status == .won || locked)

@@ -69,7 +69,6 @@ struct KnightPracticeView:View {
                 }
             }
         }.foregroundStyle(ink)
-            .sensoryFeedback(.impact(weight: .light), trigger: game?.filled)
             .panchaSolvedFeedback(game?.solved)
             .task{guard !opened else{return};opened=true;await initialLoad()}
             .onDisappear{generation=UUID()}
@@ -200,6 +199,7 @@ struct KnightPracticeView:View {
         }
         if value==nil{notes.clear(cell);saveNotes()}
         guard game?.enter(value,at:cell)==true else{return}
+        PanchaFeel.play(value == nil ? .clear : .place)
         notes.clear(cell);saveNotes()
         chosen=nil;selectedCell=nil;checking=false;save()
     }

@@ -112,6 +112,9 @@ struct PanchaHintTool: View {
     }
 
     private func give() {
-        if let move = next() { apply(move) }
+        if let move = next() {
+            PanchaFeel.play(.hint)
+            apply(move)
+        }
     }
 }

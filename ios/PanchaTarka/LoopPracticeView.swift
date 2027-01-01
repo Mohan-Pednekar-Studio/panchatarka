@@ -59,7 +59,6 @@ struct LoopPracticeView:View {
             }
         }
         .foregroundStyle(ink)
-        .sensoryFeedback(.selection, trigger: game?.decided)
         .panchaSolvedFeedback(game?.solved)
         .task {
             guard !opened else{return};opened=true;await initialLoad()
@@ -151,6 +150,7 @@ struct LoopPracticeView:View {
     private func cycle(_ i:Int) {
         guard !pending,game?.cycle(at:i)==true else{return}
         save()
+        PanchaFeel.play(.place)
     }
     private func applyHint(_ move:LocalDailyMove){
         guard !pending,case .loopSet(let edge,let value)=move,game?.set(value,at:edge)==true else{return}

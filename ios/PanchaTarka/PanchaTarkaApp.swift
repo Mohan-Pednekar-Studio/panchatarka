@@ -77,7 +77,7 @@ struct SquarePracticeView: View {
             }
             .presentationDetents([.medium, .large])
         }
-        .sensoryFeedback(.selection, trigger: selected)
+        .panchaSelectFeedback(selected)
         .panchaSolvedFeedback(session?.solved)
         .task {
             guard !started else { return }
