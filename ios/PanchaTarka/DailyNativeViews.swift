@@ -394,13 +394,13 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         Task { @MainActor in
             while busy { try? await Task.sleep(for: .milliseconds(50)) }
             let before = adapter?.board
-            perform(move)
+            perform(move, feel: false) // The hint tool already played its cue.
             while busy { try? await Task.sleep(for: .milliseconds(50)) }
             if adapter?.board == before { HintWallet.shared.refundHint() }
         }
     }
 
-    private func perform(_ move: LocalDailyMove) {
+    private func perform(_ move: LocalDailyMove, feel: Bool = true) {
         guard !busy, !expireIfNeeded(), !requiresReload, let original = adapter else { return }
         busy = true; note = nil
         Task { @MainActor in
@@ -418,12 +418,14 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 switch adoption {
                 case .kept(let committed, _):
                     // Undo and Erase are felt where they are tapped; a number once it lands.
-                    switch move {
-                    case .squareEnter(_, let value), .knightEnter(_, let value):
-                        if value != nil { PanchaFeel.play(.place) }
-                    case .undo: break
-                    case .loopSet, .loopCycle: PanchaFeel.play(.place)
-                    case .hunt, .relay, .mill: PanchaFeel.play(.move)
+                    if feel {
+                        switch move {
+                        case .squareEnter(_, let value), .knightEnter(_, let value):
+                            if value != nil { PanchaFeel.play(.place) }
+                        case .undo: break
+                        case .loopSet, .loopCycle: PanchaFeel.play(.place)
+                        case .hunt, .relay, .mill: PanchaFeel.play(.move)
+                        }
                     }
                     if reduceMotion { adapter = committed }
                     else { withAnimation(.easeInOut(duration: 0.22)) { adapter = committed } }

@@ -191,7 +191,7 @@ struct KnightPracticeView:View {
         return "Choose a number or square"
     }
 
-    private func select(_ value:Int){chosen=value;if selectedCell != nil{edit(value)}}
+    private func select(_ value:Int){chosen=value;if selectedCell != nil{edit(value)}else{PanchaFeel.play(.select)}}
     private func edit(_ value:Int?){
         guard !busy,let cell=selectedCell,let current=game,current.editable(cell) else{return}
         if noteMode,let value{

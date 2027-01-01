@@ -175,7 +175,7 @@ import PuzzleMechanics
     }
     private func selectValue(_ v: Int) {
         chosen = v
-        if let selected { send(v, at: selected) }
+        if let selected { send(v, at: selected) } else { PanchaFeel.play(.select) }
     }
     private func send(_ value: Int?, at i: Int) {
         if noteMode, let value {

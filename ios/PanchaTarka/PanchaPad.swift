@@ -53,7 +53,7 @@ struct PanchaNumberPad: View {
             ForEach(symbols, id: \.self) { value in
                 PanchaNumberKey(value: value, used: used.contains(value), chosen: chosen == value,
                                 noteMode: noteMode, compact: symbols.count > 9) {
-                    PanchaFeel.play(noteMode ? .mark : .select)
+                    if noteMode { PanchaFeel.play(.mark) } // A number is felt where it lands.
                     onEnter(value)
                 }
             }
