@@ -397,7 +397,7 @@ test('ads are opt-in hint videos only, off in the public build, with demo IDs', 
   const tool = read('ios/PanchaTarka/PanchaHintTool.swift');
   assert.match(tool, /Watch video for \\\(HintBank\.perVideo\) Leaves/);
   assert.match(tool, /wallet\.spend\(\)/);
-  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'MeruPracticeView', 'DailyNativeViews']) {
+  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'MeruPracticeView', 'PretwaPracticeView', 'DailyNativeViews']) {
     const view = read('ios/PanchaTarka/' + name + '.swift');
     assert.match(view, /PanchaHintTool\(/, name);
     assert.doesNotMatch(view, /PanchaAds|GoogleMobileAds/, name);

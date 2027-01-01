@@ -487,6 +487,7 @@ extension PracticeFamily {
         case .relay: "Choose a nonempty pit in your row. Drop each seed into the next pit along the ring, continuing on the opposite row. After the last seed, lift the seeds in the following pit and relay again. If that pit is empty, collect the seeds in the pit after it and end your turn."
         case .mill: "Place a stone on an empty intersection and form three stones along a single marked side or connecting spoke. The opponent responds and may capture. Diagonal lines do not count."
         case .meru: "Each stone is the sum of the two stones below it."
+        case .pretwa: "Leap over a neighbouring stone to capture it. Leave your opponent three stones or no move."
         }
     }
 }

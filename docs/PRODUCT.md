@@ -60,6 +60,8 @@ The **Pallanguzhi-inspired (பல்லாங்குழி)** practice draws 
 
 The **Meru Prastara-inspired (मेरु प्रस्तार)** number pyramid is a modern practice puzzle: every stone is the sum of the two it rests on. The name refers to the mountain-shaped arrangement in the Sanskrit prosody tradition (Pingala, explained by the commentator Halayudha); see [MacTutor on Pingala](https://mathshistory.st-andrews.ac.uk/Biographies/Pingala/). Number pyramids are a widely shared school and puzzle form, so no originality, historical-puzzle or exclusive-origin claim is made. Internal builds only; it is not in the public profile, web or Android catalogues, and the frozen v1 daily list does not include it.
 
+**Pretwa** is a circle-board capture game that H.J.R. Murray's *A History of Board-Games Other Than Chess* (1952) records from Bihar; see [Pretwa](https://en.wikipedia.org/wiki/Pretwa), the secondary source read for this. The practice is a modern solo tactic, not a full match: from a position reached by legal play, leave the opponent three stones or no move within one, two or three turns. No native-script spelling of the name was found, so the card names the state. Internal builds only; it is not in the public profile, web or Android catalogues, and the frozen v1 daily list does not include it.
+
 ## Gaps against the shared puzzle game rules
 
 The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAME_RULES.md) apply. Not built here yet:

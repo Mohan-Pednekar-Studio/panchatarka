@@ -55,7 +55,7 @@ extension PracticeFamily {
         case .knight: KnightPracticeState.supported
         case .relay: RelaySowingPracticeGenerator.supportedDifficulties
         case .mill: MillPlacementGenerator.supportedDifficulties
-        case .meru: []  // Not in the frozen v1 daily list.
+        case .meru, .pretwa: []  // Not in the frozen v1 daily list.
         }
     }
 }
@@ -157,7 +157,7 @@ enum LocalDailyPayload: Codable, Equatable, Sendable {
         case .knight: KnightPracticeState.generate(difficulty: d, seed: s).map { .knight($0.snapshot) }
         case .relay: RelayPracticeState.generate(difficulty: d, seed: s).map { .relay($0.snapshot) }
         case .mill: MillPracticeState.generate(difficulty: d, seed: s).map { .mill($0.snapshot) }
-        case .meru: nil
+        case .meru, .pretwa: nil
         }
     }
 

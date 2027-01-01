@@ -47,4 +47,13 @@ final class RestartTests: XCTestCase {
         hunt.restart()
         XCTAssertEqual(hunt.snapshot, huntStart)
     }
+
+    func testRestartTakesPretwaBackToItsStart() throws {
+        var game = try XCTUnwrap(PretwaPracticeState.generate(difficulty: .beginner, seed: 42))
+        let start = game.snapshot
+        let hop = try XCTUnwrap(game.session.legal.first)
+        XCTAssertNotNil(game.play(from: hop.from, to: hop.to))
+        game.restart()
+        XCTAssertEqual(game.snapshot, start)
+    }
 }
