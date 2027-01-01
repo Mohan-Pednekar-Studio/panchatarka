@@ -14,7 +14,7 @@ Solving all five at one level finishes the day. It adds a day to the streak and 
 
 Both apps are global; PanchaTarka has stronger Indian editorial focus, Indian-language accessibility, distinctive puzzle catalog, narrative and progression. Puzzall retains the cosmic identity and wider international catalog. Do not ship a regional reskin; consult Apple guideline 4.3 and Google Play repetitive-content policy before public submission.
 
-Reuse only deterministic mechanics, solver, validation and difficulty tooling from PuzzleCore; no shared save, currency, ranking, storefront, completion or reward namespace. Engine updates are opt-in pinned revisions and validated independently. The internal iOS practice preview deliberately enables local Magic Square, Pandiagonal Magic Square, Goat & Tiger tactical gameplay, Kolam-inspired single-loop practice Knight’s Tour, Pallanguzhi-inspired seed-sowing tactics, and Navakankari placement tactics on the pinned neutral target, each with at least two calibrated bands; switching between families preserves separate local saves. Android play remains disabled pending native bridge/device proof; public distribution still requires independent native validation and differentiated content. Product catalogs contain original or appropriately cleared content; no similarity-free originality claim.
+Reuse from PuzzleCore only deterministic mechanics, solver, validation and difficulty tooling, plus product-neutral app behaviour such as haptics and sound; no shared save, currency, ranking, storefront, completion or reward namespace. Engine updates are opt-in pinned revisions and validated independently. The internal iOS practice preview deliberately enables local Magic Square, Pandiagonal Magic Square, Goat & Tiger tactical gameplay, Kolam-inspired single-loop practice Knight’s Tour, Pallanguzhi-inspired seed-sowing tactics, and Navakankari placement tactics on the pinned neutral target, each with at least two calibrated bands; switching between families preserves separate local saves. Android play remains disabled pending native bridge/device proof; public distribution still requires independent native validation and differentiated content. Product catalogs contain original or appropriately cleared content; no similarity-free originality claim.
 
 Cross-promotion is an optional other-games section linking the verified store listing, unavailable until that listing exists; no tracking, forced install, competition bonus or paid inducement.
 
@@ -59,3 +59,16 @@ The **Pallanguzhi-inspired (பல்லாங்குழி)** practice draws 
 **Navakankari (ಸಾಲು ಮನೆ ಆಟ)**, Nine Men’s Morris placement tactics, uses the international three-square, 24-intersection board documented in [NCERT](https://www.ncert.nic.in/textbook/pdf/hegp105.pdf#page=24), [INTACH Bengaluru](https://icharchive.intach.org/Detail/collections/217), and [Ancient Indian Boardgames Digital Documentation](https://indiaboardgamesarchive.in/omekas/s/ancientindianboardgames/item/55). The constrained solo puzzle starts from twelve legal alternating no-mill placements, then requires a unique direct or necessary setup placement to form a mill under all legal opponent replies, including captures. This is a modern practice adaptation, neither a full match nor an exclusive originality or Indian-origin claim. Isolated local seeds and inputs; no commercial or live modes.
 
 The **Meru Prastara-inspired (मेरु प्रस्तार)** number pyramid is a modern practice puzzle: every stone is the sum of the two it rests on. The name refers to the mountain-shaped arrangement in the Sanskrit prosody tradition (Pingala, explained by the commentator Halayudha); see [MacTutor on Pingala](https://mathshistory.st-andrews.ac.uk/Biographies/Pingala/). Number pyramids are a widely shared school and puzzle form, so no originality, historical-puzzle or exclusive-origin claim is made. Internal builds only; it is not in the public profile, web or Android catalogues, and the frozen v1 daily list does not include it.
+
+## Gaps against the shared puzzle game rules
+
+The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAME_RULES.md) apply. Not built here yet:
+
+- Hint sits under the board; it moves to the top.
+- Check marks conflicts without saying what fixing them would cost.
+- How to play does not open by itself on first meeting, and there is no Restart.
+- No game clock or pause, and no undo time penalty.
+- Every difficulty is open; earning higher ones needs the owner's decision.
+- No records, achievements or reminders; the streak has no week-long repair.
+- One narrow column on iPad; no keyboard play.
+- No puzzle clearance table in `docs/`.

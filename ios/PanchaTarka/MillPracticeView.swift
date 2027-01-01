@@ -156,6 +156,7 @@ struct MillPracticeView:View {
         guard !loading,var next=game,next.play(point:point) != nil else{return}
         if reduceMotion{game=next}else{withAnimation(.easeInOut(duration:0.22)){game=next}}
         save()
+        PanchaFeel.play(.move)
     }
     private func applyHint(_ move:LocalDailyMove){
         guard case .mill(let point)=move else{return}

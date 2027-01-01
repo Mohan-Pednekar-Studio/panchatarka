@@ -52,7 +52,10 @@ struct PanchaNumberPad: View {
         LazyVGrid(columns: columns, spacing: Self.spacing) {
             ForEach(symbols, id: \.self) { value in
                 PanchaNumberKey(value: value, used: used.contains(value), chosen: chosen == value,
-                                noteMode: noteMode, compact: symbols.count > 9) { onEnter(value) }
+                                noteMode: noteMode, compact: symbols.count > 9) {
+                    if noteMode { PanchaFeel.play(.mark) } // A number is felt where it lands.
+                    onEnter(value)
+                }
             }
         }
     }
