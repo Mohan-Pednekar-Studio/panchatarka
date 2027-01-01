@@ -9,7 +9,7 @@ json_sources="$(realpath "${2:?Original API26 org/json source directory required
 host="$(realpath "${3:?Successful host-smoke output directory required}")"
 out="$(realpath "${4:?Empty scratch classes directory required}")"
 android="$(cd "$(dirname "$0")/.." && pwd)"
-test "$(git -C "$engine" rev-parse HEAD)" = a448ba0109edbca0ae08b7abfc9169b5a58fa14b
+test "$(git -C "$engine" rev-parse HEAD)" = 56729799fb00bf53ff949048e2025bbd85188393
 test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"
 test -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)"
 test -s "$host/graph-fixtures.tsv"

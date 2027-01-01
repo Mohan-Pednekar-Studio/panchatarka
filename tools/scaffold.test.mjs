@@ -25,7 +25,7 @@ test('Neutral engine URL and immutable revision agree within each consumer platf
   assert.equal(proof.match(/\n\s+(https:\/\/[^\s]+) "\$ENGINE_PIN"/)?.[1], gitURL);
   // Android advances independently to the reviewed V2 ABI. iOS/web keep the
   // existing product engine revision until their own integrated proof is ready.
-  const androidPin = 'a448ba0109edbca0ae08b7abfc9169b5a58fa14b';
+  const androidPin = '56729799fb00bf53ff949048e2025bbd85188393';
   assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], androidPin);
   assert.equal(read('android/app/build.gradle.kts').match(/val enginePin = "([0-9a-f]{40})"/)?.[1], androidPin);
   for (const path of ['android/tools/check-consumer-apk.py','android/tools/stage-engine.py',

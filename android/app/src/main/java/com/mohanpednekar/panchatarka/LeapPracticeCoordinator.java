@@ -25,7 +25,7 @@ final class LeapPracticeCoordinator {
     private ExtraPracticeStore.Observation committed;
 
     LeapPracticeCoordinator(ExtraPracticeWire.Family family,ExtraPracticeWire wire,ExtraPracticeStore store) {
-        if((family==null||!family.leap())||
+        if((family==null||!family.typedMoves())||
             wire==null||store==null||!store.ownsFamily(family))
             throw new IllegalArgumentException("Missing or mismatched tactical practice boundary");
         this.family=family;this.wire=wire;this.store=store;
