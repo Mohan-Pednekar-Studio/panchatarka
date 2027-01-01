@@ -29,10 +29,14 @@ struct PanchaWindowLayout: Equatable, Sendable {
     static let phone = Self(width: 0, height: 0, accessibilityText: false)
     let wide: Bool
     let beside: Bool
+    /// Side by side, the widest a board gets, so that a square one still fits
+    /// a short window with its header above it.
+    let boardLimit: Double
 
     init(width: Double, height: Double, accessibilityText: Bool) {
         wide = !accessibilityText && width >= Self.wideWidth
         beside = wide && width > height
+        boardLimit = max(320, height - 400)
     }
 
     /// The widest a page's content gets.

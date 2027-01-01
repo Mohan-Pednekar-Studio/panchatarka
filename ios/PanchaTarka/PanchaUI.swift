@@ -444,7 +444,9 @@ struct PanchaSplit<First: View, Second: View>: View {
         let layout = split ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
             : AnyLayout(VStackLayout(spacing: spacing))
         layout {
-            VStack(spacing: spacing) { first() }.frame(maxWidth: .infinity)
+            VStack(spacing: spacing) { first() }
+                .frame(maxWidth: split && landscapeOnly ? CGFloat(window.boardLimit) : .infinity)
+                .frame(maxWidth: .infinity)
             VStack(spacing: spacing) { second() }.frame(maxWidth: .infinity)
         }
     }

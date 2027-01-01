@@ -41,6 +41,8 @@ final class PracticeGridMetricsTests: XCTestCase {
         let landscape = PanchaWindowLayout(width: 1180, height: 750, accessibilityText: false)
         XCTAssertTrue(landscape.beside)
         XCTAssertEqual(landscape.pageWidth, 1_000)
+        XCTAssertEqual(landscape.boardLimit, 350)
+        XCTAssertEqual(PanchaWindowLayout(width: 1133, height: 700, accessibilityText: false).boardLimit, 320)
         XCTAssertEqual(PanchaWindowLayout(width: 1180, height: 750, accessibilityText: true).columns, 1)
     }
 }

@@ -185,7 +185,13 @@ struct PracticePage<Content: View>: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        // Measured past the safe areas: the window itself, so opening the
+        // keyboard does not turn a portrait page into a landscape one.
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                .ignoresSafeArea()
+        }
         .background(palette.surface.ignoresSafeArea())
         .foregroundStyle(palette.ink)
         .tint(palette.accent)
