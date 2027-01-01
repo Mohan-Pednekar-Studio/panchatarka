@@ -297,7 +297,7 @@ final class FriendCenter {
         guard item.game.participants.contains(where: {
             $0.player?.gamePlayerID == scope.identity && $0.status == .invited
         }) else { return item.game }
-        guard let game = try? await item.game.acceptInvite(), owns(game, scope: scope) else { return nil }
+        guard maySee(item), let game = try? await item.game.acceptInvite(), owns(game, scope: scope) else { return nil }
         return game
     }
 
@@ -335,7 +335,8 @@ final class FriendCenter {
             }
             // Permission or the friendship may have changed while Game Center
             // made the match.
-            guard await verifiedFriend(friend, scope: scope) != nil, owns(game, scope: scope) else {
+            guard await verifiedFriend(friend, scope: scope) != nil,
+                  currentFriend(friend, scope: scope) != nil, owns(game, scope: scope) else {
                 await quit(game, data: Data(), scope: scope)
                 return nil
             }
