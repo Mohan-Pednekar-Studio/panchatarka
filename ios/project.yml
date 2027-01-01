@@ -50,6 +50,7 @@ targets:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
         UILaunchScreen:
           UIColorName: LaunchBackground
+        NSGKFriendListUsageDescription: PanchaTarka shows your Game Center friends so you can send them puzzle challenges.
         UIRequiresFullScreen: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -58,6 +59,12 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+    # Game Center friend challenges, Internal Dev only: the Public
+    # configuration signs without this entitlement.
+    entitlements:
+      path: PanchaTarka/PanchaTarka.entitlements
+      properties:
+        com.apple.developer.game-center: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mohanpednekar.panchatarka
@@ -69,6 +76,7 @@ targets:
       configs:
         Public:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PANCHATARKA_PUBLIC"
+          CODE_SIGN_ENTITLEMENTS: ""
 schemes:
   PanchaTarka:
     build:

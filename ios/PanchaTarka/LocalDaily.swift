@@ -46,7 +46,7 @@ struct LocalDailySlot: Codable, Hashable, Sendable {
 extension PracticeFamily {
     /// Uses each actual consumer's supported bands. No new labels, no
     /// reinterpretation of puzzle size, duration, or an engine proof's ceiling.
-    fileprivate var dailySupported: [Difficulty] {
+    var dailySupported: [Difficulty] {
         switch self {
         case .magic: MagicSquareSession.supported
         case .pandiagonal: PandiagonalSession.supported
@@ -148,9 +148,8 @@ enum LocalDailyPayload: Codable, Equatable, Sendable {
         }
     }
 
-    fileprivate static func generate(_ slot: LocalDailySlot) -> Self? {
-        let d = slot.difficulty, s = slot.requestedSeed
-        return switch slot.family {
+    static func generate(family: PracticeFamily, difficulty d: Difficulty, seed s: UInt64) -> Self? {
+        switch family {
         case .magic: MagicSquareSession.generate(difficulty: d, seed: s).map { .magic($0.snapshot) }
         case .pandiagonal: PandiagonalSession.generate(difficulty: d, seed: s).map { .pandiagonal($0.snapshot) }
         case .hunt: HuntPracticeState.generate(difficulty: d, seed: s).map { .hunt($0.snapshot) }
@@ -224,7 +223,8 @@ struct LocalDailyPrepared: Sendable {
     static func prepare(_ plan: LocalDailyPlan) -> Self? {
         var boards: [LocalDailyBoard] = []
         for slot in plan.slots {
-            guard let payload = LocalDailyPayload.generate(slot),
+            guard let payload = LocalDailyPayload.generate(family: slot.family, difficulty: slot.difficulty,
+                                                           seed: slot.requestedSeed),
                   payload.identity.family == slot.family,
                   payload.identity.difficulty == slot.difficulty,
                   payload.replayedCompletion() == false else { return nil }
