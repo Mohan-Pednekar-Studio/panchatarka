@@ -6,6 +6,10 @@ The store listing name is **PanchaTarka: Indian Puzzles**; the home-screen label
 
 Five daily puzzles become five leaves or branches. Discovery journeys visit forests, rivers, ancient cities and places of learning; the personal collection is represented by illustrated manuscripts. The graphic language uses indigo, turmeric gold, terracotta and peacock green, with original geometric motifs. This is a cultural and learning theme, not a religious app or a claim that a puzzle is historically Indian without evidence.
 
+## Finishing the daily
+
+Solving all five at one level finishes the day. It adds a day to the streak and earns 2 Leaves (hints), once per level per day. Every 7 finished days in a row grows a root on the banyan and saves a rest day, which covers a missed day by itself. Finishing all three levels in one day grows a fruit. Roots and fruits are permanent, kept on the device, never sold and never compared.
+
 ## Genuine differentiation
 
 Both apps are global; PanchaTarka has stronger Indian editorial focus, Indian-language accessibility, distinctive puzzle catalog, narrative and progression. Puzzall retains the cosmic identity and wider international catalog. Do not ship a regional reskin; consult Apple guideline 4.3 and Google Play repetitive-content policy before public submission.
