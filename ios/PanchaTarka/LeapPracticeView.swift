@@ -1,9 +1,10 @@
 import SwiftUI
 import PuzzleMechanics
 
-/// A solo tactic on Bihar's Pretwa board: win in the turns shown.
-struct PretwaPracticeView: View {
-    @State private var game: PretwaPracticeState?
+/// A solo tactic on one of the capture-by-leaping boards: win in the turns shown.
+struct LeapPracticeView: View {
+    let kind: LeapGame
+    @State private var game: LeapPracticeState?
     @State private var level: Difficulty = .beginner
     @State private var selected: Int?
     @State private var pending = false
@@ -16,10 +17,11 @@ struct PretwaPracticeView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: PanchaPalette { PanchaPalette(scheme) }
+    private var family: PracticeFamily { PracticeFamily(kind) }
 
     var body: some View {
         VStack(spacing: 12) {
-            PanchaPuzzleHeader(family: .pretwa, subtitle: "Bihar board game · capture tactics") {
+            PanchaPuzzleHeader(family: family) {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
@@ -27,7 +29,7 @@ struct PretwaPracticeView: View {
                     }.disabled(pending)
                 }
             }
-            PanchaDifficultyBar(levels: PretwaGenerator.supportedDifficulties,
+            PanchaDifficultyBar(levels: LeapGenerator.supportedDifficulties,
                                 selected: game?.session.puzzle.difficulty ?? level,
                                 disabled: pending) { if $0 != game?.session.puzzle.difficulty { propose($0) } }
             if pending { ProgressView("Preparing your puzzle…") }
@@ -54,7 +56,7 @@ struct PretwaPracticeView: View {
         .sheet(isPresented: $showRules) { rules }
     }
 
-    @ViewBuilder private func play(_ state: PretwaPracticeState) -> some View {
+    @ViewBuilder private func play(_ state: LeapPracticeState) -> some View {
         let turns = "\(state.session.remaining) turn\(state.session.remaining == 1 ? "" : "s") left"
         PanchaStatusCard(title: state.session.status == .won ? "Solved!"
                             : state.session.status == .failed ? "Not this time"
@@ -70,7 +72,7 @@ struct PretwaPracticeView: View {
             Label("Opponent: \(state.session.defender.count)", systemImage: "diamond.circle")
         }.font(.subheadline)
         if state.session.status == .playing {
-            Text("Leave your opponent three stones, or no move.")
+            Text(goal)
                 .font(.subheadline).multilineTextAlignment(.center)
             PanchaMoveList {
                 Menu {
@@ -98,10 +100,10 @@ struct PretwaPracticeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Pretwa").font(.title.bold())
-                    Text("A stone moves one step to an empty point along a circle or a straight line. It captures by leaping over a neighbouring opponent stone to the empty point beyond, on the same circle or line.")
-                    Text("A capture must be taken, and the same stone keeps capturing while it can. You win when your opponent has three stones or cannot move.")
-                    Text("H.J.R. Murray's 1952 history of board games records Pretwa as a game from Bihar. This is a modern solo practice from a position reachable by legal play, not a full match. Each puzzle has one first turn that wins in time.")
+                    Text(family.name).font(.title.bold())
+                    Text(howToMove)
+                    Text("\(howToCapture) \(goal)")
+                    Text("\(family.note) This is a modern solo practice from a position reachable by legal play, not a full match. Each puzzle has one first turn that wins in time.")
                 }.padding(20)
             }
             .navigationTitle("How to play")
@@ -109,29 +111,37 @@ struct PretwaPracticeView: View {
         }.presentationDetents([.medium, .large])
     }
 
+    private var goal: String {
+        kind.losingCount == 3 ? "Leave your opponent three stones, or no move." : "Take every opponent stone, or leave no move."
+    }
+    private var howToMove: String {
+        "A stone moves one step along a line to an empty point. It captures by leaping over a neighbouring opponent stone to the empty point beyond, on the same line."
+    }
+    private var howToCapture: String {
+        kind == .terhuchu ? "Capturing is your choice, and one turn takes at most one stone."
+            : "A capture must be taken, and the same stone keeps capturing while it can."
+    }
+
+    /// Spoken position, by rows and columns as drawn.
     private func pointName(_ point: Int) -> String {
-        guard point > 0 else { return "centre" }
-        let rings = ["inner", "middle", "outer"]
-        let spokes = ["top", "upper right", "lower right", "bottom", "lower left", "upper left"]
-        return "\(rings[(point - 1) / 6]) circle \(spokes[(point - 1) % 6])"
+        let place = kind.points[point]
+        let vertical = place.y < -0.05 ? "top" : place.y > 0.05 ? "bottom" : "middle"
+        let horizontal = place.x < -0.05 ? "left" : place.x > 0.05 ? "right" : "centre"
+        return "point \(point + 1), \(vertical) \(horizontal)"
     }
 
-    /// Spoke 0 points up; spokes run clockwise, so s and s + 3 are one diameter.
     private func location(_ point: Int, size: CGFloat) -> CGPoint {
-        let centre = size / 2
-        guard point > 0 else { return CGPoint(x: centre, y: centre) }
-        let radius = (size - 44) / 2 * CGFloat((point - 1) / 6 + 1) / 3
-        let angle = (Double((point - 1) % 6) * 60 - 90) * .pi / 180
-        return CGPoint(x: centre + radius * CGFloat(cos(angle)), y: centre + radius * CGFloat(sin(angle)))
+        let half = (size - 44) / 2, place = kind.points[point]
+        return CGPoint(x: size / 2 + half * CGFloat(place.x), y: size / 2 + half * CGFloat(place.y))
     }
 
-    private func board(_ state: PretwaPracticeState) -> some View {
+    private func board(_ state: LeapPracticeState) -> some View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
             ZStack {
                 RoundedRectangle(cornerRadius: 18).fill(Color(red: 0.82, green: 0.72, blue: 0.55).gradient)
                 lines(size: size)
-                ForEach(0..<PretwaGenerator.nodeCount, id: \.self) { point in
+                ForEach(kind.points.indices, id: \.self) { point in
                     intersection(point, state: state, size: size)
                 }
             }.frame(width: size, height: size)
@@ -140,21 +150,21 @@ struct PretwaPracticeView: View {
 
     private func lines(size: CGFloat) -> some View {
         Path { path in
-            for ring in 1...3 {
-                let radius = (size - 44) / 2 * CGFloat(ring) / 3
+            for ring in kind.rings {
+                let radius = (size - 44) / 2 * CGFloat(ring)
                 path.addEllipse(in: CGRect(x: size / 2 - radius, y: size / 2 - radius,
                                            width: radius * 2, height: radius * 2))
             }
-            for spoke in 0..<3 {
-                path.move(to: location(13 + spoke, size: size))
-                path.addLine(to: location(16 + spoke, size: size))
+            for segment in kind.segments {
+                path.move(to: location(segment[0], size: size))
+                path.addLine(to: location(segment[1], size: size))
             }
         }
         .stroke(Color(red: 0.44, green: 0.34, blue: 0.21), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
         .accessibilityHidden(true)
     }
 
-    private func intersection(_ point: Int, state: PretwaPracticeState, size: CGFloat) -> some View {
+    private func intersection(_ point: Int, state: LeapPracticeState, size: CGFloat) -> some View {
         let yours = state.session.player.contains(point)
         let theirs = state.session.defender.contains(point)
         let from = state.session.active ?? selected
@@ -200,7 +210,7 @@ struct PretwaPracticeView: View {
         PanchaFeel.play(.move)
     }
     private func applyHint(_ hint: LocalDailyMove) {
-        guard case .pretwa(let from, let to) = hint else { return }
+        guard case .leap(let from, let to) = hint else { return }
         move(from: from, to: to)
     }
     private func editUndo() {
@@ -210,7 +220,7 @@ struct PretwaPracticeView: View {
     }
     private func save() {
         guard let game, let data = try? JSONEncoder().encode(game.snapshot) else { return }
-        UserDefaults.standard.set(data, forKey: PretwaPracticeState.saveKey)
+        UserDefaults.standard.set(data, forKey: LeapPracticeState.saveKey(kind))
     }
     private func propose(_ difficulty: Difficulty) {
         guard !pending else { return }
@@ -224,10 +234,10 @@ struct PretwaPracticeView: View {
         brokenSave = false
         let token = UUID()
         generation = token
-        let seed = UInt64.random(in: 1...UInt64.max)
+        let seed = UInt64.random(in: 1...UInt64.max), chosen = kind
         Task { @MainActor in
             let candidate = await Task.detached(priority: .userInitiated) {
-                PretwaPracticeState.generate(difficulty: difficulty, seed: seed)
+                LeapPracticeState.generate(game: chosen, difficulty: difficulty, seed: seed)
             }.value
             guard generation == token else { return }
             pending = false
@@ -237,21 +247,21 @@ struct PretwaPracticeView: View {
                 save()
             } else {
                 failed = true
-                brokenSave = game == nil && UserDefaults.standard.data(forKey: PretwaPracticeState.saveKey) != nil
+                brokenSave = game == nil && UserDefaults.standard.data(forKey: LeapPracticeState.saveKey(kind)) != nil
             }
         }
     }
     private func initialLoad() async {
-        guard let data = UserDefaults.standard.data(forKey: PretwaPracticeState.saveKey) else {
+        guard let data = UserDefaults.standard.data(forKey: LeapPracticeState.saveKey(kind)) else {
             load(.beginner)
             return
         }
         let token = UUID()
         generation = token
         pending = true
-        let restored = await Task.detached(priority: .userInitiated) { () -> PretwaPracticeState? in
-            guard let snapshot = try? JSONDecoder().decode(PretwaPracticeState.Snapshot.self, from: data) else { return nil }
-            return PretwaPracticeState.restore(snapshot)
+        let restored = await Task.detached(priority: .userInitiated) { () -> LeapPracticeState? in
+            guard let snapshot = try? JSONDecoder().decode(LeapPracticeState.Snapshot.self, from: data) else { return nil }
+            return LeapPracticeState.restore(snapshot)
         }.value
         guard generation == token else { return }
         pending = false

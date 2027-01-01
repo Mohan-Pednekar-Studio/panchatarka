@@ -2,9 +2,7 @@ import Foundation
 import PuzzleMechanics
 
 /// Product-specific input-only local save; rules reside in shared neutral engine.
-struct PretwaPracticeState: Sendable {
-    static let family = "pretwa"
-    static let saveKey = "panchatarka.practice.pretwa.v1"
+struct LeapPracticeState: Sendable {
     /// Three turns of at most nine hops each.
     private static let maximumInputs = 27
 
@@ -20,17 +18,19 @@ struct PretwaPracticeState: Sendable {
         let inputs: [Input]
     }
 
-    private(set) var session: PretwaSession
+    static func saveKey(_ game: LeapGame) -> String { "panchatarka.practice.\(PracticeFamily(game).rawValue).v1" }
+
+    private(set) var session: LeapSession
     private(set) var inputs: [Input] = []
 
-    init(puzzle: PretwaPuzzle) { session = PretwaSession(puzzle: puzzle) }
+    init(puzzle: LeapPuzzle) { session = LeapSession(puzzle: puzzle) }
 
-    static func generate(difficulty: Difficulty, seed: UInt64) -> Self? {
-        PretwaGenerator.generate(difficulty: difficulty, seed: seed).map(Self.init(puzzle:))
+    static func generate(game: LeapGame, difficulty: Difficulty, seed: UInt64) -> Self? {
+        LeapGenerator.generate(game: game, difficulty: difficulty, seed: seed).map(Self.init(puzzle:))
     }
 
     var snapshot: Snapshot {
-        .init(family: Self.family, recipeVersion: session.puzzle.recipeVersion,
+        .init(family: PracticeFamily(session.puzzle.game).rawValue, recipeVersion: session.puzzle.recipeVersion,
               difficulty: session.puzzle.difficulty, seed: session.puzzle.seed, inputs: inputs)
     }
     var hasProgress: Bool { !inputs.isEmpty && session.status != .won }
@@ -38,26 +38,21 @@ struct PretwaPracticeState: Sendable {
 
     /// One correct hop. Nil means nothing from here can still win.
     var hint: LocalDailyMove? {
-        guard session.status == .playing else { return nil }
-        for hop in session.legal {
-            var next = self
-            guard next.play(from: hop.from, to: hop.to) != nil else { continue }
-            if next.session.status == .won || next.hint != nil { return .pretwa(from: hop.from, to: hop.to) }
-        }
-        return nil
+        session.hint.map { .leap(from: $0.from, to: $0.to) }
     }
 
     @discardableResult
-    mutating func play(from: Int, to: Int) -> PretwaSession.Transition? {
+    mutating func play(from: Int, to: Int) -> LeapSession.Transition? {
         guard let transition = session.play(from: from, to: to) else { return nil }
         inputs.append(.init(from: from, to: to))
         return transition
     }
 
     static func restore(_ snapshot: Snapshot) -> Self? {
-        guard snapshot.family == family, snapshot.inputs.count <= maximumInputs,
-              let puzzle = PretwaGenerator.replay(recipeVersion: snapshot.recipeVersion,
-                                                  difficulty: snapshot.difficulty, seed: snapshot.seed)
+        guard let game = PracticeFamily(rawValue: snapshot.family)?.leapGame,
+              snapshot.inputs.count <= maximumInputs,
+              let puzzle = LeapGenerator.replay(game: game, recipeVersion: snapshot.recipeVersion,
+                                                difficulty: snapshot.difficulty, seed: snapshot.seed)
         else { return nil }
         var state = Self(puzzle: puzzle)
         for input in snapshot.inputs {
@@ -66,14 +61,15 @@ struct PretwaPracticeState: Sendable {
         return state
     }
 
+    /// Replays on the puzzle already in memory: generating one again can take
+    /// long enough to freeze the board.
     @discardableResult
     mutating func undo() -> Bool {
         guard canUndo else { return false }
-        let now = snapshot
-        guard let earlier = Self.restore(.init(family: now.family, recipeVersion: now.recipeVersion,
-                                               difficulty: now.difficulty, seed: now.seed,
-                                               inputs: Array(now.inputs.dropLast())))
-        else { return false }
+        var earlier = Self(puzzle: session.puzzle)
+        for input in inputs.dropLast() {
+            guard earlier.play(from: input.from, to: input.to) != nil else { return false }
+        }
         self = earlier
         return true
     }

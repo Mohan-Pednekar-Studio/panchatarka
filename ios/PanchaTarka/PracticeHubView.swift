@@ -130,7 +130,9 @@ private struct PracticeDestination: View {
         case .relay: PracticePage { RelayPracticeView() }
         case .mill: PracticePage { MillPracticeView() }
         case .meru: PracticePage { MeruPracticeView() }
-        case .pretwa: PracticePage { PretwaPracticeView() }
+        case .pretwa: PracticePage { LeapPracticeView(kind: .pretwa) }
+        case .dashGuti: PracticePage { LeapPracticeView(kind: .dashGuti) }
+        case .terhuchu: PracticePage { LeapPracticeView(kind: .terhuchu) }
         }
     }
 }
