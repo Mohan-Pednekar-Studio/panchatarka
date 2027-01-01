@@ -103,6 +103,8 @@ public final class MainActivity extends Activity {
         Button mill = button("Navakankari · ಸಾಲು ಮನೆ ಆಟ · Nine Men’s Morris placement tactics", this::openMill);
         mill.setAllCaps(false);
         content.addView(mill);
+        Button meru=button("Meru Prastara · मेरु प्रस्तार · Number Pyramid",this::openPyramid);
+        meru.setAllCaps(false);content.addView(meru);
         content.addView(button("Pulli Kolam", () -> openGraph("loop")));
         content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
@@ -126,6 +128,10 @@ public final class MainActivity extends Activity {
 
     private void openMill() {
         startActivity(new android.content.Intent(this, MillPracticeActivity.class));
+    }
+
+    private void openPyramid() {
+        startActivity(new android.content.Intent(this, PyramidPracticeActivity.class));
     }
 
     private void openGraph(String family) {

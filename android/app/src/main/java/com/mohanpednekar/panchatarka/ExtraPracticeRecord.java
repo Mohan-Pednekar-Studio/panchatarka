@@ -27,7 +27,7 @@ final class ExtraPracticeRecord {
                 throw new IllegalArgumentException("Invalid numeric input count");
             entries = entries.clone();
             for (Integer entry : entries)
-                if (entry != null && (entry < 1 || entry > 100))
+                if (entry != null && (entry < 1 || entry > family.maxEntry()))
                     throw new IllegalArgumentException("Invalid numeric entry");
         } else {
             if (inputs == null || entries != null || inputs.length > ExtraPracticeWire.maxTurns(band))
@@ -46,6 +46,7 @@ final class ExtraPracticeRecord {
         if (family == ExtraPracticeWire.Family.KNIGHT) return "knights-tour-practice-v2";
         if (family == ExtraPracticeWire.Family.RELAY) return "relay-sowing-practice-v2";
         if (family == ExtraPracticeWire.Family.MILL) return "mill-placement-practice-v2";
+        if (family == ExtraPracticeWire.Family.PYRAMID) return "number-pyramid-practice-v2";
         throw new IllegalArgumentException("Unknown extra practice family");
     }
 
@@ -110,7 +111,7 @@ final class ExtraPracticeRecord {
             Integer[] values = new Integer[tokens.length];
             for (int i=0;i<values.length;i++) {
                 if ("-".equals(tokens[i])) continue;
-                if (!tokens[i].matches("[1-9][0-9]?|100"))
+                if (!tokens[i].matches(expected==ExtraPracticeWire.Family.PYRAMID?"[1-9][0-9]{0,2}":"[1-9][0-9]?|100"))
                     throw new IllegalArgumentException("Noncanonical numeric value");
                 values[i] = Integer.parseInt(tokens[i]);
             }

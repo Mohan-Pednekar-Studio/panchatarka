@@ -17,7 +17,7 @@ public final class NativeExtraPracticeSmoke {
         check(Arrays.equals(a.entries(),b.entries())&&Arrays.equals(a.inputs(),b.inputs()),"Input replay parity");
     }
     static ExtraPracticeSession find(ExtraPracticeWire wire,ExtraPracticeWire.Family family,String band) throws Exception {
-        if(family.numeric) return ExtraPracticeSession.generate(wire,family,band,family==ExtraPracticeWire.Family.MAGIC?"12345":"42");
+        if(family.numeric) return ExtraPracticeSession.generate(wire,family,band,family==ExtraPracticeWire.Family.MAGIC?"12345":family==ExtraPracticeWire.Family.PYRAMID?"7":"42");
         for(int seed=1;seed<=256;seed++) {
             try { return ExtraPracticeSession.generate(wire,family,band,Integer.toString(seed)); }
             catch(IllegalArgumentException e) { if(!e.getMessage().contains("unavailable")) throw e; }
@@ -54,7 +54,7 @@ public final class NativeExtraPracticeSmoke {
         reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,5,family.numeric?"inputs":"entries")),"Wrong input kind accepted");
         reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"01":"00")),"Noncanonical value accepted");
         reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"0":"24")),"Out-of-range value accepted");
-        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"101":"-")),"Wrong typed input accepted");
+        reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?Integer.toString(family.maxEntry()+1):"-")),"Wrong typed input accepted");
         reject(()->ExtraPracticeRecord.decode(family,changeLine(bytes,6,family.numeric?"":"0,0,0")),"Wrong bound accepted");
         for(ExtraPracticeWire.Family other:ExtraPracticeWire.Family.values()) if(other!=family)
             reject(()->ExtraPracticeRecord.decode(other,bytes),"Cross-family adoption accepted");
@@ -72,6 +72,34 @@ public final class NativeExtraPracticeSmoke {
         }
         check(record.equals(decoded),"Record accessor leaked mutable state");
         return record;
+    }
+    // Test-only independent search over the five base digits; never included in app sources.
+    static void provePyramid(ExtraPracticeWire wire,ExtraPracticeSession initial) throws Exception {
+        Integer[] givens=initial.board.givens(),solution=null;
+        int witnesses=0;
+        for(int code=0;code<59049;code++) {
+            Integer[] values=new Integer[15];int rest=code;
+            for(int i=10;i<15;i++) {values[i]=rest%9+1;rest/=9;}
+            for(int row=3;row>=0;row--) for(int col=0;col<=row;col++) {
+                int top=row*(row+1)/2+col; values[top]=values[top+row+1]+values[top+row+2];
+            }
+            boolean match=true;for(int i=0;i<15;i++) if(givens[i]!=null&&!givens[i].equals(values[i])) {match=false;break;}
+            if(match) {witnesses++;solution=values;}
+        }
+        check(witnesses==1,"Independent base-digit proof produced one solution");
+        ExtraPracticeSession current=initial;int blank=-1;
+        for(int i=0;i<15;i++) if(givens[i]==null) {blank=i;current=current.edit(i,solution[i]);}
+        check(current.board.solved()&&!current.board.playing(),"Real rule completion");
+        recordRoundTrip(wire,current);
+        final int open=blank;
+        Integer[] wrong=solution.clone();wrong[open]=wrong[open]==144?143:wrong[open]+1;
+        ExtraPracticeBoard conflict=wire.numeric(initial.board.family,initial.board.band,initial.board.seed,wrong);
+        check(!conflict.solved()&&ExtraPracticeBoard.contains(conflict.conflicts(),open),"Real pyramid conflict");
+        ExtraPracticeWire badGeometry=new ExtraPracticeWire(bytes->{
+            String raw=new String(PuzzleMechanicsNative.handlePracticeV2(bytes),StandardCharsets.UTF_8);
+            return raw.replace("\"rows\":5","\"rows\":4").getBytes(StandardCharsets.UTF_8);
+        });
+        reject(()->badGeometry.generate(initial.board.family,initial.board.band,initial.board.seed),"Wrong pyramid geometry adopted");
     }
     public static void main(String[] args) throws Exception {
         ExtraPracticeWire wire=new ExtraPracticeWire();
@@ -92,10 +120,11 @@ public final class NativeExtraPracticeSmoke {
                     Integer[] entries=initial.entries(); int given=-1,blank=-1;
                     for(int i=0;i<entries.length;i++) if(entries[i]!=null&&given<0) given=i; else if(entries[i]==null&&blank<0) blank=i;
                     check(given>=0&&blank>=0,"Actual generated given and blank");
+                    if(family==ExtraPracticeWire.Family.PYRAMID) provePyramid(wire,initial);
                     final int locked=given,editable=blank;
                     reject(()->initial.edit(locked,null),"Locked entry accepted");
                     ExtraPracticeSession changed=initial.edit(editable,entries[locked]);
-                    check(changed.entries()[editable].equals(entries[locked])&&changed.board.conflicts().length>0&&!changed.board.solved(),"Actual conflict not fake no-op");
+                    check(changed.entries()[editable].equals(entries[locked])&&(family==ExtraPracticeWire.Family.PYRAMID||changed.board.conflicts().length>0)&&!changed.board.solved(),"Actual conflict not fake no-op");
                     ExtraPracticeSession reopened=ExtraPracticeSession.reopenNumeric(wire,family,band,changed.board.seed,changed.entries());
                     equal(changed,reopened); equal(initial,changed.edit(editable,null));
                     ExtraPracticeRecord saved=recordRoundTrip(wire,changed);
@@ -180,9 +209,9 @@ public final class NativeExtraPracticeSmoke {
                 tested++;System.out.println(family.wire+" "+band+" seed="+initial.board.seed+" actual JNI/replay passed");
             }
         }
-        check(tested==10,"All supported routes exercised");
+        check(tested==12,"All supported routes exercised");
         reject(()->wire.generate(ExtraPracticeWire.Family.MAGIC,"hard","1"),"Unsupported band accepted");
         reject(()->wire.generate(ExtraPracticeWire.Family.MAGIC,"beginner","18446744073709551616"),"Invalid unsigned seed accepted");
-        System.out.println("Actual V2 JNI adapter: 10/10 supported family-band routes, locked entries, visible moves, replay, rejection and terminal freeze passed; canonical input-only record and actual restore exercised for all 10 routes.");
+        System.out.println("Actual V2 JNI adapter: 12/12 supported family-band routes, locked entries, visible moves, replay, rejection and terminal freeze passed; canonical input-only record and actual restore exercised for all 12 routes.");
     }
 }

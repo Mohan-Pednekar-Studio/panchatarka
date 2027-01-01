@@ -52,7 +52,7 @@ final class ExtraPracticeBoard {
                 throw new IllegalStateException("Unknown engine failure");
             throw new IllegalArgumentException("Mechanics rejected request: "+reason);
         }
-        String payload=family.numeric?"numeric":family==ExtraPracticeWire.Family.RELAY?"relay":"mill";
+        String payload=family==ExtraPracticeWire.Family.PYRAMID?"pyramid":family.numeric?"numeric":family==ExtraPracticeWire.Family.RELAY?"relay":"mill";
         keys(r,"schemaVersion","family","recipeVersion","difficulty","seed",payload);
         if (!family.wire.equals(text(r.get("family"))) || integer(r.get("recipeVersion"),family.recipe,family.recipe)!=family.recipe ||
                 !band.equals(text(r.get("difficulty")))) throw new IllegalStateException("Wrong mechanics identity");
@@ -60,6 +60,27 @@ final class ExtraPracticeBoard {
         if (!actual.equals(seed) && !(acceptNewNumericSeed && family.numeric))
             throw new IllegalStateException("Wrong accepted seed");
         JSONObject b=r.getJSONObject(payload);
+        if (family==ExtraPracticeWire.Family.PYRAMID) {
+            keys(b,"rows","maximumValue","givens","sums","conflicts","solved");
+            int rows=integer(b.get("rows"),5,5), maximum=integer(b.get("maximumValue"),144,144);
+            final int count=15;
+            Integer[] givens=new Integer[count]; JSONArray values=b.getJSONArray("givens");
+            if(values.length()!=count) throw new IllegalStateException("Wrong pyramid givens size");
+            int clueCount=0;for(int i=0;i<count;i++) if(!values.isNull(i)) {givens[i]=integer(values.get(i),1,maximum);clueCount++;}
+            if(clueCount!=5) throw new IllegalStateException("Wrong pyramid clue count");
+            int[] symbols=new int[maximum]; for(int i=0;i<maximum;i++) symbols[i]=i+1;
+            int[] conflicts=ints(b.getJSONArray("conflicts"),0,count,0,count-1,true);
+            JSONArray raw=b.getJSONArray("sums"); if(raw.length()!=10) throw new IllegalStateException("Wrong pyramid sums");
+            int[][] sums=new int[10][]; int k=0;
+            for(int row=0;row<rows-1;row++) for(int col=0;col<=row;col++) {
+                int top=row*(row+1)/2+col; int[] actualSum=ints(raw.getJSONArray(k),3,3,0,count-1,true);
+                if(!Arrays.equals(actualSum,new int[]{top,top+row+1,top+row+2})) throw new IllegalStateException("Wrong pyramid geometry");
+                sums[k++]=actualSum;
+            }
+            boolean done=flag(b.get("solved")); if(done&&conflicts.length!=0) throw new IllegalStateException("Solved with conflicts");
+            return new ExtraPracticeBoard(family,band,actual,done?"won":"playing",rows,0,0,0,
+                symbols,givens,conflicts,NONE,NONE,NONE,NONE,NONE,sums,NONE);
+        }
         if (family.numeric) {
             if (family==ExtraPracticeWire.Family.MAGIC) keys(b,"size","symbols","target","givens","conflicts","solved");
             else keys(b,"size","symbols","givens","conflicts","solved");
