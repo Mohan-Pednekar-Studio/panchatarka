@@ -196,16 +196,19 @@ final class FriendCenter {
         items.first { $0.unsent && $0.challenge.invitee == friend }
     }
 
-    func refresh() async {
+    /// True only when this call's own, complete list is now on show. A later
+    /// refresh supersedes an earlier one, whose caller must not trust `items`.
+    @discardableResult
+    func refresh() async -> Bool {
         syncIdentity()
-        guard let scope = accountScope, let token = matchFence.begin(identity: scope.identity) else { return }
+        guard let scope = accountScope, let token = matchFence.begin(identity: scope.identity) else { return false }
         do {
             let games = try await GKTurnBasedMatch.loadMatches()
             var loaded: [(Date, Item)] = []
             var skipped: [Unreadable] = []
             var incomplete = false
             for game in games where game.participants.contains(where: { $0.player?.gamePlayerID == scope.identity }) {
-                guard matchFence.accepts(token, actualIdentity: Self.actualAccount) else { return }
+                guard matchFence.accepts(token, actualIdentity: Self.actualAccount) else { return false }
                 // A failed read is not an unreadable match, but the list is then
                 // partial: no new attempt may be started from it.
                 let stored: Data?
@@ -220,13 +223,15 @@ final class FriendCenter {
                 let last = game.participants.compactMap(\.lastTurnDate).max() ?? challenge.creatorStarted
                 loaded.append((last, Item(game: game, challenge: challenge, scope: scope)))
             }
-            guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return }
+            guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return false }
             items = loaded.sorted { $0.0 > $1.0 }.map(\.1)
             unreadable = skipped
             loadFailed = incomplete
+            return !incomplete
         } catch {
-            guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return }
+            guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return false }
             loadFailed = true
+            return false
         }
     }
 
@@ -256,8 +261,11 @@ final class FriendCenter {
               let player = friends.first(where: { $0.gamePlayerID == friend }),
               busy.insert(friend).inserted else { return nil }
         defer { busy.remove(friend) }
-        await refresh()
-        guard isCurrent(scope), !loadFailed else { return nil }
+        // Never create from a partial or superseded list: it could hide an
+        // attempt this friend is already waiting on.
+        var reconciled = await refresh()
+        if !reconciled { reconciled = await refresh() }
+        guard reconciled, isCurrent(scope) else { return nil }
         if let item = unsentItem(for: friend) { return item }
         let request = GKMatchRequest()
         request.minPlayers = 2
