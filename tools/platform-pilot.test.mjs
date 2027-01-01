@@ -46,3 +46,34 @@ test('wrist pilot does not claim phone progression and uses accessible local con
     assert.match(watch,/accessibilityLabel\("Undo"\)/);
     assert.doesNotMatch(watch,/\.solution|GameKit|StoreKit|WatchConnectivity/);
 });
+
+test('both native pilots expose first-encounter rules and a confirmed same-board restart by the title', () => {
+    for (const p of ['ios/PlatformPilot/PanchaPlatformApp.swift','ios/PlatformPilot/PanchaWatchPilotApp.swift']) {
+        const ui=read(p);
+        assert.match(ui,/Button\("How to play"/);
+        assert.match(ui,/Button\("Restart"/);
+        assert.match(ui,/\.sheet\(isPresented: \$showRules\)/);
+        assert.match(ui,/!UserDefaults\.standard\.bool\(forKey: practice\.rulesSeenKey\)/);
+        assert.match(ui,/\.onAppear \{ UserDefaults\.standard\.set\(true, forKey: practice\.rulesSeenKey\) \}/);
+        assert.match(ui,/\.alert\("Restart this puzzle\?", isPresented: \$confirmRestart\)/);
+        assert.match(ui,/Button\("Restart", role: .destructive\) \{ restart\(\) \}/);
+        assert.match(ui,/guard !pending, practice\.restart\(\) else \{ return \}/);
+        assert.match(ui,/checking = false\n        persist\(\)/);
+    }
+    const model=read('ios/PanchaTarka/PortableSquarePractice.swift');
+    assert.match(model,/updated\.restart\(\)/);
+    assert.match(model,/var rulesSeenKey: String \{ saveKey \+ "/);
+});
+test('both pilot entrypoints fence detached work and reset retained-view loading on disappearance',()=>{
+    for(const p of ['ios/PlatformPilot/PanchaPlatformApp.swift','ios/PlatformPilot/PanchaWatchPilotApp.swift']){
+        const ui=read(p);
+        assert.match(ui,/PortablePracticeLoading\(\)/);
+        assert.match(ui,/\.onDisappear \{\s*generationTask\?\.cancel\(\)\s*generationTask = nil\s*loading\.abandonPending\(\)/);
+        assert.match(ui,/guard loading\.beginOpen\(\) else \{ return \}/);
+        assert.match(ui,/guard loading\.finish\(ticket\) else \{ return \}/);
+        assert.match(ui,/guard !Task\.isCancelled else \{ loading\.cancel\(ticket\); return \}/);
+        assert.match(ui,/withTaskCancellationHandler/);
+    }
+    const model=read('ios/PanchaTarka/PortableSquarePractice.swift');
+    assert.match(model,/mutating func abandonPending\(\) \{\s*guard pending else \{ return \}\s*ticket = nil\s*opened = false/);
+});

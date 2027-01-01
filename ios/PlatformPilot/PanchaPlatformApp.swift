@@ -91,12 +91,13 @@ private struct PlatformSquareView: View {
     let family: SquareFamily
     let back: () -> Void
     @State private var practice: PortableSquarePractice
-    @State private var pending = false
+    @State private var loading = PortablePracticeLoading()
+    @State private var generationTask: Task<Void, Never>?
     @State private var loadFailed = false
     @State private var requested: Difficulty = .beginner
     @State private var confirmReplace = false
-    @State private var opened = false
-    @State private var generation = UUID()
+    @State private var confirmRestart = false
+    @State private var showRules = false
     @State private var checking = false
     @Environment(\.colorScheme) private var scheme
 
@@ -105,6 +106,8 @@ private struct PlatformSquareView: View {
         self.back = back
         _practice = State(initialValue: PortableSquarePractice(family: family, saved: nil))
     }
+
+    private var pending: Bool { loading.pending }
 
     private var gold: Color {
         scheme == .dark ? Color(red: 0.92, green: 0.71, blue: 0.29)
@@ -121,10 +124,21 @@ private struct PlatformSquareView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                HStack {
-                    Button("Practice", systemImage: "chevron.left", action: back)
-                    Spacer()
-                    Text(practice.catalogEntry.name).font(.headline)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Button("Practice", systemImage: "chevron.left", action: back)
+                        Spacer()
+                        Text(practice.catalogEntry.name).font(.headline)
+                        titleActions
+                    }
+                    VStack(spacing: 8) {
+                        HStack {
+                            Button("Practice", systemImage: "chevron.left", action: back)
+                            Spacer()
+                            Text(practice.catalogEntry.name).font(.headline)
+                        }
+                        titleActions
+                    }
                 }.buttonStyle(.bordered)
                 Text(practice.catalogEntry.regionalName).font(.title2)
                     .accessibilityAddTraits(.isHeader)
@@ -165,11 +179,47 @@ private struct PlatformSquareView: View {
             .frame(maxWidth: .infinity)
         }
         .task { await restoreOrOpen() }
-        .onDisappear { generation = UUID() }
+        .onDisappear {
+            generationTask?.cancel()
+            generationTask = nil
+            loading.abandonPending()
+        }
+        .sheet(isPresented: $showRules) { rulesSheet }
+        .alert("Restart this puzzle?", isPresented: $confirmRestart) {
+            Button("Restart", role: .destructive) { restart() }
+            Button("Keep playing", role: .cancel) {}
+        } message: { Text("Your entries and undo history will be cleared. The same puzzle and given numbers will remain.") }
         .alert("Replace saved practice?", isPresented: $confirmReplace) {
             Button("Start new puzzle", role: .destructive) { prepare(requested) }
             Button("Keep practice", role: .cancel) {}
         } message: { Text("Your saved board is replaced only when a new puzzle is ready.") }
+    }
+
+
+    private var titleActions: some View {
+        HStack {
+            Button("How to play", systemImage: "questionmark.circle") { showRules = true }
+            Button("Restart", systemImage: "arrow.counterclockwise") { confirmRestart = true }
+                .disabled(practice.session == nil || pending)
+        }
+    }
+
+    private var rulesSheet: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("How to play").font(.title.bold()).accessibilityAddTraits(.isHeader)
+                Text(practice.catalogEntry.name).font(.headline)
+                ForEach(practice.rules, id: \.self) { Text($0) }
+                Button("Done") { showRules = false }.buttonStyle(.borderedProminent)
+            }.frame(maxWidth: 520).padding(24)
+        }
+        .onAppear { UserDefaults.standard.set(true, forKey: practice.rulesSeenKey) }
+    }
+
+    private func restart() {
+        guard !pending, practice.restart() else { return }
+        checking = false
+        persist()
     }
 
     private func board(_ game: SquarePractice) -> some View {
@@ -275,8 +325,9 @@ private struct PlatformSquareView: View {
     }
 
     private func restoreOrOpen() async {
-        guard !opened else { return }
-        opened = true
+        guard !Task.isCancelled else { return }
+        if !UserDefaults.standard.bool(forKey: practice.rulesSeenKey) { showRules = true }
+        guard loading.beginOpen() else { return }
         guard let stored = UserDefaults.standard.object(forKey: practice.saveKey) else {
             prepare(.beginner)
             return
@@ -285,31 +336,34 @@ private struct PlatformSquareView: View {
         // costly for a particular seed, so it must not block native navigation.
         let bytes = stored as? Data ?? Data()
         let chosenFamily = family
-        let ticket = UUID()
-        generation = ticket
-        pending = true
-        let restored = await Task.detached(priority: .userInitiated) {
+        guard let ticket = loading.beginWork() else { return }
+        let worker = Task.detached(priority: .userInitiated) {
             PortableSquarePractice(family: chosenFamily, saved: bytes)
-        }.value
-        guard generation == ticket else { return }
-        pending = false
+        }
+        let restored = await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: { worker.cancel() }
+        guard !Task.isCancelled else { loading.cancel(ticket); return }
+        guard loading.finish(ticket) else { return }
         practice = restored
     }
 
     private func prepare(_ level: Difficulty) {
-        guard !pending, practice.supportedLevels.contains(level) else { return }
-        let ticket = UUID()
+        guard practice.supportedLevels.contains(level),
+              let ticket = loading.beginWork() else { return }
         let chosenFamily = family
         let seed = UInt64.random(in: 0...UInt64.max)
-        generation = ticket
-        pending = true
         loadFailed = false
-        Task {
-            let prepared = await Task.detached(priority: .userInitiated) {
+        generationTask = Task {
+            let worker = Task.detached(priority: .userInitiated) {
                 SquarePractice.generate(family: chosenFamily, difficulty: level, seed: seed)
-            }.value
-            guard generation == ticket else { return }
-            pending = false
+            }
+            let prepared = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: { worker.cancel() }
+            guard !Task.isCancelled else { loading.cancel(ticket); return }
+            guard loading.finish(ticket) else { return }
+            generationTask = nil
             if let prepared, practice.replace(with: prepared) {
                 checking = false
                 persist()

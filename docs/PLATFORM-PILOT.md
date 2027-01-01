@@ -20,7 +20,13 @@ claims in product metadata.
 
 The pilot offers Bhadra Ganita and Sarvatobhadra in Beginner and Easy,
 with genuine pinned PuzzleMechanics generation/replay, select and enter,
-clear, undo, checks, next-board generation, and confirmed replacement.
+clear, undo, checks, first-encounter and repeatable How to play,
+confirmed same-board Restart, next-board generation, and confirmed replacement.
+Restarts clear entries and undo history without changing seed/givens or the
+practice namespace. Rule acknowledgement is separate by family and scope.
+Leaving during restoration/generation abandons the ticket without writing;
+a retained view reloads on return. No new haptic is added for informational
+rules navigation or the confirmed local restart in this untimed pilot.
 The Watch pilot deliberately uses only a real 3×3 Beginner Magic Square,
 with Crown-adjustable value and explicit previous/next/enter buttons; no
 claim that it supports the 4×4 family or phone progression. Its own Watch

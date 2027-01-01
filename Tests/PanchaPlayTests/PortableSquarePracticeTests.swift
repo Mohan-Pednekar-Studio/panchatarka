@@ -28,6 +28,19 @@ final class PortableSquarePracticeTests: XCTestCase {
                     XCTAssertNil(play.session?.entries[blank])
                     XCTAssertTrue(play.enter(solution[blank]))
                 }
+                // Restart a partial board before restoring. Uses exactly the
+                // existing seed and givens and clears the active selection/undo.
+                let saveKey = play.saveKey
+                XCTAssertTrue(play.restart())
+                XCTAssertEqual(play.saveKey, saveKey)
+                XCTAssertEqual(play.session?.id, generated.id)
+                XCTAssertEqual(play.session?.givens, generated.givens)
+                XCTAssertEqual(play.session?.entries, generated.givens)
+                XCTAssertEqual(play.session?.difficulty, generated.difficulty)
+                XCTAssertFalse(play.session?.canUndo ?? true)
+                XCTAssertNil(play.selected)
+                XCTAssertTrue(play.select(blank))
+                XCTAssertTrue(play.enter(solution[blank]))
                 let snapshot = try XCTUnwrap(play.snapshot)
                 play = PortableSquarePractice(family: family, saved: snapshot)
                 XCTAssertEqual(play.session?.id, generated.id)
@@ -43,6 +56,14 @@ final class PortableSquarePracticeTests: XCTestCase {
                 XCTAssertEqual(play.session?.conflicts, [])
                 XCTAssertFalse(play.select(blank))
                 XCTAssertFalse(play.enter(nil))
+                // Even a solved board may be retried after confirmation.
+                XCTAssertTrue(play.restart())
+                XCTAssertFalse(play.session?.solved ?? true)
+                let restarted = PortableSquarePractice(family: family, saved: try XCTUnwrap(play.snapshot))
+                XCTAssertEqual(restarted.session?.id, generated.id)
+                XCTAssertEqual(restarted.session?.givens, generated.givens)
+                XCTAssertEqual(restarted.session?.entries, generated.givens)
+                XCTAssertFalse(restarted.session?.canUndo ?? true)
             }
         }
     }
@@ -53,6 +74,8 @@ final class PortableSquarePracticeTests: XCTestCase {
         var play = PortableSquarePractice(family: .magic, saved: Data("bad".utf8))
         XCTAssertTrue(play.unreadableSave)
         XCTAssertNil(play.snapshot)
+        XCTAssertFalse(play.restart())
+        XCTAssertTrue(play.unreadableSave)
         XCTAssertFalse(play.replace(with: pandiagonal))
         XCTAssertTrue(play.unreadableSave)
         XCTAssertTrue(play.replace(with: magic))
@@ -84,9 +107,99 @@ final class PortableSquarePracticeTests: XCTestCase {
         XCTAssertTrue(watch.session?.solved == true)
         let recovered=PortableSquarePractice(family: .magic, saved: try XCTUnwrap(watch.snapshot), scope: .watch)
         XCTAssertTrue(recovered.session?.solved == true)
+        let watchKey = watch.saveKey
+        XCTAssertTrue(watch.restart())
+        XCTAssertEqual(watch.saveKey, watchKey)
+        XCTAssertEqual(watch.session?.id, generated.id)
+        XCTAssertEqual(watch.session?.entries, generated.givens)
+        XCTAssertNil(watch.selected)
+        XCTAssertFalse(watch.session?.canUndo ?? true)
+        let wristRestored = PortableSquarePractice(family: .magic, saved: try XCTUnwrap(watch.snapshot), scope: .watch)
+        XCTAssertEqual(wristRestored.session?.id, generated.id)
+        XCTAssertEqual(wristRestored.session?.entries, generated.givens)
         let refused=PortableSquarePractice(family: .magic, saved: try XCTUnwrap(other.snapshotData()), scope: .watch)
         XCTAssertTrue(refused.unreadableSave)
         XCTAssertNil(refused.snapshot)
+    }
+
+    func testFirstEncounterRulesAreHonestAndIsolatedByFamilyAndScope() throws {
+        let magic = PortableSquarePractice(family: .magic, saved: nil)
+        let pandiagonal = PortableSquarePractice(family: .pandiagonal, saved: nil)
+        let watch = PortableSquarePractice(family: .magic, saved: nil, scope: .watch)
+        XCTAssertEqual(Set([magic.rulesSeenKey,pandiagonal.rulesSeenKey,watch.rulesSeenKey]).count,3)
+        for practice in [magic,pandiagonal,watch] {
+            XCTAssertNotEqual(practice.rulesSeenKey,practice.saveKey)
+            XCTAssertNil(practice.snapshot)
+            XCTAssertTrue(practice.rules.joined().contains("Given numbers cannot be changed"))
+        }
+        XCTAssertTrue(magic.rules[0].contains("1 to 9"))
+        XCTAssertTrue(magic.rules[0].contains("1 to 16"))
+        XCTAssertTrue(magic.rules[0].contains("both corner-to-corner diagonals"))
+        XCTAssertTrue(pandiagonal.rules[0].contains("wrap around the edges"))
+        XCTAssertTrue(pandiagonal.rules[0].contains("34"))
+        XCTAssertTrue(watch.rules[0].contains("1 to 9 exactly once"))
+        XCTAssertTrue(watch.rules[0].contains("15"))
+        XCTAssertTrue(watch.rules[1].contains("Digital Crown"))
+        XCTAssertFalse(watch.rules[0].contains("1 to 16"))
+        let suite = "PortableRulesTests-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertFalse(defaults.bool(forKey: magic.rulesSeenKey))
+        defaults.set(true,forKey:magic.rulesSeenKey)
+        XCTAssertTrue(defaults.bool(forKey:magic.rulesSeenKey))
+        XCTAssertFalse(defaults.bool(forKey:pandiagonal.rulesSeenKey))
+        XCTAssertFalse(defaults.bool(forKey:watch.rulesSeenKey))
+        XCTAssertNil(defaults.object(forKey:magic.saveKey))
+    }
+
+    func testAbandonedRestoreAndGenerationReopenWithoutAStaleOverwrite() throws {
+        let generated = try XCTUnwrap(SquarePractice.generate(family:.magic,difficulty:.beginner,seed:12345))
+        let fresh = try XCTUnwrap(SquarePractice.generate(family:.magic,difficulty:.beginner,seed:67890))
+        for scope in [PortableSquarePractice.StorageScope.platform,.watch] {
+            var play = PortableSquarePractice(family:.magic,saved:nil,scope:scope)
+            XCTAssertTrue(play.replace(with:generated))
+            let blank = try XCTUnwrap(generated.entries.firstIndex { $0 == nil })
+            XCTAssertTrue(play.select(blank))
+            XCTAssertTrue(play.enter(generated.symbols[0]))
+            let saved = try XCTUnwrap(play.snapshot)
+
+            var loading = PortablePracticeLoading()
+            XCTAssertTrue(loading.beginOpen())
+            let abandonedRestore = try XCTUnwrap(loading.beginWork())
+            XCTAssertNil(loading.beginWork())
+            XCTAssertFalse(loading.beginOpen())
+            loading.abandonPending() // retained view disappears
+            XCTAssertFalse(loading.pending)
+            XCTAssertFalse(loading.opened)
+            XCTAssertTrue(loading.beginOpen()) // view reappears
+            let currentRestore = try XCTUnwrap(loading.beginWork())
+            loading.cancel(abandonedRestore)
+            XCTAssertTrue(loading.pending)
+            XCTAssertFalse(loading.finish(abandonedRestore))
+            XCTAssertTrue(loading.finish(currentRestore))
+            XCTAssertFalse(loading.pending)
+            XCTAssertTrue(loading.opened)
+            play = PortableSquarePractice(family:.magic,saved:saved,scope:scope)
+            XCTAssertEqual(play.session?.id,generated.id)
+
+            let abandonedGeneration = try XCTUnwrap(loading.beginWork())
+            loading.abandonPending()
+            XCTAssertFalse(loading.pending)
+            XCTAssertTrue(loading.beginOpen())
+            let nextGeneration = try XCTUnwrap(loading.beginWork())
+            if loading.finish(abandonedGeneration) { _ = play.replace(with:fresh) }
+            XCTAssertEqual(play.session?.id,generated.id)
+            XCTAssertEqual(play.session?.entries,PortableSquarePractice(family:.magic,saved:saved,scope:scope).session?.entries)
+            loading.cancel(abandonedGeneration)
+            XCTAssertTrue(loading.pending)
+            XCTAssertTrue(loading.finish(nextGeneration))
+            XCTAssertTrue(play.replace(with:fresh))
+            XCTAssertEqual(play.session?.id,fresh.id)
+            loading.abandonPending() // no pending work: already-open state remains valid
+            XCTAssertTrue(loading.opened)
+            XCTAssertFalse(loading.pending)
+            XCTAssertFalse(loading.beginOpen())
+        }
     }
 
     /// Derives the answer from the displayed rule, visible clues and symbols.

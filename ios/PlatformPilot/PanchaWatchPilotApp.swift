@@ -11,12 +11,14 @@ struct PanchaWatchPilotApp: App {
 private struct WatchSquareView: View {
     @State private var practice = PortableSquarePractice(family: .magic, saved: nil, scope: .watch)
     @State private var number: Double = 1
-    @State private var pending = false
-    @State private var opened = false
+    @State private var loading = PortablePracticeLoading()
+    @State private var generationTask: Task<Void, Never>?
     @State private var failure = false
     @State private var checking = false
     @State private var confirmReplace = false
-    @State private var generation = UUID()
+    @State private var confirmRestart = false
+    @State private var showRules = false
+    private var pending: Bool { loading.pending }
 
     var body: some View {
         ScrollView {
@@ -24,6 +26,12 @@ private struct WatchSquareView: View {
                 Image("BrandWordmarkRoman")
                     .resizable().scaledToFit().frame(maxWidth: 112)
                     .accessibilityLabel("PanchaTarka")
+                Text(practice.catalogEntry.name).font(.caption.bold()).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 4) {
+                    Button("How to play") { showRules = true }
+                    Button("Restart") { confirmRestart = true }
+                        .disabled(practice.session == nil || pending)
+                }.font(.caption2).buttonStyle(.bordered)
                 if pending { ProgressView() }
                 if practice.unreadableSave {
                     Text("Saved puzzle could not open.").font(.caption2)
@@ -108,11 +116,40 @@ private struct WatchSquareView: View {
         }
         .tint(.orange)
         .task { await restoreOrOpen() }
-        .onDisappear { generation = UUID() }
+        .onDisappear {
+            generationTask?.cancel()
+            generationTask = nil
+            loading.abandonPending()
+        }
+        .sheet(isPresented: $showRules) { rulesSheet }
+        .alert("Restart this puzzle?", isPresented: $confirmRestart) {
+            Button("Restart", role: .destructive) { restart() }
+            Button("Keep playing", role: .cancel) {}
+        } message: { Text("Clear your entries and undo history. The same puzzle and given numbers will remain.") }
         .alert("Replace puzzle?", isPresented: $confirmReplace) {
             Button("Start new", role: .destructive) { prepare() }
             Button("Keep puzzle", role: .cancel) {}
         } message: { Text("Saved inputs stay until the replacement is ready.") }
+    }
+
+
+    private var rulesSheet: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 9) {
+                Text("How to play").font(.headline).accessibilityAddTraits(.isHeader)
+                Text(practice.catalogEntry.name).font(.caption.bold())
+                ForEach(practice.rules, id: \.self) { Text($0).font(.caption) }
+                Button("Done") { showRules = false }.buttonStyle(.borderedProminent)
+            }.padding(8)
+        }
+        .onAppear { UserDefaults.standard.set(true, forKey: practice.rulesSeenKey) }
+    }
+
+    private func restart() {
+        guard !pending, practice.restart() else { return }
+        number = 1
+        checking = false
+        persist()
     }
 
     private func spoken(_ game: SquarePractice, _ i: Int) -> String {
@@ -130,36 +167,41 @@ private struct WatchSquareView: View {
         if let data = practice.snapshot { UserDefaults.standard.set(data, forKey: practice.saveKey) }
     }
     private func restoreOrOpen() async {
-        guard !opened else { return }
-        opened = true
+        guard !Task.isCancelled else { return }
+        if !UserDefaults.standard.bool(forKey: practice.rulesSeenKey) { showRules = true }
+        guard loading.beginOpen() else { return }
         guard let stored = UserDefaults.standard.object(forKey: practice.saveKey) else { prepare(); return }
-        let bytes=stored as? Data ?? Data(), ticket=UUID()
-        generation = ticket
-        pending = true
-        let restored = await Task.detached(priority: .userInitiated) {
+        let bytes = stored as? Data ?? Data()
+        guard let ticket = loading.beginWork() else { return }
+        let worker = Task.detached(priority: .userInitiated) {
             PortableSquarePractice(family: .magic, saved: bytes, scope: .watch)
-        }.value
-        guard generation == ticket else { return }
-        pending = false
+        }
+        let restored = await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: { worker.cancel() }
+        guard !Task.isCancelled else { loading.cancel(ticket); return }
+        guard loading.finish(ticket) else { return }
         practice = restored
     }
     private func prepare() {
-        guard !pending else { return }
-        let ticket=UUID(), seed=UInt64.random(in: 0...UInt64.max)
-        generation=ticket
-        pending=true
-        failure=false
-        Task {
-            let prepared = await Task.detached(priority: .userInitiated) {
+        guard let ticket = loading.beginWork() else { return }
+        let seed = UInt64.random(in: 0...UInt64.max)
+        failure = false
+        generationTask = Task {
+            let worker = Task.detached(priority: .userInitiated) {
                 SquarePractice.generate(family: .magic, difficulty: .beginner, seed: seed)
-            }.value
-            guard generation == ticket else { return }
-            pending=false
+            }
+            let prepared = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: { worker.cancel() }
+            guard !Task.isCancelled else { loading.cancel(ticket); return }
+            guard loading.finish(ticket) else { return }
+            generationTask = nil
             if let prepared, practice.replace(with: prepared) {
-                number=1
-                checking=false
+                number = 1
+                checking = false
                 persist()
-            } else { failure=true }
+            } else { failure = true }
         }
     }
 }

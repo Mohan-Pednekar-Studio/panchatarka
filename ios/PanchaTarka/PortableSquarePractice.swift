@@ -17,6 +17,25 @@ struct PortableSquarePractice: Sendable {
         return prefix + family.rawValue
     }
     var catalogEntry: PracticeFamily { family == .magic ? .magic : .pandiagonal }
+    // Rules acknowledgement is separate from the input-only session snapshot
+    // and scoped by family and platform, just like the practice itself.
+    var rulesSeenKey: String { saveKey + ".rules-seen.v1" }
+    var rules: [String] {
+        let goal: String
+        if family == .pandiagonal {
+            goal = "Use 1 to 16 exactly once. Every row, column and diagonal in both directions, including diagonals that wrap around the edges, must total 34."
+        } else if scope == .watch {
+            goal = "Use 1 to 9 exactly once. Every row, column and both corner-to-corner diagonals must total 15."
+        } else {
+            goal = "Use each number exactly once: 1 to 9 on a 3×3 board or 1 to 16 on a 4×4 board. Every row, column and both corner-to-corner diagonals must total the target shown (15 or 34)."
+        }
+        let controls = scope == .watch
+            ? "Select an editable square, choose a number with the Digital Crown or the plus/minus buttons, then tap Enter."
+            : "Select an editable square, then choose a number."
+        return [goal, controls,
+                "Given numbers cannot be changed. Clear removes your selected entry, Undo takes back your last change, and Check marks conflicts.",
+                "Restart clears your entries on this same puzzle. New puzzle prepares a different board."]
+    }
     var supportedLevels: [Difficulty] {
         if scope == .watch { return family == .magic ? [.beginner] : [] }
         return Self.levels.filter(family.supported.contains)
@@ -73,5 +92,56 @@ struct PortableSquarePractice: Sendable {
         return true
     }
 
+    /// Same-board retry uses the existing engine session restart; never
+    /// generates a different seed or changes the local save namespace.
+    @discardableResult
+    mutating func restart() -> Bool {
+        guard var updated = session else { return false }
+        updated.restart()
+        session = updated
+        selected = nil
+        return true
+    }
+
     var snapshot: Data? { session?.snapshotData() }
+}
+
+/// Lifecycle fence for both platform views. Cancelling a pending operation
+/// allows a retained view to reopen the existing record; an older task can
+/// never complete the new ticket or overwrite the newer view's practice.
+struct PortablePracticeLoading: Sendable {
+    private(set) var opened = false
+    private var ticket: UUID?
+    var pending: Bool { ticket != nil }
+
+    mutating func beginOpen() -> Bool {
+        guard !opened else { return false }
+        opened = true
+        return true
+    }
+
+    mutating func beginWork() -> UUID? {
+        guard !pending else { return nil }
+        opened = true
+        let next = UUID()
+        ticket = next
+        return next
+    }
+
+    mutating func finish(_ expected: UUID) -> Bool {
+        guard ticket == expected else { return false }
+        ticket = nil
+        return true
+    }
+
+    mutating func cancel(_ expected: UUID) {
+        guard ticket == expected else { return }
+        abandonPending()
+    }
+
+    mutating func abandonPending() {
+        guard pending else { return }
+        ticket = nil
+        opened = false
+    }
 }

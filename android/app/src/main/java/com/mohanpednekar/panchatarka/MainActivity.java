@@ -105,6 +105,9 @@ public final class MainActivity extends Activity {
         content.addView(mill);
         Button meru=button("Meru Prastara · मेरु प्रस्तार · Number Pyramid",this::openPyramid);
         meru.setAllCaps(false);content.addView(meru);
+        for(String[] route:new String[][]{{"pretwa","Pretwa · बिहार"},{"dashGuti","Dash Guti · वाराणसी"},{"terhuchu","Terhüchü · Nagaland"}}){
+            Button capture=button(route[1],()->openLeap(route[0]));capture.setAllCaps(false);content.addView(capture);
+        }
         content.addView(button("Pulli Kolam", () -> openGraph("loop")));
         content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
@@ -132,6 +135,11 @@ public final class MainActivity extends Activity {
 
     private void openPyramid() {
         startActivity(new android.content.Intent(this, PyramidPracticeActivity.class));
+    }
+
+    private void openLeap(String family) {
+        android.content.Intent intent=new android.content.Intent(this,LeapPracticeActivity.class);
+        intent.putExtra(LeapPracticeActivity.ROUTE,family);startActivity(intent);
     }
 
     private void openGraph(String family) {
