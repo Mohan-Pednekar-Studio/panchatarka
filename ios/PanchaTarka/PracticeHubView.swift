@@ -133,6 +133,9 @@ private struct PracticeDestination: View {
         case .pretwa: PracticePage { LeapPracticeView(kind: .pretwa) }
         case .dashGuti: PracticePage { LeapPracticeView(kind: .dashGuti) }
         case .terhuchu: PracticePage { LeapPracticeView(kind: .terhuchu) }
+        case .baghBandi: PracticePage { TigerTrapPracticeView() }
+        case .vaiLungThlan: PracticePage { SeedCapturePracticeView() }
+        case .chakravyuha: PracticePage { RingMazePracticeView() }
         }
     }
 }

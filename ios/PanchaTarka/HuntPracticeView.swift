@@ -99,6 +99,7 @@ struct HuntPracticeView: View {
                         Text("Aadu Puli Attam").font(.title.bold())
                         Text("Move one tiger along a line to an empty neighboring point. To capture a goat, jump over it to an empty point on the same straight line. The defender automatically makes a legal goat move after yours.")
                         Text("In this modern tactical practice, start with four goats captured. Capture the fifth within the displayed hunter-turn limit. The defender will refute a poor move when possible.")
+                        Text(PracticeFamily.hunt.note)
                     }.padding(20)
                 }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){showRules=false}}}
             }.presentationDetents([.medium,.large])

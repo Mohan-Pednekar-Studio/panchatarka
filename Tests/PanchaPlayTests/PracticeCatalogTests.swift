@@ -6,7 +6,7 @@ final class PracticeCatalogTests: XCTestCase {
     func testEveryPracticeFamilyIsInExactlyOneTrail() {
         let available = PracticeFamily.allCases
         let grouped = PracticeTrail.allCases.flatMap(\.families)
-        XCTAssertEqual(available.count, 11)
+        XCTAssertEqual(available.count, 14)
         XCTAssertEqual(PracticeFamily.publicCases.count, 7)
         XCTAssertEqual(grouped.count, available.count)
         XCTAssertEqual(Set(grouped), Set(available))
@@ -47,7 +47,7 @@ final class PracticeCatalogTests: XCTestCase {
     }
 
     func testEveryFamilyHasDistinctVisibleIdentityAndRegionalName() {
-        XCTAssertEqual(Set(PracticeFamily.allCases.map(\.name)).count, 11)
+        XCTAssertEqual(Set(PracticeFamily.allCases.map(\.name)).count, 14)
         for family in PracticeFamily.allCases {
             XCTAssertFalse(family.name.isEmpty)
             XCTAssertFalse(family.regionalName.isEmpty)

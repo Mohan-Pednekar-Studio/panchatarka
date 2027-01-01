@@ -5,12 +5,12 @@ import PuzzleMechanics
 /// engine-backed practice implementation. This is not a daily schedule or
 /// a progression/unlock manifest.
 enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Sendable {
-    case magic, pandiagonal, hunt, loop, knight, relay, mill, meru, pretwa, dashGuti, terhuchu
+    case magic, pandiagonal, hunt, loop, knight, relay, mill, meru, pretwa, dashGuti, terhuchu, baghBandi, vaiLungThlan, chakravyuha
 
     var id: Self { self }
 
     /// Families still on internal builds only; not in the public profile.
-    static let internalPreview: Set<Self> = [.meru, .pretwa, .dashGuti, .terhuchu]
+    static let internalPreview: Set<Self> = [.meru, .pretwa, .dashGuti, .terhuchu, .baghBandi, .vaiLungThlan, .chakravyuha]
     static var publicCases: [Self] { allCases.filter { !internalPreview.contains($0) } }
     /// What this build lists.
     static var available: [Self] {
@@ -34,6 +34,9 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .pretwa: "Pretwa"
         case .dashGuti: "Dash Guti"
         case .terhuchu: "Terhüchü"
+        case .baghBandi: "Bagh Bandi"
+        case .vaiLungThlan: "Vai Lung Thlan"
+        case .chakravyuha: "Chakravyuha"
         }
     }
 
@@ -50,6 +53,9 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .pretwa: "बिहार"
         case .dashGuti: "वाराणसी"
         case .terhuchu: "Nagaland"
+        case .baghBandi: "Bengal"
+        case .vaiLungThlan: "Mizoram"
+        case .chakravyuha: "Haryana"
         }
     }
 
@@ -66,6 +72,9 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .pretwa: "Circle-board capture tactics"
         case .dashGuti: "Two-triangle capture tactics"
         case .terhuchu: "Angami Naga capture tactics"
+        case .baghBandi: "Trap the tigers"
+        case .vaiLungThlan: "Mizo seed capture"
+        case .chakravyuha: "Ring maze"
         }
     }
 
@@ -82,6 +91,9 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .pretwa: "circle.circle"
         case .dashGuti: "hourglass"
         case .terhuchu: "square.grid.2x2"
+        case .baghBandi: "pawprint"
+        case .vaiLungThlan: "circle.grid.2x2"
+        case .chakravyuha: "target"
         }
     }
 
@@ -109,7 +121,15 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         case .pretwa: "H.J.R. Murray's 1952 history of board games records Pretwa as a game from Bihar."
         case .dashGuti: "Board researchers reported finding Dash Guti boards only at Sheetala Ghat in Varanasi, Uttar Pradesh."
         case .terhuchu: "J.H. Hutton recorded Terhüchü among the Angami Nagas of Nagaland in 1921. He leaves some rules open: here capturing is optional, one stone a turn, and each side starts on its two nearest rows."
-        default: ""
+        case .baghBandi: "Bagh Bandi is said to come from Lower Bengal."
+        case .vaiLungThlan: "Vai Lung Thlan is a seed game played by the Mizo people."
+        case .chakravyuha: "Named for the Chakravyuha, the ringed battle formation of the Mahabharata's war at Kurukshetra, in today's Haryana. It was a formation, not a historical puzzle; this maze is our own."
+        case .pandiagonal: "A square of this kind is carved at the Parshvanatha temple in Khajuraho, Madhya Pradesh."
+        case .mill: "Boards for this game are carved at Vadnagar in Gujarat, Gudimallam in Andhra Pradesh and Ellora in Maharashtra."
+        case .hunt: "A tigers-and-goats board is carved at the Kailasa temple in Ellora, Maharashtra."
+        case .knight: "In Mysore, Karnataka, Krishnaraja Wodeyar III composed knight's tours, including a magic tour dated 1852."
+        case .relay: "Telugu speakers play this family of sowing games as Vamana Guntalu."
+        case .magic, .loop, .meru: ""
         }
     }
 
@@ -157,9 +177,9 @@ enum PracticeTrail: String, CaseIterable, Hashable, Identifiable {
     var families: [PracticeFamily] {
         switch self {
         case .numbers: [.magic, .pandiagonal, .meru]
-        case .patterns: [.loop]
-        case .strategy: [.hunt, .knight, .mill, .pretwa, .dashGuti, .terhuchu]
-        case .seeds: [.relay]
+        case .patterns: [.loop, .chakravyuha]
+        case .strategy: [.hunt, .knight, .mill, .pretwa, .dashGuti, .terhuchu, .baghBandi]
+        case .seeds: [.relay, .vaiLungThlan]
         }
     }
 }

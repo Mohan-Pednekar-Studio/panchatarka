@@ -15,6 +15,9 @@ PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size o
 | Pretwa capture tactics (internal builds only) | ✓ | ✓ | ✓ | — | — |
 | Dash Guti capture tactics (internal builds only) | ✓ | ✓ | ✓ | — | — |
 | Terhüchü capture tactics (internal builds only) | ✓ | ✓ | ✓ | — | — |
+| Bagh Bandi tiger trap (internal builds only) | ✓ | ✓ | — | — | — |
+| Vai Lung Thlan seed capture (internal builds only) | ✓ | ✓ | ✓ | — | — |
+| Chakravyuha ring maze (internal builds only) | ✓ | — | — | — | — |
 
 Medium for Goat & Tiger, relay sowing and mill placement is a forced win in three turns with one winning opening. Magic Square Medium to Expert are 4×4 boards; a seed without a proof moves to the next derived seed. Sarvatobhadra Medium and Hard are three or four clue boards graded by the common ladder. Today offers Beginner, Easy and Medium.
 
@@ -25,3 +28,5 @@ The number pyramid always gives five stones with exactly one solution (a full-ra
 Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Native practice only; neither daily or competitive access nor Android gameplay is implied.
 
 Pretwa, Dash Guti and Terhüchü (internal builds only): Beginner, Easy and Medium are a forced win in one, two or three turns with one winning first turn, proved by searching every reply on generation. Hard and Expert are not offered.
+
+Bagh Bandi and Vai Lung Thlan have one first move that wins in the turns of the band, proved on generation. The Chakravyuha maze is a spanning tree, so it has one way in; it is offered at one level because a bigger maze is only longer.

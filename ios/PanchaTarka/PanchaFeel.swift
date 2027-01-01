@@ -28,7 +28,7 @@ import PuzzleFeel
             if value != nil { play(.place) }
         case .undo: break
         case .loopSet, .loopCycle: play(.place)
-        case .hunt, .relay, .mill, .leap: play(.move)
+        case .hunt, .relay, .mill, .leap, .bagh, .sow, .step: play(.move)
         }
     }
 
