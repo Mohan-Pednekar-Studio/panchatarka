@@ -15,6 +15,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     @Published private(set) var initialRefreshFinished = false
     private var serviceTask: Task<LocalDailyCoordinator, Error>?
     private var newest: DailyPresentation?
+    private let garden = DailyGardenStore.shared
     private var refreshID = UUID()
 
     private func service() async throws -> LocalDailyCoordinator {
@@ -49,6 +50,9 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     private func publish(_ presentation: DailyPresentation) throws {
         try checkCurrent(presentation)
         let ready = presentation.session
+        if ready.completedCount == ready.boards.count {
+            garden.finish(ready.token.admission.difficulty, on: ready.token.admission.day)
+        }
         guard band == ready.token.admission.difficulty else { return }
         if let newest, newest.session.token.admission == ready.token.admission,
            newest.session.token.revision > ready.token.revision {
@@ -134,6 +138,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
 @MainActor struct DailyTodayView: View {
     @ObservedObject var model: DailyHubModel
     let showCollection: () -> Void
+    @ObservedObject private var garden = DailyGardenStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var scheme
@@ -199,6 +204,8 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     .buttonStyle(.borderedProminent).frame(minHeight: 44)
             }.frame(maxWidth: .infinity, alignment: .leading)
         case .ready(let presentation):
+            DailyGardenCard(garden: garden.garden, level: presentation.session.token.admission.difficulty,
+                            day: presentation.session.token.admission.day)
             if typeSize.isAccessibilitySize {
                 dailyList(presentation)
             } else {
@@ -237,6 +244,11 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
             progress(p).padding(.bottom, 12)
         }
         .padding(.top, 16)
+        .background {
+            BanyanGrowth(palette: palette, summary: garden.garden.summary(
+                today: DailyGarden.number(p.session.token.admission.day)))
+                .accessibilityHidden(true)
+        }
         .background { BanyanArtwork(palette: palette).accessibilityHidden(true) }
     }
 
@@ -298,6 +310,25 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var garden = DailyGardenStore.shared
+
+    private var setFinished: Bool {
+        garden.garden.isFinished(slot.difficulty, on: DailyGarden.number(slot.day))
+    }
+
+    /// What finishing earned, or how close the set is.
+    private var solvedDetail: String? {
+        if setFinished {
+            let streak = garden.garden.summary(today: DailyGarden.number(slot.day)).streak
+            let days = streak == 1 ? "Your streak has started." : "\(streak) days in a row."
+            guard DailyGardenStore.paysInLeaves else { return days }
+            return "+\(DailyGarden.setLeaves) Leaves. " + days
+        }
+        guard case .ready(let p) = model.phase, p.session.token.admission.difficulty == slot.difficulty,
+              p.session.token.admission.day == slot.day else { return nil }
+        let left = p.session.boards.count - p.session.completedCount
+        return left == 1 ? "Just 1 left to finish today’s five." : "\(left) left to finish today’s five."
+    }
 
     var body: some View {
         PracticePage {
@@ -311,7 +342,8 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                                        notesBoard: "\(slot.day.year)-\(slot.day.month)-\(slot.day.day)-\(slot.requestedSeed)",
                                        disabled: busy || expired || requiresReload, perform: perform)
                     if adapter.isComplete {
-                        PanchaSolvedCard(nextTitle: "Back to Today", next: { dismiss() })
+                        PanchaSolvedCard(title: setFinished ? "All five solved!" : "Solved!", detail: solvedDetail,
+                                         nextTitle: "Back to Today", next: { dismiss() })
                     }
                     HStack(spacing: 10) {
                         PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }

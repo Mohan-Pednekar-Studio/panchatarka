@@ -203,11 +203,13 @@ final class FriendCenter {
             let games = try await GKTurnBasedMatch.loadMatches()
             var loaded: [(Date, Item)] = []
             var skipped: [Unreadable] = []
+            var incomplete = false
             for game in games where game.participants.contains(where: { $0.player?.gamePlayerID == scope.identity }) {
                 guard matchFence.accepts(token, actualIdentity: Self.actualAccount) else { return }
-                // A failed read is not an unreadable match: leave it for the next refresh.
+                // A failed read is not an unreadable match, but the list is then
+                // partial: no new attempt may be started from it.
                 let stored: Data?
-                do { stored = try await game.loadMatchData() } catch { continue }
+                do { stored = try await game.loadMatchData() } catch { incomplete = true; continue }
                 let data = stored ?? Data()
                 guard let challenge = try? FriendChallenge.decode(data) else {
                     skipped.append(Unreadable(game: game, data: data, scope: scope))
@@ -221,7 +223,7 @@ final class FriendCenter {
             guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return }
             items = loaded.sorted { $0.0 > $1.0 }.map(\.1)
             unreadable = skipped
-            loadFailed = false
+            loadFailed = incomplete
         } catch {
             guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return }
             loadFailed = true

@@ -39,8 +39,11 @@ struct HintBank: Codable, Equatable, Sendable {
         return HintBank(stored: bank.stored + Self.perHint, since: bank.since)
     }
 
-    func earningVideo(at now: Date) -> HintBank {
+    /// Earned Leaves are kept above capacity until spent.
+    func earning(_ leaves: Int, at now: Date) -> HintBank {
         let bank = settled(at: now)
-        return HintBank(stored: bank.stored + Self.perVideo, since: bank.since)
+        return HintBank(stored: bank.stored + leaves, since: bank.since)
     }
+
+    func earningVideo(at now: Date) -> HintBank { earning(Self.perVideo, at: now) }
 }
