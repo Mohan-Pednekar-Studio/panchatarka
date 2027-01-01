@@ -64,32 +64,45 @@ private struct FriendsHost: ViewModifier {
     }
 }
 
-/// One attempt to open: a new challenge to a friend, or an answer to one.
+/// What the run screen opens: a new challenge, or an attempt in a match.
 private enum FriendAttempt: Identifiable {
-    case challenge(friend: String, name: String, family: PracticeFamily, difficulty: Difficulty, scope: SocialAccountScope)
-    case reply(FriendCenter.Item)
+    case new(friend: String, name: String, family: PracticeFamily, difficulty: Difficulty, scope: SocialAccountScope)
+    case match(FriendCenter.Item)
 
     var id: String {
         switch self {
-        case .challenge(let friend, _, _, _, _): "challenge-" + friend
-        case .reply(let item): "reply-" + item.id
+        case .new(let friend, _, _, _, _): "new-" + friend
+        case .match(let item): "match-" + item.id
         }
     }
     var scope: SocialAccountScope {
         switch self {
-        case .challenge(_, _, _, _, let scope): scope
-        case .reply(let item): item.scope
+        case .new(_, _, _, _, let scope): scope
+        case .match(let item): item.scope
         }
     }
-    /// Only the account which started a run can reopen it. Hashed, so no
-    /// player identifier is written to preferences.
-    var saveKey: String {
-        let input = "\(scope.identity.utf8.count):\(scope.identity)\(id)"
-        let digest = SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
-        return "panchatarka.friend.run.v1." + digest
+}
+
+/// This device's moves in an attempt. The clock itself lives in the match.
+private enum FriendRunStore {
+    /// Hashed, so no player identifier is written to preferences.
+    private static func digest(_ item: FriendCenter.Item) -> String {
+        let input = "\(item.scope.identity.utf8.count):\(item.scope.identity)\(item.id)"
+        return SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
-    var savedRun: FriendRun.Saved? {
-        UserDefaults.standard.data(forKey: saveKey).flatMap { try? JSONDecoder().decode(FriendRun.Saved.self, from: $0) }
+    static func runKey(_ item: FriendCenter.Item) -> String { "panchatarka.friend.run.v1." + digest(item) }
+    static func notesKey(_ item: FriendCenter.Item) -> String { "panchatarka.friend.notes.v1." + digest(item) }
+
+    static func load(_ item: FriendCenter.Item) -> FriendRun.Saved? {
+        UserDefaults.standard.data(forKey: runKey(item)).flatMap { try? JSONDecoder().decode(FriendRun.Saved.self, from: $0) }
+    }
+    static func save(_ run: FriendRun, for item: FriendCenter.Item) {
+        guard let data = try? JSONEncoder().encode(run.saved) else { return }
+        UserDefaults.standard.set(data, forKey: runKey(item))
+    }
+    static func clear(_ item: FriendCenter.Item) {
+        UserDefaults.standard.removeObject(forKey: runKey(item))
+        UserDefaults.standard.removeObject(forKey: notesKey(item))
     }
 }
 
@@ -145,8 +158,8 @@ private struct FriendPick: Identifiable {
             .sheet(item: $picking, onDismiss: { attempt = chosen; chosen = nil }) { friend in
                 ChallengeSetup(name: friend.name) { family, difficulty in
                     if let scope = center.accountScope {
-                        chosen = .challenge(friend: friend.id, name: friend.name, family: family,
-                                            difficulty: difficulty, scope: scope)
+                        chosen = .new(friend: friend.id, name: friend.name, family: family,
+                                      difficulty: difficulty, scope: scope)
                     }
                     picking = nil
                 }
@@ -160,19 +173,25 @@ private struct FriendPick: Identifiable {
             if center.loadFailed {
                 Button("Couldn’t load challenges. Try again") { Task { await center.refresh() } }
             }
-            if center.items.isEmpty && !center.loadFailed {
+            if center.items.isEmpty && center.unreadable.isEmpty && !center.loadFailed {
                 Text("No challenges yet.").font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(center.items) { item in
-                ChallengeRow(item: item) { attempt = .reply(item) }
+                ChallengeRow(item: item, name: center.opponentName(item)) { attempt = .match(item) }
                     .swipeActions {
-                        Button(item.challenge.isFinished ? "Clear" : item.sentByMe ? "Withdraw" : "Decline",
-                               role: .destructive) { Task { await center.remove(item) } }
+                        // A started attempt of your own is finished or given up, never redrawn.
+                        if !item.unsent {
+                            Button(item.challenge.isFinished ? "Clear" : item.sentByMe ? "Withdraw" : "Decline",
+                                   role: .destructive) { Task { await center.remove(item) } }
+                        }
                     }
             }
-            if center.unreadable > 0 {
-                Text("Some challenges need the same app version on both devices. Update PanchaTarka.")
+            ForEach(center.unreadable) { match in
+                Text("A challenge this app can’t open, often from another app version. Update on both devices, or swipe to remove it.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .swipeActions {
+                        Button("Remove", role: .destructive) { Task { await center.remove(match) } }
+                    }
             }
         }
     }
@@ -208,48 +227,47 @@ private struct FriendPick: Identifiable {
         }
     }
 
-    /// An unsent run with this friend comes back first, so a puzzle cannot be
-    /// swapped after it has been seen.
+    /// An unsent attempt for this friend comes back first, so a puzzle cannot
+    /// be swapped after it has been seen.
     private func challenge(_ friend: GKPlayer) {
-        guard let scope = center.accountScope else { return }
-        let probe = FriendAttempt.challenge(friend: friend.gamePlayerID, name: friend.displayName,
-                                            family: .magic, difficulty: .beginner, scope: scope)
-        if probe.savedRun != nil { attempt = probe }
+        if let item = center.unsentItem(for: friend.gamePlayerID) { attempt = .match(item) }
         else { picking = FriendPick(id: friend.gamePlayerID, name: friend.displayName) }
     }
 }
 
 @MainActor private struct ChallengeRow: View {
     let item: FriendCenter.Item
+    let name: String
     let play: () -> Void
 
     var body: some View {
         let identity = item.challenge.puzzle
         VStack(alignment: .leading, spacing: 4) {
-            Text(item.sentByMe ? "To \(item.opponentName)" : "From \(item.opponentName)").font(.headline)
+            Text(item.sentByMe ? "To \(name)" : "From \(name)").font(.headline)
             Text("\(identity.family.name) · \(identity.difficulty.rawValue.capitalized)")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(status).font(.subheadline)
             if item.needsMe {
-                Button("Play", action: play).buttonStyle(.borderedProminent)
+                Button(item.myStart == nil ? "Play" : "Finish your attempt", action: play)
+                    .buttonStyle(.borderedProminent)
             }
         }
     }
 
     private var status: String {
         let challenge = item.challenge
-        let sender = describe(challenge.creatorResult)
-        if let reply = challenge.responderResult {
-            let mine = item.sentByMe ? sender : describe(reply)
-            let theirs = item.sentByMe ? describe(reply) : sender
+        if let first = challenge.creatorResult, let reply = challenge.responderResult {
+            let mine = describe(item.sentByMe ? first : reply)
+            let theirs = describe(item.sentByMe ? reply : first)
             let verdict = challenge.winner.map { $0 == item.scope.identity ? "You won" : "They won" } ?? "A tie"
             return "\(verdict). You: \(mine). Them: \(theirs)."
         }
         if item.withdrawn { return "Withdrawn." }
         let refused = item.game.participants.contains { $0.status == .declined || $0.matchOutcome == GKTurnBasedMatch.Outcome.quit }
         if refused || item.game.status == .ended { return "Declined or expired." }
-        if item.sentByMe { return "Waiting for them. You: \(sender)." }
-        return "Their time: \(sender)."
+        guard let first = challenge.creatorResult else { return "Not sent yet. Your clock is running." }
+        if item.sentByMe { return "Waiting for them. You: \(describe(first))." }
+        return "Their time: \(describe(first))."
     }
 
     private func describe(_ result: FriendChallenge.Result) -> String {
@@ -298,7 +316,10 @@ private func clock(_ seconds: Int) -> String {
 @MainActor private struct FriendRunScreen: View {
     let attempt: FriendAttempt
     private var center: FriendCenter { .shared }
+    /// The match holding this attempt, once it has started.
+    @State private var item: FriendCenter.Item?
     @State private var run: FriendRun?
+    @State private var preparation: Task<Void, Never>?
     @State private var preparing = false
     @State private var failed: String?
     @State private var sending = false
@@ -307,19 +328,24 @@ private func clock(_ seconds: Int) -> String {
     @State private var rules = false
     @Environment(\.dismiss) private var dismiss
 
+    private var match: FriendCenter.Item? {
+        if let item { return item }
+        if case .match(let item) = attempt { return item }
+        return nil
+    }
     private var family: PracticeFamily {
-        if let run { return run.identity.family }
-        switch attempt {
-        case .challenge(_, _, let family, _, _): return family
-        case .reply(let item): return item.challenge.puzzle.family
-        }
+        if let match { return match.challenge.puzzle.family }
+        if case .new(_, _, let family, _, _) = attempt { return family }
+        return .magic
     }
     private var difficulty: Difficulty {
-        if let run { return run.identity.difficulty }
-        switch attempt {
-        case .challenge(_, _, _, let difficulty, _): return difficulty
-        case .reply(let item): return item.challenge.puzzle.difficulty
-        }
+        if let match { return match.challenge.puzzle.difficulty }
+        if case .new(_, _, _, let difficulty, _) = attempt { return difficulty }
+        return .beginner
+    }
+    private var opponent: String {
+        if case .new(_, let name, _, _, _) = attempt { return name }
+        return match.map { center.opponentName($0) } ?? "your friend"
     }
 
     var body: some View {
@@ -351,7 +377,7 @@ private func clock(_ seconds: Int) -> String {
                 Button("Give up", role: .destructive) { giveUp() }
                 Button("Keep playing", role: .cancel) {}
             } message: {
-                Text("This attempt ends without a solve.")
+                Text("\(opponent) will see that you didn’t solve it.")
             }
             .sheet(isPresented: $rules) {
                 NavigationStack {
@@ -361,20 +387,26 @@ private func clock(_ seconds: Int) -> String {
                 }.presentationDetents([.medium, .large])
             }
             .onChange(of: center.accountRevision) { _, _ in dismiss() }
-            .task { restore() }
+            // Reopen an attempt this device already holds.
+            .task {
+                if let match, FriendRunStore.load(match) != nil, match.needsMe { prepare() }
+            }
+            // A puzzle still being prepared must not start a clock unseen.
+            .onDisappear { preparation?.cancel() }
         }
     }
 
     private var startCard: some View {
         VStack(spacing: 10) {
-            Text("The timer starts with the puzzle and keeps running, even if you leave. No hints.")
+            Text(match?.myStart == nil
+                 ? "One attempt, no hints. The timer starts with the puzzle and keeps running, even if you leave."
+                 : "Your timer is already running.")
                 .font(.subheadline).multilineTextAlignment(.center)
-            if case .reply(let item) = attempt {
-                let theirs = item.challenge.creatorResult
+            if let match, !match.sentByMe, let theirs = match.challenge.creatorResult {
                 Text(theirs.solved ? "Time to beat: \(clock(theirs.seconds))" : "They didn’t solve it.")
                     .font(.headline.monospacedDigit())
             }
-            Button("Start") { Task { await start() } }
+            Button("Start", action: prepare)
                 .buttonStyle(.borderedProminent).controlSize(.large)
         }
     }
@@ -386,9 +418,11 @@ private func clock(_ seconds: Int) -> String {
                     .font(.title3.monospacedDigit().weight(.semibold))
                     .accessibilityLabel("Time, \(clock(run.elapsed(at: context.date)))")
             }
-            DailyBoardRenderer(state: run.state, revision: run.revision,
-                               notesKey: "panchatarka.friend.notes", notesBoard: "\(attempt.saveKey).\(run.identity.seed)",
-                               disabled: false, perform: perform)
+            if let match {
+                DailyBoardRenderer(state: run.state, revision: run.revision,
+                                   notesKey: FriendRunStore.notesKey(match), notesBoard: match.id,
+                                   disabled: false, perform: perform)
+            }
             PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
                 .disabled(!run.state.canUndo)
         }
@@ -401,8 +435,7 @@ private func clock(_ seconds: Int) -> String {
             } else {
                 Text("Not solved").font(.title3.weight(.semibold))
             }
-            if case .reply(let item) = attempt, sent {
-                let theirs = item.challenge.creatorResult
+            if sent, let match, !match.sentByMe, let theirs = match.challenge.creatorResult {
                 Text(theirs.solved ? "Their time: \(clock(theirs.seconds))" : "They didn’t solve it.")
                     .font(.headline.monospacedDigit())
             }
@@ -414,106 +447,90 @@ private func clock(_ seconds: Int) -> String {
             } else {
                 Button("Send to \(opponent)") { Task { await send() } }
                     .buttonStyle(.borderedProminent).controlSize(.large)
-                if case .challenge = attempt {
-                    Button("Don’t send") { discard() }.frame(minHeight: 44)
-                }
             }
         }
     }
 
-    private var opponent: String {
-        switch attempt {
-        case .challenge(_, let name, _, _, _): name
-        case .reply(let item): item.opponentName
-        }
-    }
-
-    private func restore() {
-        guard run == nil, center.isCurrent(attempt.scope), let saved = attempt.savedRun else { return }
-        guard let restored = FriendRun.restore(saved) else {
-            // Never sent, and no longer playable after an app update.
-            UserDefaults.standard.removeObject(forKey: attempt.saveKey)
-            failed = "Your saved attempt was from an earlier app version and was cleared."
-            return
-        }
-        run = restored
-    }
-
-    private func start() async {
+    private func prepare() {
         guard !preparing, run == nil, center.isCurrent(attempt.scope) else { return }
-        // A run already on disk keeps its board and clock.
-        if attempt.savedRun != nil { restore(); return }
         preparing = true
         failed = nil
-        defer { preparing = false }
+        preparation = Task { @MainActor in
+            defer { preparing = false }
+            await open()
+        }
+    }
+
+    /// Builds the board first, then records the start in the match, and only
+    /// then shows the board.
+    private func open() async {
         let family = self.family, difficulty = self.difficulty
-        // A reply rebuilds the sender's recipe; a new challenge draws one.
-        var recipe: LocalDailyPayload.Identity?
-        if case .reply(let item) = attempt { recipe = item.challenge.puzzle }
-        let board = await Task.detached(priority: .userInitiated) { [recipe] () -> LocalDailyPayload? in
+        let existing = match?.challenge.puzzle
+        var board = await build(existing, family: family, difficulty: difficulty)
+        guard !Task.isCancelled, center.isCurrent(attempt.scope), let prepared = board else {
+            if !Task.isCancelled { failed = "This puzzle could not be prepared." }
+            return
+        }
+        let opened: FriendCenter.Item?
+        if let match {
+            opened = await center.start(match)
+        } else if case .new(let friend, _, _, _, let scope) = attempt {
+            await center.loadFriends(asking: false)
+            guard !Task.isCancelled else { return }
+            opened = await center.begin(prepared.identity, to: friend, scope: scope)
+        } else {
+            opened = nil
+        }
+        guard let opened, let started = opened.myStart else {
+            failed = "Couldn’t reach Game Center, or this challenge has closed. Try again."
+            return
+        }
+        // An attempt begun on another device keeps its own puzzle.
+        if opened.challenge.puzzle != prepared.identity {
+            board = await build(opened.challenge.puzzle, family: family, difficulty: difficulty)
+        }
+        guard center.isCurrent(attempt.scope), let board,
+              let resumed = FriendRun.resume(FriendRunStore.load(opened), board: board, started: started) else {
+            failed = "This puzzle could not be prepared."
+            return
+        }
+        item = opened
+        run = resumed
+        FriendRunStore.save(resumed, for: opened)
+    }
+
+    private func build(_ recipe: LocalDailyPayload.Identity?, family: PracticeFamily,
+                       difficulty: Difficulty) async -> LocalDailyPayload? {
+        await Task.detached(priority: .userInitiated) { () -> LocalDailyPayload? in
             if let recipe { return recipe.board() }
             return LocalDailyPayload.generate(family: family, difficulty: difficulty,
                                               seed: UInt64.random(in: 1...UInt64.max))
         }.value
-        guard center.isCurrent(attempt.scope), run == nil else { return }
-        guard let board, let started = FriendRun(board: board, started: Date()) else {
-            failed = "This puzzle could not be prepared."
-            return
-        }
-        run = started
-        keep()
     }
 
     private func perform(_ move: LocalDailyMove) {
-        guard center.isCurrent(attempt.scope), var next = run, next.play(move, at: Date()) else { return }
+        guard center.isCurrent(attempt.scope), let item, var next = run, next.play(move, at: Date()) else { return }
         run = next
-        keep()
+        FriendRunStore.save(next, for: item)
         if next.result != nil { Task { await send() } }
     }
 
     private func giveUp() {
-        guard var next = run, next.result == nil else { return }
+        guard let item, var next = run, next.result == nil else { return }
         next.giveUp(at: Date())
         run = next
-        keep()
-        // A new challenge you gave up on is yours to send or drop.
-        if case .reply = attempt { Task { await send() } }
-    }
-
-    private func discard() {
-        guard case .challenge = attempt, !sent, !sending else { return }
-        UserDefaults.standard.removeObject(forKey: attempt.saveKey)
-        dismiss()
-    }
-
-    private func keep() {
-        guard let run, let data = try? JSONEncoder().encode(run.saved) else { return }
-        UserDefaults.standard.set(data, forKey: attempt.saveKey)
+        FriendRunStore.save(next, for: item)
+        Task { await send() }
     }
 
     private func send() async {
-        guard !sending, !sent, let run, let result = run.result, center.isCurrent(attempt.scope) else { return }
+        guard !sending, !sent, let item, let result = run?.result, center.isCurrent(attempt.scope) else { return }
         sending = true
         failed = nil
-        // Held here: the screen may be closed before the send finishes.
-        let key = attempt.saveKey
-        let delivered: Bool
-        switch attempt {
-        case .challenge(let friend, _, _, _, let scope):
-            await center.loadFriends(asking: false)
-            delivered = await center.send(
-                FriendChallenge(puzzle: run.identity, creator: scope.identity, result: result),
-                to: friend, scope: scope)
-        case .reply(let item):
-            delivered = await center.answer(item, with: result)
-        }
+        let delivered = await center.submit(result, for: item)
         sending = false
         sent = delivered
-        if delivered {
-            // A finished answer stays saved, so a stale match can't be replayed.
-            if case .challenge = attempt { UserDefaults.standard.removeObject(forKey: key) }
-        } else {
-            failed = "Couldn’t send. Your result is kept; try again."
-        }
+        if delivered { FriendRunStore.clear(item) }
+        else { failed = "Couldn’t send. Your result is kept; try again." }
     }
 }

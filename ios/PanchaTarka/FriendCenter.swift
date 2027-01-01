@@ -26,22 +26,33 @@ final class FriendCenter {
 
         var id: String { game.matchID }
         var sentByMe: Bool { challenge.creator == scope.identity }
+        var myStart: Date? { challenge.started(by: scope.identity) }
         /// The sender took it back: Game Center forfeits only their side.
         var withdrawn: Bool {
             !challenge.isFinished && game.participants.contains {
                 $0.player?.gamePlayerID == challenge.creator && $0.matchOutcome == GKTurnBasedMatch.Outcome.quit
             }
         }
+        /// I have an attempt to start or finish.
         var needsMe: Bool {
-            !sentByMe && !withdrawn && !challenge.isFinished && game.status != .ended &&
-                // Declined here, but not yet cleared from Game Center.
-                !game.participants.contains { $0.player?.gamePlayerID == scope.identity && $0.status == .declined } &&
-                game.currentParticipant?.player?.gamePlayerID == scope.identity
+            guard !withdrawn, game.status != .ended, challenge.result(of: scope.identity) == nil,
+                  sentByMe || challenge.creatorResult != nil,
+                  game.currentParticipant?.player?.gamePlayerID == scope.identity else { return false }
+            // Declined here, but not yet cleared from Game Center.
+            return !game.participants.contains {
+                $0.player?.gamePlayerID == scope.identity && $0.status == .declined
+            }
         }
-        var opponentName: String {
-            game.participants.compactMap(\.player)
-                .first { $0.gamePlayerID != scope.identity }?.displayName ?? "A friend"
-        }
+        /// My own challenge that the friend has not received yet.
+        var unsent: Bool { sentByMe && needsMe }
+    }
+
+    /// A match this version cannot open, kept so it can still be removed.
+    struct Unreadable: Identifiable {
+        let game: GKTurnBasedMatch
+        let data: Data
+        let scope: SocialAccountScope
+        var id: String { game.matchID }
     }
 
     private(set) var isSignedIn = false
@@ -56,8 +67,7 @@ final class FriendCenter {
     private(set) var friendsAccess = FriendsAccess.unknown
     private(set) var items: [Item] = []
     private(set) var loadFailed = false
-    /// Challenges from a newer or older app that this one cannot open.
-    private(set) var unreadable = 0
+    private(set) var unreadable: [Unreadable] = []
     /// Set when a Game Center notification asks for the Friends screen.
     var showRequested = false
 
@@ -65,6 +75,8 @@ final class FriendCenter {
     @ObservationIgnored private var friendsFence = SocialReadFence()
     @ObservationIgnored private var matchFence = SocialReadFence()
     @ObservationIgnored private let listener = FriendTurnListener()
+    /// Friends and matches being written, so two screens cannot act twice.
+    @ObservationIgnored private var busy: Set<String> = []
 
     private init() {}
 
@@ -104,7 +116,7 @@ final class FriendCenter {
         if friendsFence.update(identity: key) {
             accountRevision &+= 1
             friends = []; friendsAccess = .unknown
-            items = []; loadFailed = false; unreadable = 0; showRequested = false
+            items = []; loadFailed = false; unreadable = []; showRequested = false
         }
         isSignedIn = key != nil
         isRestricted = isSignedIn && GKLocalPlayer.local.isMultiplayerGamingRestricted
@@ -172,20 +184,38 @@ final class FriendCenter {
         }
     }
 
+    /// The name to show for the other player.
+    func opponentName(_ item: Item) -> String {
+        let id = item.sentByMe ? item.challenge.invitee : item.challenge.creator
+        return item.game.participants.compactMap(\.player).first { $0.gamePlayerID == id }?.displayName
+            ?? friends.first { $0.gamePlayerID == id }?.displayName ?? "A friend"
+    }
+
+    /// An attempt of mine this friend has not received yet.
+    func unsentItem(for friend: String) -> Item? {
+        items.first { $0.unsent && $0.challenge.invitee == friend }
+    }
+
     func refresh() async {
         syncIdentity()
         guard let scope = accountScope, let token = matchFence.begin(identity: scope.identity) else { return }
         do {
             let games = try await GKTurnBasedMatch.loadMatches()
             var loaded: [(Date, Item)] = []
-            var skipped = 0
+            var skipped: [Unreadable] = []
             for game in games where game.participants.contains(where: { $0.player?.gamePlayerID == scope.identity }) {
                 guard matchFence.accepts(token, actualIdentity: Self.actualAccount) else { return }
-                guard let data = try? await game.loadMatchData(), !data.isEmpty else { continue }
-                let challenge: FriendChallenge
-                do { challenge = try FriendChallenge.decode(data) }
-                catch { skipped += 1; continue }
-                let last = game.participants.compactMap(\.lastTurnDate).max() ?? .distantPast
+                // A failed read is not an unreadable match: leave it for the next refresh.
+                let stored: Data?
+                do { stored = try await game.loadMatchData() } catch { continue }
+                let data = stored ?? Data()
+                guard let challenge = try? FriendChallenge.decode(data) else {
+                    skipped.append(Unreadable(game: game, data: data, scope: scope))
+                    continue
+                }
+                // A friend's challenge appears once their attempt is sent.
+                guard challenge.creator == scope.identity || challenge.creatorResult != nil else { continue }
+                let last = game.participants.compactMap(\.lastTurnDate).max() ?? challenge.creatorStarted
                 loaded.append((last, Item(game: game, challenge: challenge, scope: scope)))
             }
             guard matchFence.accepts(token, actualIdentity: Self.actualAccount), isCurrent(scope) else { return }
@@ -198,10 +228,35 @@ final class FriendCenter {
         }
     }
 
-    /// Starts a match with the chosen friend, from the account which played.
-    func send(_ challenge: FriendChallenge, to friend: String, scope: SocialAccountScope) async -> Bool {
-        guard isCurrent(scope), !isRestricted, challenge.creator == scope.identity, friend != scope.identity,
-              let player = friends.first(where: { $0.gamePlayerID == friend }) else { return false }
+    /// The match and its data as Game Center holds them now.
+    private func latest(_ matchID: String, scope: SocialAccountScope) async -> Item? {
+        guard let game = try? await GKTurnBasedMatch.load(withID: matchID), owns(game, scope: scope),
+              let data = try? await game.loadMatchData(),
+              let challenge = try? FriendChallenge.decode(data) else { return nil }
+        return Item(game: game, challenge: challenge, scope: scope)
+    }
+
+    /// Accepts a match made in code, which still counts its recipient as
+    /// invited until then.
+    private func accepted(_ item: Item) async -> GKTurnBasedMatch? {
+        let scope = item.scope
+        guard item.game.participants.contains(where: {
+            $0.player?.gamePlayerID == scope.identity && $0.status == .invited
+        }) else { return item.game }
+        guard let game = try? await item.game.acceptInvite(), owns(game, scope: scope) else { return nil }
+        return game
+    }
+
+    /// Creates the match and records my start in it before any board is shown.
+    /// Returns the attempt this friend is already waiting on, if there is one.
+    func begin(_ puzzle: LocalDailyPayload.Identity, to friend: String, scope: SocialAccountScope) async -> Item? {
+        guard isCurrent(scope), !isRestricted, friend != scope.identity,
+              let player = friends.first(where: { $0.gamePlayerID == friend }),
+              busy.insert(friend).inserted else { return nil }
+        defer { busy.remove(friend) }
+        await refresh()
+        guard isCurrent(scope), !loadFailed else { return nil }
+        if let item = unsentItem(for: friend) { return item }
         let request = GKMatchRequest()
         request.minPlayers = 2
         request.maxPlayers = 2
@@ -209,56 +264,86 @@ final class FriendCenter {
         request.inviteMessage = "Can you beat my time?"
         var created: GKTurnBasedMatch?
         do {
-            let data = try challenge.encoded()
             let game = try await GKTurnBasedMatch.find(for: request)
             created = game
-            guard owns(game, scope: scope) else { return false }
+            guard owns(game, scope: scope) else { return nil }
             let others = game.participants.filter { $0.player?.gamePlayerID != scope.identity }
             guard !others.isEmpty, others.allSatisfy({ $0.player == nil || $0.player?.gamePlayerID == friend }) else {
-                return false
+                return nil
             }
-            try await game.endTurn(withNextParticipants: others, turnTimeout: GKTurnTimeoutDefault, match: data)
+            let challenge = FriendChallenge(puzzle: puzzle, creator: scope.identity, invitee: friend, started: Date())
+            try await game.saveCurrentTurn(withMatch: try challenge.encoded())
             await refresh()
-            return true
+            return Item(game: game, challenge: challenge, scope: scope)
         } catch {
             if let created, owns(created, scope: scope) { await quit(created, data: Data(), scope: scope) }
-            return false
+            return nil
         }
     }
 
-    /// Records my answer and ends the match, as the account that received it.
-    func answer(_ item: Item, with result: FriendChallenge.Result) async -> Bool {
+    /// Opens my attempt in an existing match. A friend's first start is
+    /// written to the match before the board is shown.
+    func start(_ item: Item) async -> Item? {
         let scope = item.scope
-        var game = item.game
-        var challenge = item.challenge
-        guard owns(game, scope: scope), item.needsMe,
-              (try? challenge.answer(result, by: scope.identity)) != nil else { return false }
-        // A game made in code still counts its recipient as invited until it's accepted.
-        if game.participants.contains(where: { $0.player?.gamePlayerID == scope.identity && $0.status == .invited }) {
-            guard let accepted = try? await game.acceptInvite(), owns(accepted, scope: scope) else { return false }
-            game = accepted
-        }
-        guard owns(game, scope: scope), game.currentParticipant?.player?.gamePlayerID == scope.identity else { return false }
-        for participant in game.participants {
-            if let winner = challenge.winner {
-                participant.matchOutcome = participant.player?.gamePlayerID == winner ? .won : .lost
-            } else {
-                participant.matchOutcome = .tied
-            }
-        }
+        guard isCurrent(scope), !isRestricted, busy.insert(item.id).inserted else { return nil }
+        defer { busy.remove(item.id) }
+        guard let current = await latest(item.id, scope: scope), current.needsMe else { return nil }
+        if current.myStart != nil { return current }
+        guard let game = await accepted(current) else { return nil }
+        var challenge = current.challenge
         do {
-            try await game.endMatchInTurn(withMatch: try challenge.encoded())
-            await refresh()
-            return true
+            try challenge.begin(by: scope.identity, at: Date())
+            try await game.saveCurrentTurn(withMatch: try challenge.encoded())
+        } catch {
+            return nil
+        }
+        await refresh()
+        return Item(game: game, challenge: challenge, scope: scope)
+    }
+
+    /// Records my result: the creator passes the turn, the friend ends the
+    /// match. Safe to repeat, because a recorded result is never replaced.
+    func submit(_ result: FriendChallenge.Result, for item: Item) async -> Bool {
+        let scope = item.scope
+        guard isCurrent(scope), busy.insert(item.id).inserted else { return false }
+        defer { busy.remove(item.id) }
+        guard let current = await latest(item.id, scope: scope) else { return false }
+        if current.challenge.result(of: scope.identity) != nil { return true }
+        guard current.needsMe, let game = await accepted(current) else { return false }
+        var challenge = current.challenge
+        do {
+            try challenge.record(result, by: scope.identity)
+            if current.sentByMe {
+                let others = game.participants.filter { $0.player?.gamePlayerID != scope.identity }
+                try await game.endTurn(withNextParticipants: others, turnTimeout: GKTurnTimeoutDefault,
+                                       match: try challenge.encoded())
+            } else {
+                for participant in game.participants {
+                    if let winner = challenge.winner {
+                        participant.matchOutcome = participant.player?.gamePlayerID == winner ? .won : .lost
+                    } else {
+                        participant.matchOutcome = .tied
+                    }
+                }
+                try await game.endMatchInTurn(withMatch: try challenge.encoded())
+            }
         } catch {
             return false
         }
+        await refresh()
+        return true
     }
 
     /// Declines, withdraws or clears a challenge.
     func remove(_ item: Item) async {
         guard owns(item.game, scope: item.scope) else { return }
         await quit(item.game, data: (try? item.challenge.encoded()) ?? Data(), scope: item.scope)
+        await refresh()
+    }
+
+    func remove(_ match: Unreadable) async {
+        guard owns(match.game, scope: match.scope) else { return }
+        await quit(match.game, data: match.data, scope: match.scope)
         await refresh()
     }
 

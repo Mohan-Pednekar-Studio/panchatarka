@@ -5,6 +5,9 @@ import PuzzleMechanics
 /// data. It holds the recipe, never a board or a solution, and everything in it
 /// comes from another device, so it is checked before it is used. Friendly play
 /// only: no score is ranked, published or rewarded.
+///
+/// The match is the record of both attempts: each start is written before the
+/// board is shown, so another device or a reinstall cannot restart a clock.
 struct FriendChallenge: Codable, Equatable, Sendable, Identifiable {
     struct Result: Codable, Equatable, Sendable {
         let seconds: Int
@@ -26,33 +29,59 @@ struct FriendChallenge: Codable, Equatable, Sendable, Identifiable {
     let id: UUID
     let puzzle: LocalDailyPayload.Identity
     let creator: String
-    let creatorResult: Result
+    /// The friend the creator picked.
+    let invitee: String
+    let creatorStarted: Date
+    private(set) var creatorResult: Result?
     private(set) var responder: String?
+    private(set) var responderStarted: Date?
     private(set) var responderResult: Result?
 
-    init(puzzle: LocalDailyPayload.Identity, creator: String, result: Result, id: UUID = UUID()) {
+    init(puzzle: LocalDailyPayload.Identity, creator: String, invitee: String, started: Date, id: UUID = UUID()) {
         self.id = id
         self.puzzle = puzzle
         self.creator = creator
-        self.creatorResult = result
+        self.invitee = invitee
+        self.creatorStarted = started
     }
 
     var isFinished: Bool { responderResult != nil }
 
-    /// Solved beats unsolved, then the faster time. Nil while open or tied.
-    var winner: String? {
-        guard let responder, let other = responderResult else { return nil }
-        if creatorResult.solved != other.solved { return creatorResult.solved ? creator : responder }
-        if !other.solved || creatorResult.seconds == other.seconds { return nil }
-        return creatorResult.seconds < other.seconds ? creator : responder
+    func started(by player: String) -> Date? {
+        player == creator ? creatorStarted : player == responder ? responderStarted : nil
     }
 
-    /// The friend's first answer stands.
-    mutating func answer(_ result: Result, by player: String) throws {
-        guard responderResult == nil, !player.isEmpty, player != creator,
-              Self.secondsRange.contains(result.seconds) else { throw Problem.notAllowed }
+    func result(of player: String) -> Result? {
+        player == creator ? creatorResult : player == responder ? responderResult : nil
+    }
+
+    /// Solved beats unsolved, then the faster time. Nil while open or tied.
+    var winner: String? {
+        guard let responder, let first = creatorResult, let other = responderResult else { return nil }
+        if first.solved != other.solved { return first.solved ? creator : responder }
+        if !other.solved || first.seconds == other.seconds { return nil }
+        return first.seconds < other.seconds ? creator : responder
+    }
+
+    /// Stamps the friend's one attempt. The first start stands.
+    mutating func begin(by player: String, at date: Date) throws {
+        guard creatorResult != nil, !player.isEmpty, player != creator,
+              responder == nil || responder == player else { throw Problem.notAllowed }
+        guard responder == nil else { return }
         responder = player
-        responderResult = result
+        responderStarted = date
+    }
+
+    /// Each player's first result stands.
+    mutating func record(_ result: Result, by player: String) throws {
+        guard Self.secondsRange.contains(result.seconds) else { throw Problem.notAllowed }
+        if player == creator, creatorResult == nil {
+            creatorResult = result
+        } else if player == responder, responderResult == nil {
+            responderResult = result
+        } else {
+            throw Problem.notAllowed
+        }
     }
 
     func encoded() throws -> Data {
@@ -66,8 +95,11 @@ struct FriendChallenge: Codable, Equatable, Sendable, Identifiable {
         guard let value = try? JSONDecoder().decode(FriendChallenge.self, from: data) else { throw Problem.unreadable }
         guard value.version == formatVersion,
               value.engineRevision == LocalDailyPlan.engineRevision else { throw Problem.otherVersion }
-        guard !value.creator.isEmpty, value.puzzle.family.dailySupported.contains(value.puzzle.difficulty),
-              (value.responder == nil) == (value.responderResult == nil), value.responder != value.creator,
+        guard !value.creator.isEmpty, !value.invitee.isEmpty, value.invitee != value.creator,
+              value.puzzle.family.dailySupported.contains(value.puzzle.difficulty),
+              (value.responder == nil) == (value.responderStarted == nil), value.responder != value.creator,
+              value.responder == nil || value.creatorResult != nil,
+              value.responderResult == nil || value.responder != nil,
               [value.creatorResult, value.responderResult].allSatisfy({ $0.map { secondsRange.contains($0.seconds) } ?? true })
         else { throw Problem.unreadable }
         return value
@@ -85,9 +117,9 @@ extension LocalDailyPayload.Identity {
     }
 }
 
-/// One timed, unaided attempt. The clock starts with the board and keeps
-/// running while the screen is closed, so leaving never buys time. There are
-/// no hints, because Leaves and purchases must not decide a comparison.
+/// One timed, unaided attempt. The clock runs from the start recorded in the
+/// match, even while the screen is closed. There are no hints, because Leaves
+/// and purchases must not decide a comparison.
 struct FriendRun: Sendable {
     struct Saved: Codable, Equatable, Sendable {
         let started: Date
@@ -119,6 +151,16 @@ struct FriendRun: Sendable {
         // Solved but the app stopped before the time was written.
         if run.result == nil, state.isComplete { run.finish(solved: true, at: Date()) }
         return run
+    }
+
+    /// This device's moves, if they belong to the match's recipe and start;
+    /// otherwise the untouched board on the same clock.
+    static func resume(_ saved: Saved?, board: LocalDailyPayload, started: Date) -> Self? {
+        if let saved, saved.payload.identity == board.identity,
+           abs(saved.started.timeIntervalSince(started)) < 1, let run = restore(saved) {
+            return run
+        }
+        return Self(board: board, started: started)
     }
 
     private init(started: Date, state: LocalDailyFamilyState) {

@@ -22,33 +22,49 @@ final class FriendChallengeTests: XCTestCase {
         }
     }
 
-    func testRoundTripAnswerAndWinner() throws {
-        var challenge = FriendChallenge(puzzle: recipe, creator: "a", result: result(50))
-        XCTAssertFalse(challenge.isFinished)
-        XCTAssertNil(challenge.winner)
-        XCTAssertEqual(try FriendChallenge.decode(challenge.encoded()), challenge)
-        XCTAssertThrowsError(try challenge.answer(result(1), by: "a"))
-        XCTAssertThrowsError(try challenge.answer(result(-1), by: "b"))
-        try challenge.answer(result(40), by: "b")
-        XCTAssertEqual(challenge.winner, "b")
-        XCTAssertThrowsError(try challenge.answer(result(1), by: "b"))
-        XCTAssertEqual(try FriendChallenge.decode(challenge.encoded()), challenge)
+    private let epoch = Date(timeIntervalSinceReferenceDate: 500)
+
+    private func challenge(_ creatorResult: FriendChallenge.Result?) throws -> FriendChallenge {
+        var value = FriendChallenge(puzzle: recipe, creator: "a", invitee: "b", started: epoch)
+        if let creatorResult { try value.record(creatorResult, by: "a") }
+        return value
+    }
+
+    func testBothAttemptsAreRecordedOnceInTheMatch() throws {
+        var value = try challenge(nil)
+        XCTAssertEqual(value.started(by: "a"), epoch)
+        XCTAssertThrowsError(try value.begin(by: "b", at: epoch), "nothing to answer yet")
+        try value.record(result(50), by: "a")
+        XCTAssertThrowsError(try value.record(result(1), by: "a"))
+        XCTAssertThrowsError(try value.record(result(40), by: "b"), "must start first")
+        XCTAssertThrowsError(try value.begin(by: "a", at: epoch))
+        try value.begin(by: "b", at: epoch.addingTimeInterval(10))
+        try value.begin(by: "b", at: epoch.addingTimeInterval(99))
+        XCTAssertEqual(value.started(by: "b"), epoch.addingTimeInterval(10), "the first start stands")
+        XCTAssertThrowsError(try value.begin(by: "c", at: epoch))
+        XCTAssertEqual(try FriendChallenge.decode(value.encoded()), value)
+        XCTAssertThrowsError(try value.record(result(-1), by: "b"))
+        try value.record(result(40), by: "b")
+        XCTAssertTrue(value.isFinished)
+        XCTAssertEqual(value.winner, "b")
+        XCTAssertThrowsError(try value.record(result(1), by: "b"))
+        XCTAssertEqual(try FriendChallenge.decode(value.encoded()), value)
     }
 
     func testSolvedBeatsUnsolvedAndTiesHaveNoWinner() throws {
-        var solvedSlowly = FriendChallenge(puzzle: recipe, creator: "a", result: result(900))
-        try solvedSlowly.answer(result(5, false), by: "b")
-        XCTAssertEqual(solvedSlowly.winner, "a")
-        var tie = FriendChallenge(puzzle: recipe, creator: "a", result: result(9))
-        try tie.answer(result(9), by: "b")
-        XCTAssertNil(tie.winner)
-        var neither = FriendChallenge(puzzle: recipe, creator: "a", result: result(9, false))
-        try neither.answer(result(3, false), by: "b")
-        XCTAssertNil(neither.winner)
+        func winner(_ first: FriendChallenge.Result, _ second: FriendChallenge.Result) throws -> String? {
+            var value = try challenge(first)
+            try value.begin(by: "b", at: epoch)
+            try value.record(second, by: "b")
+            return value.winner
+        }
+        XCTAssertEqual(try winner(result(900), result(5, false)), "a")
+        XCTAssertNil(try winner(result(9), result(9)))
+        XCTAssertNil(try winner(result(9, false), result(3, false)))
     }
 
     func testDecodeRefusesTamperedAndForeignData() throws {
-        let good = FriendChallenge(puzzle: recipe, creator: "a", result: result(50))
+        let good = try challenge(result(50))
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: good.encoded()) as? [String: Any])
         func decoded(_ key: String, _ value: Any) throws -> FriendChallenge {
             var copy = json
@@ -58,11 +74,28 @@ final class FriendChallengeTests: XCTestCase {
         XCTAssertThrowsError(try decoded("engineRevision", "other"))
         XCTAssertThrowsError(try decoded("version", 2))
         XCTAssertThrowsError(try decoded("creator", ""))
+        XCTAssertThrowsError(try decoded("invitee", "a"))
         XCTAssertThrowsError(try decoded("responder", "b"))
         XCTAssertThrowsError(try decoded("creatorResult", ["seconds": -4, "solved": true]))
         json["creator"] = String(repeating: "x", count: FriendChallenge.maxBytes)
         XCTAssertThrowsError(try FriendChallenge.decode(JSONSerialization.data(withJSONObject: json)))
         XCTAssertThrowsError(try FriendChallenge.decode(Data("nonsense".utf8)))
+    }
+
+    func testResumeKeepsTheMatchClock() throws {
+        let board = try XCTUnwrap(LocalDailyPayload.generate(family: .magic, difficulty: .beginner, seed: 7))
+        var first = try XCTUnwrap(FriendRun(board: board, started: epoch))
+        guard case .magic(let snapshot) = board, let puzzle = MagicSquareSession.restore(snapshot)?.puzzle,
+              let empty = puzzle.givens.firstIndex(where: { $0 == nil }) else { return XCTFail() }
+        XCTAssertTrue(first.play(.squareEnter(index: empty, value: puzzle.solution[empty]), at: epoch))
+        let resumed = try XCTUnwrap(FriendRun.resume(first.saved, board: board, started: epoch))
+        XCTAssertEqual(resumed.saved, first.saved)
+        // Moves saved against another start or none are dropped, never the clock.
+        let later = epoch.addingTimeInterval(60)
+        let fresh = try XCTUnwrap(FriendRun.resume(first.saved, board: board, started: later))
+        XCTAssertEqual(fresh.started, later)
+        XCTAssertEqual(fresh.saved.payload, board)
+        XCTAssertEqual(try XCTUnwrap(FriendRun.resume(nil, board: board, started: epoch)).saved.payload, board)
     }
 
     func testRunTimesFromStartAndStopsAfterGivingUp() throws {
