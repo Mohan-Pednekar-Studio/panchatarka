@@ -37,6 +37,22 @@ final class PracticeClockTests: XCTestCase {
         XCTAssertFalse(PracticeClock.load(key: "clock", puzzle: "b", from: defaults).started)
     }
 
+    func testAMoveSavesTheTimeSoFarWithoutAPause() throws {
+        let name = "PracticeClockTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        var clock = PracticeClock(puzzle: "a")
+        clock.play(at: at(100))
+        let first = clock
+        clock.play(at: at(130))
+        XCTAssertNotEqual(clock, first, "an accepted move must change the clock so it is saved")
+        XCTAssertEqual(clock.elapsed(at: at(140)), 40)
+        clock.save(key: "clock", to: defaults)
+        let reopened = PracticeClock.load(key: "clock", puzzle: "a", from: defaults)
+        XCTAssertTrue(reopened.paused)
+        XCTAssertEqual(reopened.elapsed(at: at(150)), 30)
+    }
+
     func testTimeText() {
         XCTAssertEqual(PracticeClock.text(0), "0:00")
         XCTAssertEqual(PracticeClock.text(65.9), "1:05")

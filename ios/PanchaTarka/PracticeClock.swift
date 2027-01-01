@@ -19,9 +19,11 @@ struct PracticeClock: Codable, Equatable, Sendable {
         banked + max(0, runningSince.map { now.timeIntervalSince($0) } ?? 0)
     }
 
-    /// Start on the first move, or resume after a pause.
+    /// Start on the first move, or resume after a pause. A move made while
+    /// running banks the time so far, which changes the clock and so saves it.
     mutating func play(at now: Date) {
-        guard !finished, runningSince == nil else { return }
+        guard !finished else { return }
+        banked = elapsed(at: now)
         started = true
         runningSince = now
     }

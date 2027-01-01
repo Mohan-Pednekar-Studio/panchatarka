@@ -131,8 +131,9 @@ abstract class NumericPracticeCoordinator {
             throw new IllegalStateException("Wrong numeric practice family");
         // Calibrated bands may use differing legacy geometries; use measured
         // actual geometry, never infer board from difficulty.
-        int size=session.board.size,count=size*size;
-        if(!supportsSize(size)||session.board.symbols().length!=count||
+        int size=session.board.size,count=family==ExtraPracticeWire.Family.PYRAMID?size*(size+1)/2:size*size;
+        int symbolCount=family==ExtraPracticeWire.Family.PYRAMID?144:count;
+        if(!supportsSize(size)||session.board.symbols().length!=symbolCount||
             session.entries().length!=count||session.board.givens().length!=count)
             throw new IllegalStateException("Unsupported numeric practice geometry");
     }

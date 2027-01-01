@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Linux host only. Exact upstream sources and valid host Swift/OpenJDK toolchain required.
 set -euo pipefail
-PIN=33fca131a56add37ab0338e6dc127391cb0123e8
+PIN=6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc
 engine="$(realpath "${1:?PuzzleCore checkout required}")"
 jni_include="$(realpath "${2:?official OpenJDK jni.h include dir required}")"
 jni_platform="$(realpath "${3:?official OpenJDK platform jni_md.h dir required}")"

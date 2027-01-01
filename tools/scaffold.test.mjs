@@ -25,7 +25,7 @@ test('Neutral engine URL and immutable revision agree within each consumer platf
   assert.equal(proof.match(/\n\s+(https:\/\/[^\s]+) "\$ENGINE_PIN"/)?.[1], gitURL);
   // Android advances independently to the reviewed V2 ABI. iOS/web keep the
   // existing product engine revision until their own integrated proof is ready.
-  const androidPin = '33fca131a56add37ab0338e6dc127391cb0123e8';
+  const androidPin = '6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc';
   assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], androidPin);
   assert.equal(read('android/app/build.gradle.kts').match(/val enginePin = "([0-9a-f]{40})"/)?.[1], androidPin);
   for (const path of ['android/tools/check-consumer-apk.py','android/tools/stage-engine.py',
@@ -397,9 +397,15 @@ test('ads are opt-in hint videos only, off in the public build, with demo IDs', 
   const tool = read('ios/PanchaTarka/PanchaHintTool.swift');
   assert.match(tool, /Watch video for \\\(HintBank\.perVideo\) Leaves/);
   assert.match(tool, /wallet\.spend\(\)/);
-  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'MeruPracticeView', 'PretwaPracticeView', 'DailyNativeViews']) {
+  for (const name of ['PanchaTarkaApp', 'HuntPracticeView', 'LoopPracticeView', 'KnightPracticeView', 'RelayPracticeView', 'MillPracticeView', 'MeruPracticeView', 'PracticeShell', 'DailyNativeViews']) {
     const view = read('ios/PanchaTarka/' + name + '.swift');
     assert.match(view, /PanchaHintTool\(/, name);
+    assert.doesNotMatch(view, /PanchaAds|GoogleMobileAds/, name);
+  }
+  // These boards get their hint tool from the shared shell.
+  for (const name of ['LeapPracticeView', 'TigerTrapPracticeView', 'SeedCapturePracticeView', 'RingMazePracticeView']) {
+    const view = read('ios/PanchaTarka/' + name + '.swift');
+    assert.match(view, /PracticeShell\(/, name);
     assert.doesNotMatch(view, /PanchaAds|GoogleMobileAds/, name);
   }
   const store = read('ios/PanchaTarka/RemoveAds.swift');

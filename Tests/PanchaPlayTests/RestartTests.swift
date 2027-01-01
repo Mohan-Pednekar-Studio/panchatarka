@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import PuzzleMechanics
 @testable import PanchaPlay
 
 final class RestartTests: XCTestCase {
@@ -48,11 +49,25 @@ final class RestartTests: XCTestCase {
         XCTAssertEqual(hunt.snapshot, huntStart)
     }
 
-    func testRestartTakesPretwaBackToItsStart() throws {
-        var game = try XCTUnwrap(PretwaPracticeState.generate(difficulty: .beginner, seed: 42))
+    func testRestartTakesTheSharedScreenPuzzlesBackToTheirStart() throws {
+        var leap = try XCTUnwrap(LeapPracticeState.generate(game: .pretwa, difficulty: .easy, seed: 7))
+        try assertRestarts(&leap)
+        var tigers = try XCTUnwrap(TigerTrapPracticeState.generate(
+            difficulty: try XCTUnwrap(TigerTrapGenerator.supportedDifficulties.first), seed: 7))
+        try assertRestarts(&tigers)
+        var seeds = try XCTUnwrap(SeedCapturePracticeState.generate(
+            difficulty: try XCTUnwrap(SeedCaptureGenerator.supportedDifficulties.first), seed: 7))
+        try assertRestarts(&seeds)
+        var maze = try XCTUnwrap(RingMazePracticeState.generate(
+            difficulty: try XCTUnwrap(RingMazeGenerator.supportedDifficulties.first), seed: 7))
+        try assertRestarts(&maze)
+    }
+
+    private func assertRestarts<Game: PracticeGame>(_ game: inout Game) throws {
         let start = game.snapshot
-        let hop = try XCTUnwrap(game.session.legal.first)
-        XCTAssertNotNil(game.play(from: hop.from, to: hop.to))
+        let move = try XCTUnwrap(game.hint)
+        XCTAssertTrue(game.apply(move))
+        XCTAssertNotEqual(game.snapshot, start)
         game.restart()
         XCTAssertEqual(game.snapshot, start)
     }

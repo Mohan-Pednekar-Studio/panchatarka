@@ -115,7 +115,8 @@ struct SquarePracticeView: View {
         let goal = family == .magic
             ? "Use every number once. Each row, column and diagonal totals the target above the board."
             : "Use 1 to 16 once each. Each row, column and diagonal totals 34, including diagonals that wrap around the edges."
-        return goal + " Tap an empty square, then a number. Notes pencils in candidates. Check marks squares that break a rule."
+        let note = family == .pandiagonal ? " " + PracticeFamily.pandiagonal.note : ""
+        return goal + " Tap an empty square, then a number. Notes pencils in candidates. Check marks squares that break a rule." + note
     }
 
     private var squareHeader: some View {

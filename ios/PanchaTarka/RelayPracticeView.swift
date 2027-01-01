@@ -98,6 +98,7 @@ struct RelayPracticeView:View {
                             Text("Pallanguzhi").font(.title.bold())
                             Text("Choose a nonempty pit in your row. Drop each seed into the next pit along the ring, continuing on the opposite row. After dropping the last seed, lift the seeds in the following pit and relay again. If that pit is empty, collect the seeds in the pit after it and end your turn.")
                             Text("This modern tactical practice starts late in a round. Collect the additional target within the turns shown. The opponent chooses a legal response that makes your next capture as difficult as possible. Some regional games have other capture or refill rules; those are not part of this practice.")
+                            Text(PracticeFamily.relay.note)
                         }.padding(20)
                     }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])

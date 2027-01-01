@@ -12,5 +12,6 @@
         <activity android:name=".KnightPracticeActivity" android:exported="false" />
         <activity android:name=".RelayPracticeActivity" android:exported="false" />
         <activity android:name=".MillPracticeActivity" android:exported="false" />
+        <activity android:name=".PyramidPracticeActivity" android:exported="false" />
     </application>
 </manifest>

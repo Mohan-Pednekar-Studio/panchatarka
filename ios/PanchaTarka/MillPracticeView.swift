@@ -89,6 +89,7 @@ struct MillPracticeView:View {
                             Text("Navakankari").font(.title.bold())
                             Text("Place a stone on an empty intersection. Form three stones along a single complete marked side of a square or along a connecting spoke. Diagonal lines do not count.")
                             Text("The starting positions are reachable during the placement phase. In this practice, form a new mill within the placements shown. After an unsuccessful first placement, the opponent places a stone and may remove one of yours if it forms a mill. A protected stone is removed only when no unprotected stone remains. The game ends at your first new mill, not a complete match.")
+                            Text(PracticeFamily.mill.note)
                         }.padding(20)
                     }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
                 }.presentationDetents([.medium,.large])

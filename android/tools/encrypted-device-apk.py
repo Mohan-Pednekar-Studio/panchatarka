@@ -13,7 +13,7 @@ import zipfile
 
 REPO = "Mohan-Pednekar-Studio/panchatarka"
 OWNER_ID = "1738302"
-ENGINE = "33fca131a56add37ab0338e6dc127391cb0123e8"
+ENGINE = "6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc"
 PACKAGE = "com.mohanpednekar.panchatarka"
 APK_NAME = "panchatarka-device-test.apk"
 CIPHER_NAME = "panchatarka-device-test.cms"
