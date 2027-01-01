@@ -33,7 +33,7 @@ public final class GraphPracticeActivity extends Activity {
     private boolean busy;
     private int selectedTiger = -1;
     private TextView status;
-    private Button beginner, easy, reload, undo;
+    private Button beginner, easy, medium, reload, undo;
     private LinearLayout board;
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -58,6 +58,9 @@ public final class GraphPracticeActivity extends Activity {
         easy = button("Easy", () -> propose("easy"));
         levels.addView(beginner, weighted());
         levels.addView(easy, weighted());
+        if(ProductPracticeBands.supports(route,"medium")){
+            medium=button("Medium",()->propose("medium"));levels.addView(medium,weighted());
+        }
         page.addView(levels);
         status = label("Restoring saved practice…", 16);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -230,6 +233,7 @@ public final class GraphPracticeActivity extends Activity {
     private void render() {
         beginner.setEnabled(!busy && recovery.canWrite());
         easy.setEnabled(!busy && recovery.canWrite());
+        if(medium!=null)medium.setEnabled(!busy && recovery.canWrite());
         reload.setVisibility(recovery.canWrite() ? View.GONE : View.VISIBLE);
         reload.setEnabled(!busy && !recovery.canWrite());
         undo.setEnabled(writable() && !practice.visible.solved() && (family == GraphPracticeTransport.Family.LOOP
@@ -239,6 +243,7 @@ public final class GraphPracticeActivity extends Activity {
         if (!busy) {
             beginner.setSelected("beginner".equals(practice.record.difficulty));
             easy.setSelected("easy".equals(practice.record.difficulty));
+            if(medium!=null)medium.setSelected("medium".equals(practice.record.difficulty));
         }
         if (family == GraphPracticeTransport.Family.LOOP) renderLoop();
         else renderHunt();

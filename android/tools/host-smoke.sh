@@ -28,6 +28,7 @@ swiftc -I "$out/lib" -L "$out/lib" -lPuzzleMechanics "$android/tools/host-graph-
 python3 "$android/tools/host-practice-smoke.py" "$out/lib/libPuzzleMechanicsC.so" "$out/fixtures.json"
 java -m jdk.compiler/com.sun.tools.javac.Main -d "$out/classes" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/ProductPracticeBands.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/SquarePracticeTransport.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/GraphPracticeTransport.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/GraphPracticeRecord.java" \

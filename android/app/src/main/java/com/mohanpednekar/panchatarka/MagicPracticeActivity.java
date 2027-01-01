@@ -22,6 +22,7 @@ public final class MagicPracticeActivity extends Activity {
     private MagicPracticeCoordinator coordinator;
     private MagicPracticeCoordinator.ViewState visible;
     private Button[] cells=new Button[0],numbers=new Button[0];
+    private final java.util.ArrayList<Button> extraLevels=new java.util.ArrayList<>();
     private Button beginner,easy,clear,reload;
     private GridLayout board,keypad;
     private TextView status,target;
@@ -40,6 +41,10 @@ public final class MagicPracticeActivity extends Activity {
         beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));
         levels.addView(beginner,new LinearLayout.LayoutParams(0,-2,1f));
         levels.addView(easy,new LinearLayout.LayoutParams(0,-2,1f));page.addView(levels);
+        for(String band:ProductPracticeBands.bands("magic"))if(!"beginner".equals(band)&&!"easy".equals(band)){
+            Button level=button(ProductPracticeBands.title(band),()->propose(band));
+            extraLevels.add(level);page.addView(level);
+        }
         target=label("",18);page.addView(target);
         status=label("Restoring saved practice…",16);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(status);reload=button("Reload saved practice",this::restore);page.addView(reload);
@@ -143,6 +148,7 @@ public final class MagicPracticeActivity extends Activity {
     private void render() {
         boolean enabled=!busy&&visible!=null&&visible.canStart();
         beginner.setEnabled(enabled);easy.setEnabled(enabled);
+        for(Button level:extraLevels)level.setEnabled(enabled);
         boolean hasBoard=visible!=null&&visible.session!=null;
         reload.setVisibility(visible==null||visible.status!=MagicPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         reload.setEnabled(!busy);
@@ -150,7 +156,7 @@ public final class MagicPracticeActivity extends Activity {
         target.setVisibility(hasBoard?View.VISIBLE:View.GONE);clear.setVisibility(hasBoard?View.VISIBLE:View.GONE);
         if(!hasBoard) return;
         ExtraPracticeSession session=visible.session;ensureGeometry(session.board.size);
-        target.setText("Target: "+session.board.target+" · "+("beginner".equals(session.board.band)?"Beginner":"Easy"));
+        target.setText("Target: "+session.board.target+" · "+ProductPracticeBands.title(session.board.band));
         Integer[] givens=session.board.givens(),entries=session.entries();
         int[] conflicts=session.board.conflicts(),symbols=session.board.symbols();
         for(int i=0;i<cells.length;i++) {

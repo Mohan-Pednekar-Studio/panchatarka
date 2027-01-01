@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=fileURLToPath(new URL('..',import.meta.url));
-const manifestPath=resolve(root,'config/puzzle-catalogue.json'), catalogPath=resolve(root,'ios/PanchaTarka/PracticeCatalog.swift'), profilePath=resolve(root,'config/release-profiles.json');
+const manifestPath=resolve(root,'config/puzzle-catalogue.json'), catalogPath=resolve(root,'ios/PanchaTarka/PracticeCatalog.swift'), profilePath=resolve(root,'config/release-profiles.json'),androidPath=resolve(root,'android/app/src/main/java/com/mohanpednekar/panchatarka/ProductPracticeBands.java');
 const targets=['ios','ipados','android','macos','watchos','tvos','visionos','web'];
 const bands=['beginner','easy','medium','hard','expert'];
 const fields=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.sort().join(',');
@@ -30,10 +30,14 @@ export function deriveCatalogue(manifest,catalog){
  if(!previewLine.test(catalog))throw Error('Generated native selection line missing');
  return {preview,publicPractice,catalog:catalog.replace(previewLine,line)};
 }
+function renderAndroid(expected){
+ const lines=Object.entries(expected.publicPractice).map(([id,bands])=>'        case '+JSON.stringify(id)+': return new String[]{'+bands.map(b=>JSON.stringify(b)).join(',')+'};');
+ return '// Generated from config/puzzle-catalogue.json; do not hand-edit.\npackage com.mohanpednekar.panchatarka;\nfinal class ProductPracticeBands {\n    static String[] bands(String family){switch(family){\n'+lines.join('\n')+'\n        default:return new String[0];\n    }}\n    static boolean supports(String family,String band){return java.util.Arrays.asList(bands(family)).contains(band);}\n    static String title(String band){return band.substring(0,1).toUpperCase(java.util.Locale.ROOT)+band.substring(1);}\n}\n';
+}
 export function checkCatalogue(){
  const config=JSON.parse(readFileSync(manifestPath,'utf8')), catalog=readFileSync(catalogPath,'utf8'),profile=JSON.parse(readFileSync(profilePath,'utf8'));
  const expected=deriveCatalogue(config,catalog);
- if(expected.catalog!==catalog||JSON.stringify(profile.publicPractice)!==JSON.stringify(expected.publicPractice))throw Error('Generated native or web public catalogue is stale');
+ if(expected.catalog!==catalog||JSON.stringify(profile.publicPractice)!==JSON.stringify(expected.publicPractice)||readFileSync(androidPath,'utf8')!==renderAndroid(expected))throw Error('Generated native or web public catalogue is stale');
  return expected;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -42,6 +46,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const config=JSON.parse(readFileSync(manifestPath,'utf8')),catalog=readFileSync(catalogPath,'utf8'),profile=JSON.parse(readFileSync(profilePath,'utf8'));
   const expected=deriveCatalogue(config,catalog);
   writeFileSync(catalogPath,expected.catalog);
+  writeFileSync(androidPath,renderAndroid(expected));
   profile.publicPractice=expected.publicPractice;
   writeFileSync(profilePath,JSON.stringify(profile,null,2)+'\n');
  }

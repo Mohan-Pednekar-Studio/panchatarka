@@ -18,7 +18,7 @@ final class PracticeRecord {
     private final int[] entries;
 
     PracticeRecord(String difficulty, String seed, int[] entries) {
-        if (!"beginner".equals(difficulty) && !"easy".equals(difficulty)) {
+        if (!ProductPracticeBands.supports("pandiagonal",difficulty)) {
             throw new IllegalArgumentException("Unsupported difficulty");
         }
         if (seed == null || !seed.matches("0|[1-9][0-9]{0,19}") ||

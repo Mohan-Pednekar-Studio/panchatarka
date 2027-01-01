@@ -30,3 +30,16 @@ Maintain this table alongside any consumer catalogue or engine revision update. 
 Pretwa, Dash Guti and Terhüchü (internal builds only): Beginner, Easy and Medium are a forced win in one, two or three turns with one winning first turn, proved by searching every reply on generation. Hard and Expert are not offered.
 
 Bagh Bandi and Vai Lung Thlan have one first move that wins in the turns of the band, proved on generation. The Chakravyuha maze is a spanning tree, so it has one way in; it is offered at one level because a bigger maze is only longer.
+
+### Android full common internal catalogue
+
+The existing Android renderers acquire the eight missing qualified bands
+from the same product selection as iOS: Bhadra Ganita medium/hard/expert,
+Sarvatobhadra medium/hard, Aadu Puli Attam medium, Pallanguzhi medium and
+Navakankari medium. This gives all 14 current families / 41 qualified bands
+when pinned to the final reviewed shared engine. Older Sarvatobhadra and
+Hunt/Loop input records preserve their recipe identifiers and byte formats;
+earlier bands use exactly the old V1 path, newly admitted bands the additive
+V2 path. Real host JNI proves old V1 fixture bytes, new square/hunt replay,
+all 17 additional route/record and CAS checks, and true three-turn tactical
+sessions. Actual Android device/UI verification remains separate.
