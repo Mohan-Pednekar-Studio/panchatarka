@@ -1,40 +1,37 @@
 import SwiftUI
 import PuzzleMechanics
 
-/// Render committed adapter state only; every visible action flows through
-/// the daily candidate/commit callback. Never enters practice lifecycle.
+/// Render committed state only; every visible action flows through the
+/// caller's commit callback (daily board or friend challenge). Never enters
+/// practice lifecycle.
 @MainActor struct DailyBoardRenderer: View {
-    let adapter: LocalDailyBoardAdapter
+    let state: LocalDailyFamilyState
+    let revision: UInt64
+    /// Where pencil notes are kept, and which board they belong to.
+    let notesKey: String
+    let notesBoard: String
     let disabled: Bool
     let perform: @MainActor (LocalDailyMove) -> Void
 
-    private var notesKey: String {
-        "panchatarka.daily.notes.\(adapter.slot.family.rawValue).\(adapter.slot.difficulty.rawValue)"
-    }
-    private var notesBoard: String {
-        let day = adapter.slot.day
-        return "\(day.year)-\(day.month)-\(day.day)-\(adapter.slot.requestedSeed)"
-    }
-
     var body: some View {
-        switch adapter.state {
+        switch state {
         case .magic(let x):
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: x.puzzle.symbols, conflicts: x.conflicts, kind: .magic,
-                         goal: "Each line totals \(x.magicTotal)", revision: adapter.token.revision,
+                         goal: "Each line totals \(x.magicTotal)", revision: revision,
                          disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
         case .pandiagonal(let x):
             DailyNumbers(size: PandiagonalPracticePuzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: PandiagonalPracticePuzzle.symbols, conflicts: x.conflicts, kind: .pandiagonal,
-                         goal: "Each line totals 34", revision: adapter.token.revision,
+                         goal: "Each line totals 34", revision: revision,
                          disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
         case .knight(let x):
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: x.unused, conflicts: x.conflicts, kind: .knight,
-                         goal: "Consecutive numbers connect by a knight’s move", revision: adapter.token.revision,
+                         goal: "Consecutive numbers connect by a knight’s move", revision: revision,
                          disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
         case .hunt(let x):
-            DailyHuntBoard(game: x, revision: adapter.token.revision, disabled: disabled, perform: perform)
+            DailyHuntBoard(game: x, revision: revision, disabled: disabled, perform: perform)
         case .loop(let x):
             DailyLoopBoard(game: x, disabled: disabled, perform: perform)
         case .relay(let x):

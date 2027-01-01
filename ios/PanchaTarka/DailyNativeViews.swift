@@ -338,7 +338,10 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules = true }
                 }
                 if let adapter {
-                    DailyBoardRenderer(adapter: adapter, disabled: busy || expired || requiresReload, perform: perform)
+                    DailyBoardRenderer(state: adapter.state, revision: adapter.token.revision,
+                                       notesKey: "panchatarka.daily.notes.\(slot.family.rawValue).\(slot.difficulty.rawValue)",
+                                       notesBoard: "\(slot.day.year)-\(slot.day.month)-\(slot.day.day)-\(slot.requestedSeed)",
+                                       disabled: busy || expired || requiresReload, perform: perform)
                     if adapter.isComplete {
                         PanchaSolvedCard(title: setFinished ? "All five solved!" : "Solved!", detail: solvedDetail,
                                          nextTitle: "Back to Today", next: { dismiss() })
@@ -378,7 +381,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         }
         .sheet(isPresented: $rules) {
             NavigationStack {
-                ScrollView { Text(ruleText).padding(20) }
+                ScrollView { Text(slot.family.boardRules).padding(20) }
                     .navigationTitle("How to play")
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { rules = false } } }
             }.presentationDetents([.medium, .large])
@@ -449,16 +452,7 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 guard !expireIfNeeded() else { await model.refresh(); return }
                 switch adoption {
                 case .kept(let committed, _):
-                    // Undo and Erase are felt where they are tapped; a number once it lands.
-                    if feel {
-                        switch move {
-                        case .squareEnter(_, let value), .knightEnter(_, let value):
-                            if value != nil { PanchaFeel.play(.place) }
-                        case .undo: break
-                        case .loopSet, .loopCycle: PanchaFeel.play(.place)
-                        case .hunt, .relay, .mill: PanchaFeel.play(.move)
-                        }
-                    }
+                    if feel { PanchaFeel.playLanded(move) }
                     if reduceMotion { adapter = committed }
                     else { withAnimation(.easeInOut(duration: 0.22)) { adapter = committed } }
                 case .reloaded(let current):
@@ -476,9 +470,12 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
             }
         }
     }
+}
 
-    private var ruleText: String {
-        switch slot.family {
+extension PracticeFamily {
+    /// Rules for the shared daily and friend-challenge boards.
+    var boardRules: String {
+        switch self {
         case .magic: "Use every number once. Each row, column and diagonal must total the same target."
         case .pandiagonal: "Use each number from 1 to 16 exactly once. Each row, column and wrapping diagonal must total 34."
         case .hunt: "Move a tiger along a line to an empty neighboring point. To capture a goat, jump over it to an empty point on the same straight line. The defender automatically makes a legal goat move."

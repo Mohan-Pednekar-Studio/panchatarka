@@ -21,6 +21,17 @@ import PuzzleFeel
         }
     }
 
+    /// A board move that landed. Undo and Erase are felt where they are tapped.
+    static func playLanded(_ move: LocalDailyMove) {
+        switch move {
+        case .squareEnter(_, let value), .knightEnter(_, let value):
+            if value != nil { play(.place) }
+        case .undo: break
+        case .loopSet, .loopCycle: play(.place)
+        case .hunt, .relay, .mill: play(.move)
+        }
+    }
+
     private static func isOn(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 }
 
