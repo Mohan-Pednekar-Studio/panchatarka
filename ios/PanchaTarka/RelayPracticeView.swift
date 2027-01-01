@@ -66,7 +66,6 @@ struct RelayPracticeView:View {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                         guard !locked, var next=practice,next.undo() else{return}
                         practice=next;save()
-        PanchaFeel.play(.move)
                     }.disabled(locked || !game.canUndo)
                     PanchaHintTool(next: { practice?.hint }, apply: applyHint)
                         .disabled(game.session.status == .won || locked)
@@ -160,6 +159,7 @@ struct RelayPracticeView:View {
         // Save committed root+inputs now. Interruption can never lose a legal
         // player move or leave an opponent phase as writable authoritative state.
         practice=next;save()
+        PanchaFeel.play(.move)
         guard !reduceMotion,transition.response != nil else{return}
         let token=UUID();generation=token;animating=true
         withAnimation(.easeInOut(duration:0.25)){display=transition.player}

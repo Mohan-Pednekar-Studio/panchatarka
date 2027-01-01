@@ -100,6 +100,7 @@ import PuzzleMechanics
             }
         }
         .onChange(of: revision) { _, _ in selected = nil; chosen = nil; checking = false }
+        .panchaSelectFeedback(selected)
         .task(id: notesBoard + notesKey) { notes = .load(key: notesKey, puzzle: notesBoard) }
     }
 
@@ -222,6 +223,7 @@ import PuzzleMechanics
             }
             }
         }.onChange(of: revision) { _, _ in selected = nil }
+        .panchaSelectFeedback(selected)
     }
 
     private var board: some View {

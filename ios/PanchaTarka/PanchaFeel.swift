@@ -62,8 +62,6 @@ private struct PanchaSettingsView: View {
                 Toggle("Haptic feedback", isOn: $haptics)
                 Toggle("Sound effects", isOn: $sound)
             }
-            .onChange(of: haptics) { _, _ in PanchaFeel.play(.toggle) }
-            .onChange(of: sound) { _, _ in PanchaFeel.play(.toggle) }
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }

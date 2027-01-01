@@ -70,6 +70,7 @@ struct KnightPracticeView:View {
             }
         }.foregroundStyle(ink)
             .panchaSolvedFeedback(game?.solved)
+            .panchaSelectFeedback(selectedCell)
             .task{guard !opened else{return};opened=true;await initialLoad()}
             .onDisappear{generation=UUID()}
             .confirmationDialog("Start a new puzzle?",isPresented:$confirmNew,titleVisibility:.visible){

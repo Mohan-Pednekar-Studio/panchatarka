@@ -145,10 +145,12 @@ struct MeruPracticeView: View {
 
     private func type(_ digit: Int) {
         guard !pending, let selected, game?.type(digit, at: selected) == true else { return }
+        PanchaFeel.play(.place)
         save()
     }
     private func clear() {
         guard !pending, let selected, game?.enter(nil, at: selected) == true else { return }
+        PanchaFeel.play(.clear)
         save()
     }
     private func applyHint(_ move: LocalDailyMove) {

@@ -417,9 +417,11 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                 guard !expireIfNeeded() else { await model.refresh(); return }
                 switch adoption {
                 case .kept(let committed, _):
-                    // Number and undo keys are felt where they are tapped.
+                    // Undo and Erase are felt where they are tapped; a number once it lands.
                     switch move {
-                    case .squareEnter, .knightEnter, .undo: break
+                    case .squareEnter(_, let value), .knightEnter(_, let value):
+                        if value != nil { PanchaFeel.play(.place) }
+                    case .undo: break
                     case .loopSet, .loopCycle: PanchaFeel.play(.place)
                     case .hunt, .relay, .mill: PanchaFeel.play(.move)
                     }
