@@ -289,12 +289,13 @@ final class FriendCenter {
     func begin(_ puzzle: LocalDailyPayload.Identity, to friend: String, scope: SocialAccountScope) async -> Item? {
         guard isCurrent(scope), friend != scope.identity, busy.insert(friend).inserted else { return nil }
         defer { busy.remove(friend) }
+        guard let player = await verifiedFriend(friend, scope: scope) else { return nil }
         // Never create from a partial or superseded list: it could hide an
-        // attempt this friend is already waiting on.
+        // attempt this friend is already waiting on. The lookup follows the
+        // read with no wait between them.
         var reconciled = await refresh()
         if !reconciled { reconciled = await refresh() }
-        guard reconciled, isCurrent(scope),
-              let player = await verifiedFriend(friend, scope: scope) else { return nil }
+        guard reconciled, isCurrent(scope) else { return nil }
         if let item = unsentItem(for: friend) { return item }
         let request = GKMatchRequest()
         request.minPlayers = 2
@@ -318,7 +319,8 @@ final class FriendCenter {
             }
             let challenge = FriendChallenge(puzzle: puzzle, creator: scope.identity, invitee: friend, started: Date())
             try await game.saveCurrentTurn(withMatch: try challenge.encoded())
-            await refresh()
+            // The clock is running, so show the board before reading the list.
+            Task { await refresh() }
             return Item(game: game, challenge: challenge, scope: scope)
         } catch {
             if let created, owns(created, scope: scope) { await quit(created, data: Data(), scope: scope) }
@@ -343,7 +345,7 @@ final class FriendCenter {
         } catch {
             return nil
         }
-        await refresh()
+        Task { await refresh() }
         return Item(game: game, challenge: challenge, scope: scope)
     }
 
