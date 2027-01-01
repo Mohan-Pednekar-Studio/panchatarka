@@ -13,6 +13,10 @@ struct RelayPracticeView:View {
     @State private var restoreFailed=false
     @State private var confirmNew=false
     @State private var rules=false
+    @State private var clock = PracticeClock(puzzle: "")
+    private var boardID: String? {
+        practice.map { "\($0.session.puzzle.difficulty.rawValue)-\($0.session.puzzle.seed)" }
+    }
     @State private var opened=false
     @State private var generation=UUID()
     @Environment(\.colorScheme) private var scheme
@@ -45,7 +49,8 @@ struct RelayPracticeView:View {
             }
             if let game=practice{
                 progress(game)
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 if game.session.status == .playing && !animating {
                     Text("Tap a highlighted pit to sow.").font(.headline).multilineTextAlignment(.center)
                     Text("Follow the relay around the board.").font(.subheadline).multilineTextAlignment(.center)
@@ -81,6 +86,8 @@ struct RelayPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(level)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaClock($clock, family: .relay, puzzle: boardID,
+                         moves: practice?.inputs, solved: practice?.session.status == .won, covered: rules)
             .panchaFirstRules(.relay, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{

@@ -16,6 +16,10 @@ struct KnightPracticeView:View {
     @State private var notes=PanchaNotes(puzzle:"")
     @State private var confirmNew=false
     @State private var rules=false
+    @State private var clock = PracticeClock(puzzle: "")
+    private var boardID: String? {
+        game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
+    }
     @State private var opened=false
     @State private var generation=UUID()
     @Environment(\.colorScheme) private var scheme
@@ -31,6 +35,7 @@ struct KnightPracticeView:View {
                     if !game.solved {
                         PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
                             checking.toggle()
+                            if clock.paused { clock.play(at: Date()) }
                         }.disabled(busy)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
@@ -51,7 +56,8 @@ struct KnightPracticeView:View {
             }
             if let game {
                 boardStatus(game)
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 if game.solved { PanchaSolvedCard(next: { propose(game.puzzle.difficulty) }) }
                 if !game.solved {
                     keypad(game)
@@ -79,6 +85,8 @@ struct KnightPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(level)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaClock($clock, family: .knight, puzzle: boardID,
+                         moves: game?.entries, solved: game?.solved == true, covered: rules)
             .panchaFirstRules(.knight, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{

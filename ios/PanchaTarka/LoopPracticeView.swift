@@ -11,6 +11,10 @@ struct LoopPracticeView:View {
     @State private var brokenSave=false
     @State private var confirmNew=false
     @State private var showRules=false
+    @State private var clock = PracticeClock(puzzle: "")
+    private var boardID: String? {
+        game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
+    }
     @State private var opened=false
     @State private var generation=UUID()
     @Environment(\.colorScheme) private var scheme
@@ -46,7 +50,8 @@ struct LoopPracticeView:View {
                     Spacer()
                     if !game.solved {Text("\(game.decided)/\(game.links.count) gaps").monospacedDigit()}
                 }
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
                     .font(.subheadline).multilineTextAlignment(.center)
                 if game.solved {
@@ -70,6 +75,8 @@ struct LoopPracticeView:View {
             Button("Start new puzzle",role:.destructive){load(level)}
             Button("Keep playing",role:.cancel){}
         }message:{Text("Your board will be replaced only when a new puzzle is ready.")}
+        .panchaClock($clock, family: .loop, puzzle: boardID,
+                     moves: game?.links, solved: game?.solved == true, covered: showRules)
         .panchaFirstRules(.loop, isPresented: $showRules)
         .sheet(isPresented:$showRules){
             NavigationStack{

@@ -9,6 +9,10 @@ struct MillPracticeView:View {
     @State private var restoreFailed=false
     @State private var confirmNew=false
     @State private var rules=false
+    @State private var clock = PracticeClock(puzzle: "")
+    private var boardID: String? {
+        game.map { "\($0.session.puzzle.difficulty.rawValue)-\($0.session.puzzle.seed)" }
+    }
     @State private var opened=false
     @State private var token=UUID()
     @Environment(\.colorScheme) private var scheme
@@ -40,7 +44,8 @@ struct MillPracticeView:View {
             if let game{
                 PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "No mill formed" : "Form a mill",
                                  detail: "\(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s") left")
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 if game.session.status == .won { PanchaSolvedCard(next: { request(game.session.puzzle.difficulty) }) }
                 HStack{Label("Your stones",systemImage:"circle.circle").foregroundStyle(gold);Spacer();Label("Opponent",systemImage:"diamond.circle")}.font(.subheadline)
                 if game.session.status == .playing {
@@ -72,6 +77,8 @@ struct MillPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(difficulty)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaClock($clock, family: .mill, puzzle: boardID,
+                         moves: game?.inputs, solved: game?.session.status == .won, covered: rules)
             .panchaFirstRules(.mill, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{

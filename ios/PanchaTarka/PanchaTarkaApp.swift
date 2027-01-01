@@ -34,6 +34,7 @@ struct SquarePracticeView: View {
     @State private var requestedDifficulty: Difficulty = .beginner
     @State private var confirmNew = false
     @State private var showRules = false
+    @State private var clock = PracticeClock(puzzle: "")
     @State private var started = false
     @Environment(\.colorScheme) private var scheme
 
@@ -55,7 +56,8 @@ struct SquarePracticeView: View {
                         .buttonStyle(.borderedProminent).tint(forest)
                 }
                 if let session {
-                    board(session).id(session.id)
+                    PanchaClockBar(clock: $clock)
+                    board(session).id(session.id).panchaPaused($clock)
                     if family == .pandiagonal { diagonalControl }
                     if session.solved {
                         PanchaSolvedCard(next: { request(session.difficulty) })
@@ -66,6 +68,8 @@ struct SquarePracticeView: View {
                 }
             }
         }
+        .panchaClock($clock, family: family == .magic ? .magic : .pandiagonal, puzzle: session?.id,
+                     moves: session?.entries, solved: session?.solved == true, covered: showRules)
         .panchaFirstRules(family == .magic ? .magic : .pandiagonal, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
             NavigationStack {
@@ -119,6 +123,7 @@ struct SquarePracticeView: View {
                     if !session.solved {
                         PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
                             checking.toggle()
+                            if clock.paused { clock.play(at: Date()) }
                         }.disabled(pending)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
