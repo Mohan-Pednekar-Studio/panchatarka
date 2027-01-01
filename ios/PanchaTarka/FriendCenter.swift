@@ -72,7 +72,8 @@ final class FriendCenter {
     var showRequested = false
 
     @ObservationIgnored private var started = false
-    @ObservationIgnored private var friendsFence = SocialReadFence()
+    /// Observed, so rows redraw when a friend read starts and lands.
+    private var friendsFence = SocialReadFence()
     @ObservationIgnored private var matchFence = SocialReadFence()
     @ObservationIgnored private let listener = FriendTurnListener()
     /// Friends and matches being written, so two screens cannot act twice.
@@ -189,9 +190,12 @@ final class FriendCenter {
         }
     }
 
-    /// On the friend list as last read. For what is shown; every write checks again.
+    /// The newest friend read has landed.
+    var friendsSettled: Bool { friendsFence.isSettled }
+
+    /// On the newest friend list. For what is shown; every write checks again.
     func isFriend(_ id: String) -> Bool {
-        friendsAccess == .allowed && friends.contains { $0.gamePlayerID == id }
+        friendsSettled && friendsAccess == .allowed && friends.contains { $0.gamePlayerID == id }
     }
 
     /// The last look before a board is shown, with no wait after it.
@@ -352,10 +356,11 @@ final class FriendCenter {
         let scope = item.scope
         guard isCurrent(scope), !isRestricted, busy.insert(item.id).inserted else { return nil }
         defer { busy.remove(item.id) }
+        // `maySee` repeats each awaited check with no wait before acting on it.
         guard let current = await latest(item.id, scope: scope), current.needsMe,
-              await mayPlay(current) else { return nil }
+              await mayPlay(current), maySee(current) else { return nil }
         if current.myStart != nil { return current }
-        guard let game = await accepted(current), await mayPlay(current) else { return nil }
+        guard let game = await accepted(current), await mayPlay(current), maySee(current) else { return nil }
         var challenge = current.challenge
         do {
             try challenge.begin(by: scope.identity, at: Date())
@@ -375,8 +380,8 @@ final class FriendCenter {
         defer { busy.remove(item.id) }
         guard let current = await latest(item.id, scope: scope) else { return false }
         if current.challenge.result(of: scope.identity) != nil { return true }
-        guard current.needsMe, await mayPlay(current), let game = await accepted(current),
-              await mayPlay(current) else { return false }
+        guard current.needsMe, await mayPlay(current), maySee(current),
+              let game = await accepted(current), await mayPlay(current), maySee(current) else { return false }
         var challenge = current.challenge
         do {
             try challenge.record(result, by: scope.identity)

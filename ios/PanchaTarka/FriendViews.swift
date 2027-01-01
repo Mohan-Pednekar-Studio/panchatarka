@@ -179,7 +179,8 @@ private struct FriendPick: Identifiable {
             ForEach(center.items) { item in
                 let verified = center.isFriend(item.challenge.counterpart(of: item.scope.identity))
                 // Only once the list is known not to include them, not while it loads.
-                let stranger = !verified && (center.friendsAccess == .allowed || center.friendsAccess == .refused)
+                let stranger = !verified && center.friendsSettled
+                    && (center.friendsAccess == .allowed || center.friendsAccess == .refused)
                 ChallengeRow(item: item, name: center.opponentName(item), verified: verified) { attempt = .match(item) }
                     .swipeActions {
                         // A started attempt of your own is finished or given up, never redrawn.
