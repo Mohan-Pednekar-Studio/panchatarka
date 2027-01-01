@@ -535,7 +535,6 @@ private func clock(_ seconds: Int) -> String {
         run = next
         FriendRunStore.save(next, for: item)
         PanchaFeel.playLanded(move)
-        if next.result?.solved == true { PanchaFeel.play(.solved) }
         if next.result != nil { Task { await send() } }
     }
 
