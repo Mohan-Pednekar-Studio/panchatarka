@@ -2,7 +2,7 @@
 # Requires a clean, exact PuzzleCore checkout and pre-provisioned official SDK/NDK.
 # Runs no downloads, license acceptance, remote writes or deployment.
 set -euo pipefail
-PIN=a448ba0109edbca0ae08b7abfc9169b5a58fa14b
+PIN=56729799fb00bf53ff949048e2025bbd85188393
 engine="$(realpath "${1:?exact PuzzleCore checkout path required}")"
 scratch="$(realpath "${2:?existing scratch directory with swift-sdks required}")"
 : "${ANDROID_NDK_HOME:?pre-provisioned matching NDK required}"

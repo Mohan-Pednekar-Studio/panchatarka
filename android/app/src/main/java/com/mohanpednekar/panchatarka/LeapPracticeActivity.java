@@ -18,7 +18,7 @@ import java.security.SecureRandom;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Three traditional capture boards, one actual neutral typed-history session.
+/** Traditional capture boards, one actual neutral typed-history session.
  * Native drawing maps engine coordinates/segments/rings; rules never run in UI. */
 public final class LeapPracticeActivity extends Activity {
     static final String ROUTE="localLeapFamily";
@@ -29,7 +29,7 @@ public final class LeapPracticeActivity extends Activity {
     private LeapPracticeCoordinator.ViewState visible;
     private boolean busy,showBoardGuide;
     private int selected=-1;
-    private Button beginner,easy,medium,reload,undo,guideToggle;
+    private Button beginner,easy,medium,reload,undo,guideToggle,restart;
     private TextView status,goal;
     private LinearLayout choices,guideRows;
     private LeapBoardGuide guide;
@@ -40,20 +40,28 @@ public final class LeapPracticeActivity extends Activity {
         if("pretwa".equals(route))family=ExtraPracticeWire.Family.PRETWA;
         else if("dashGuti".equals(route))family=ExtraPracticeWire.Family.DASH_GUTI;
         else if("terhuchu".equals(route))family=ExtraPracticeWire.Family.TERHUCHU;
+        else if("tigerTrap".equals(route))family=ExtraPracticeWire.Family.TIGER_TRAP;
         else {finish();return;}
         ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);
         LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(16),dp(20),dp(16),dp(20));
         scroll.addView(page);setContentView(scroll);
         page.addView(label("PanchaTarka · पंचतर्क",24));
         page.addView(label(family==ExtraPracticeWire.Family.PRETWA?"Pretwa · बिहार":
-            family==ExtraPracticeWire.Family.DASH_GUTI?"Dash Guti · वाराणसी":"Terhüchü · Nagaland",20));
-        page.addView(label(family==ExtraPracticeWire.Family.TERHUCHU?
+            family==ExtraPracticeWire.Family.DASH_GUTI?"Dash Guti · वाराणसी":family==ExtraPracticeWire.Family.TIGER_TRAP?"Bagh Bandi · বাঘ বন্দি":"Terhüchü · Nagaland",20));
+        if(family==ExtraPracticeWire.Family.TIGER_TRAP){
+            LinearLayout titleActions=new LinearLayout(this);
+            titleActions.addView(button("How to play",()->RegionalPracticeRuleDialog.show(this,family)),new LinearLayout.LayoutParams(0,-2,1));
+            restart=button("Restart",this::confirmRestart);titleActions.addView(restart,new LinearLayout.LayoutParams(0,-2,1));page.addView(titleActions);
+            page.addView(label("Untimed local practice",14));
+        }
+        page.addView(label(family==ExtraPracticeWire.Family.TIGER_TRAP?
+            "Move one goat from a pile or single stone to an empty adjacent point. Trap both tigers before the turns run out.":family==ExtraPracticeWire.Family.TERHUCHU?
             "Step or leap across one opposing stone. Each move ends the turn.":
             "Leap over opposing stones. Capture when possible; keep leaping with the same stone.",16));
         LinearLayout levels=new LinearLayout(this);
         beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));medium=button("Medium",()->propose("medium"));
         levels.addView(beginner,new LinearLayout.LayoutParams(0,-2,1));levels.addView(easy,new LinearLayout.LayoutParams(0,-2,1));
-        levels.addView(medium,new LinearLayout.LayoutParams(0,-2,1));page.addView(levels);
+        levels.addView(medium,new LinearLayout.LayoutParams(0,-2,1));medium.setVisibility(family.supports("medium")?View.VISIBLE:View.GONE);page.addView(levels);
         goal=label("",18);page.addView(goal);
         status=label("Restoring saved practice…",16);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(status);
         reload=button("Reload saved practice",this::restore);page.addView(reload);
@@ -65,11 +73,20 @@ public final class LeapPracticeActivity extends Activity {
         page.addView(button("Return to Sarvatobhadra",this::finish));
         ExtraPracticeWire wire=new ExtraPracticeWire();
         coordinator=new LeapPracticeCoordinator(family,wire,ExtraPracticeAtomicFile.openPrivate(getNoBackupFilesDir(),family,wire));restore();
+        if(family==ExtraPracticeWire.Family.TIGER_TRAP)RegionalPracticeRuleDialog.firstEncounter(this,family);
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView label(String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setPadding(0,dp(5),0,dp(5));return t;}
     private Button button(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());return b;}
     private void restore(){if(!busy){visible=null;selected=-1;run("Restoring saved practice…",true,coordinator::reload);}}
+    private void confirmRestart(){
+        if(busy||visible==null||visible.session==null||family!=ExtraPracticeWire.Family.TIGER_TRAP)return;
+        new AlertDialog.Builder(this).setTitle("Restart this puzzle?")
+            .setMessage("Your moves will be cleared. The same starting board and turn limit will remain.")
+            .setNegativeButton("Keep playing",null).setPositiveButton("Restart",(d,w)->{
+                if(!busy&&visible!=null&&visible.session!=null)run("Restarting…",true,()->coordinator.restart(true));
+            }).show();
+    }
     private void propose(String band){
         if(busy||visible==null||!visible.canStart())return;
         if(!visible.needsReplacementConfirmation()){start(band,false);return;}
@@ -125,7 +142,8 @@ public final class LeapPracticeActivity extends Activity {
     }
     private void render(){
         boolean enabled=!busy&&visible!=null&&visible.canStart(),has=visible!=null&&visible.session!=null;
-        beginner.setEnabled(enabled);easy.setEnabled(enabled);medium.setEnabled(enabled);reload.setEnabled(!busy);
+        if(restart!=null)restart.setEnabled(!busy&&has);
+        beginner.setEnabled(enabled);easy.setEnabled(enabled);medium.setEnabled(enabled&&family.supports("medium"));reload.setEnabled(!busy);
         reload.setVisibility(visible==null||visible.status!=LeapPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         board.setVisibility(has?View.VISIBLE:View.GONE);choices.setVisibility(has?View.VISIBLE:View.GONE);
         goal.setVisibility(has?View.VISIBLE:View.GONE);undo.setVisibility(has?View.VISIBLE:View.GONE);
@@ -135,8 +153,8 @@ public final class LeapPracticeActivity extends Activity {
         guide=has?new LeapBoardGuide(visible.session.board):null;board.invalidate();
         if(!has)return;
         ExtraPracticeBoard b=visible.session.board;
-        goal.setText("Leave at most "+b.leap.losingCount+" opposing stones or leave your opponent with no legal move · "+b.remaining+" turns left");
-        board.setContentDescription("Numbered capture board, "+b.player().length+" of your stones, "+b.defender().length+" opposing stones. The board guide describes every point, stone and drawn connection. Use the legal move buttons to play.");
+        goal.setText(family==ExtraPracticeWire.Family.TIGER_TRAP?"Trap both tigers · "+b.remaining+" turns left":"Leave at most "+b.leap.losingCount+" opposing stones or leave your opponent with no legal move · "+b.remaining+" turns left");
+        board.setContentDescription((family==ExtraPracticeWire.Family.TIGER_TRAP?"Numbered tiger trap board, "+java.util.Arrays.stream(b.pits()).sum()+" goats and two tigers.":"Numbered capture board, "+b.player().length+" of your stones, "+b.defender().length+" opposing stones.")+" The board guide describes every point, stone and drawn connection. Use the legal move buttons to play.");
         guideToggle.setText(showBoardGuide?"Hide board guide":"Show board guide: "+guide.pointCount()+" points");
         if(showBoardGuide){
             guideRows.addView(label("Board guide · point numbers match the board and move controls. Drawn connections are not necessarily legal moves.",16));
@@ -184,6 +202,10 @@ public final class LeapPracticeActivity extends Activity {
                 paint.setColor(i!=selected&&(mine||theirs)?0xffffffff:0xff39250e);
                 paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(dp(10));
                 canvas.drawText(Integer.toString(i+1),cx,cy-(paint.ascent()+paint.descent())/2,paint);
+                if(family==ExtraPracticeWire.Family.TIGER_TRAP&&(mine||theirs)){
+                    paint.setColor(0xff39250e);paint.setTextSize(dp(10));
+                    canvas.drawText(mine?Integer.toString(b.pits()[i])+"G":"T",cx,cy+dp(20),paint);
+                }
             }
         }
         @Override public boolean onTouchEvent(MotionEvent event){

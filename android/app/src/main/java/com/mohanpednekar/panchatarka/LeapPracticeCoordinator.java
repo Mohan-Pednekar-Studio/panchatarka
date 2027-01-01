@@ -25,7 +25,7 @@ final class LeapPracticeCoordinator {
     private ExtraPracticeStore.Observation committed;
 
     LeapPracticeCoordinator(ExtraPracticeWire.Family family,ExtraPracticeWire wire,ExtraPracticeStore store) {
-        if((family==null||!family.leap())||
+        if((family==null||!family.typedMoves())||
             wire==null||store==null||!store.ownsFamily(family))
             throw new IllegalArgumentException("Missing or mismatched tactical practice boundary");
         this.family=family;this.wire=wire;this.store=store;
@@ -57,6 +57,12 @@ final class LeapPracticeCoordinator {
         ViewState before=snapshot();
         if(!before.canPlay(from,to)) throw new IllegalArgumentException("Unavailable tactical input");
         commit(before.session.hop(from,to));return snapshot();
+    }
+    ViewState restart(boolean confirmed) throws Exception {
+        ViewState before=snapshot();
+        if(!confirmed||!RegionalPracticeRules.supports(family)||before.status!=Status.PLAYABLE)
+            throw new IllegalArgumentException("Confirmed regional restart requires a saved board");
+        commit(before.session.restartRegional());return snapshot();
     }
     ViewState undo() throws Exception {
         ViewState before=snapshot();

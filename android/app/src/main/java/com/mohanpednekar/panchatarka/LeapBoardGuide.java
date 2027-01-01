@@ -49,7 +49,7 @@ final class LeapBoardGuide {
     int pointCount(){return links.size();}
     int[] connections(int point){return links.get(point).stream().mapToInt(Integer::intValue).toArray();}
     static String pointLabel(ExtraPracticeWire.Family family,int point){
-        if(family==null||!family.leap()||point<0||point>=family.pointCount())throw new IllegalArgumentException("Unknown capture point");
+        if(family==null||!family.typedMoves()||point<0||point>=family.pointCount())throw new IllegalArgumentException("Unknown capture point");
         String location;
         if(family==ExtraPracticeWire.Family.PRETWA){
             if(point==0)location="centre";
@@ -71,6 +71,12 @@ final class LeapBoardGuide {
         return "Point "+(point+1)+", "+location;
     }
     String occupant(int point){
+        if(board.family==ExtraPracticeWire.Family.TIGER_TRAP){
+            int goats=board.pits()[point];
+            if(goats>0)return goats+(goats==1?" goat":" goats");
+            if(ExtraPracticeBoard.contains(board.defender(),point))return "tiger";
+            return "empty";
+        }
         if(ExtraPracticeBoard.contains(board.player(),point))return "your stone";
         if(ExtraPracticeBoard.contains(board.defender(),point))return "opposing stone";
         return "empty";
