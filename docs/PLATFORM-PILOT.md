@@ -52,16 +52,61 @@ No ads, Game Center, provider SDK, cloud sync or IAP is linked. Local
 registration, media artwork and native launch/focus are not validated
 merely by source syntax and Linux model tests.
 
-Generate and verify only in an approved Xcode 27 Apple environment:
+## Next source-only compile evidence
+
+The existing signed Dev caller is `testflight.yml` and selects only
+`ios/PanchaTarka.xcodeproj`, scheme `PanchaTarka`, `ios/project.yml` and the
+shared workflow at `f94708a8439c9cb66b80c72b8edef6189c176ba4`. That archive
+uses `generic/platform=iOS` and checks `iphoneos`; merely merging this pilot
+cannot build or install a Mac, TV, Vision or Watch target. The existing iOS
+project has no Watch target/dependency, and the separate pilot Watch target
+has `SKIP_INSTALL: YES`. The Nightly caller also generates only the iOS
+project and runs the fresh iPhone UI test against a pinned signed Dev. Neither
+workflow invokes the pilot. The source-only platform probe below is not
+attached to any workflow, so merging it cannot dispatch a new Mac job.
+
+| Probe | Scheme | Xcode 27 SDK | Unsigned destination |
+|---|---|---|---|
+| `macos` | `PanchaTarkaMac` | `macosx` | `generic/platform=macOS` |
+| `tvos` | `PanchaTarkaTV` | `appletvsimulator` | `generic/platform=tvOS Simulator` |
+| `visionos` | `PanchaTarkaVision` | `xrsimulator` | `generic/platform=visionOS Simulator` |
+| `watchos` | `PanchaTarkaWatch` | `watchsimulator` | `generic/platform=watchOS Simulator` |
+
+After separately reviewed admission, an existing **single centrally granted
+post-merge Mac job** can invoke precisely one selected probe after normal
+primary work, from a **disposable clean checkout** of the exact admitted SHA (a separate checkout within
+the same job if iOS XcodeGen generated untracked plists). The caller verifies
+its lease and attempt; the script checks its SHA, clean checkout, Xcode/SDK
+27 and the empty output directory, rejects a pre-existing ignored pilot project or generated Info.plists, and passes the selected SDK explicitly to XcodeBuild. It does not itself authorize admission.
+XcodeGen generates the ignored project/plists in this disposable checkout;
+compiled output, result bundle and log go outside it. A zero exit from
+XcodeBuild alone is insufficient: the probe requires a fresh nonempty result
+bundle and log, plus a regular nonempty executable Mach-O at the exact
+platform product path. Both product-name settings in the pilot spec are
+`PanchaTarka`, so each expected wrapper is `PanchaTarka.app`, never a scheme
+name or a first-match app. The Mac executable is under
+`DerivedData/Build/Products/Release/PanchaTarka.app/Contents/MacOS/PanchaTarka`;
+for TV, Vision and Watch simulators it is under
+`DerivedData/Build/Products/Release-{appletvsimulator,xrsimulator,watchsimulator}/PanchaTarka.app/PanchaTarka`.
+No symlink in these exact output paths or inside the result bundle is
+accepted. The unsigned compile proof does not claim a runnable device app.
+The script never installs XcodeGen or another tool. It requires the selected
+runner to already have XcodeGen and the relevant SDK available.
 
 ```sh
-cd ios
-xcodegen generate --spec platform-pilot.yml
-xcodebuild -project PanchaTarkaPlatformPilot.xcodeproj -scheme PanchaTarkaMac -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project PanchaTarkaPlatformPilot.xcodeproj -scheme PanchaTarkaTV -destination 'generic/platform=tvOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project PanchaTarkaPlatformPilot.xcodeproj -scheme PanchaTarkaVision -destination 'generic/platform=visionOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project PanchaTarkaPlatformPilot.xcodeproj -scheme PanchaTarkaWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+# Example only inside a separately approved existing admitted job:
+mkdir -p "$RUNNER_TEMP/pancha-macos-compile"
+bash tools/validate-platform-pilot.sh macos "$ADMITTED_SHA" "$RUNNER_TEMP/pancha-macos-compile"
 ```
+
+Do not run probes during PR checks, dispatch them directly, add parallel Mac
+jobs, or alter an in-flight lease. A missing SDK or failed compile must be a
+separate visible pilot failure; it must not erase a successful primary iOS
+receipt or suppress a valid iPhone Nightly. Integration into an existing Mac
+job requires its own exact protected caller/workflow review and approval;
+the current shared signed caller has no platform-probe parameter. The local
+Linux mock tests check arguments and fail-closed behavior only. Native
+compilation, installation and TestFlight availability remain unverified.
 
 Use visible controls on each platform: select both families/levels; focus
 or click a writable cell; enter, undo, clear and check; solve and reopen;
@@ -82,6 +127,16 @@ experience. The provisional watchOS 26 minimum applies only to this new pilot.
 Before distribution, add its reviewed companion embed/settings to the real phone
 project, verify the dedicated watchkitapp identity with signing, and test the
 smallest supported wrist display and Crown with a visible solve.
+
+The Mac, TV and Vision schemes need actual platform-specific icon validation,
+Apple app platform records under the existing bundle identity, suitable
+signing/provisioning and target-specific internal archive/export, upload and
+exact platform membership receipts. Only the iOS `AppIcon.appiconset` is
+present in source; the pilot does not select a platform-specific icon. Watch
+needs the approved iPhone companion embed, dedicated Watch signing identity
+and icon plus archive verification. Compatible iPhone/iPad binaries on Mac
+or Vision are not evidence of native pilot delivery. No platform record,
+credential, signing, capability or group change is made by this probe.
 
 No new Mac workflow or runner reservation is introduced in this pilot.
 After exact source and independent review are green, extend the existing
