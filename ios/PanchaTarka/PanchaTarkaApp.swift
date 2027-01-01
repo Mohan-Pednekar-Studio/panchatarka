@@ -354,6 +354,7 @@ struct SquarePracticeView: View {
 /// The game title uses authored, scalable Roman and Devanagari artwork, not
 /// a system font. Ornament stays in the full brand lockup, outside gameplay.
 struct PanchaBrandTitle: View {
+    var compact = false
     @Environment(\.panchaLaunchLanding) private var launchDestination
     @Environment(\.panchaLaunchDestination) private var destination
     @Environment(\.panchaLaunchTitleHidden) private var launchTitleHidden
@@ -362,18 +363,20 @@ struct PanchaBrandTitle: View {
         VStack(spacing: 4) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
-                    roman.frame(width: 208)
-                    devanagari.frame(width: 104)
+                    roman.frame(width: compact ? 170 : 208)
+                    devanagari.frame(width: compact ? 86 : 104)
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 VStack(spacing: 4) {
-                    roman.frame(maxWidth: 208)
-                    devanagari.frame(maxWidth: 104)
+                    roman.frame(maxWidth: compact ? 170 : 208)
+                    devanagari.frame(maxWidth: compact ? 86 : 104)
                 }
             }
-            Text("Indian Puzzles")
-                .font(.system(.subheadline, design: .serif).weight(.semibold))
-                .foregroundStyle(.secondary)
+            if !compact {
+                Text("Indian Puzzles")
+                    .font(.system(.subheadline, design: .serif).weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("PanchaTarka, पंचतर्क")
