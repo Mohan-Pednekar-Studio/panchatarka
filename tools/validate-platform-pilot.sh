@@ -13,10 +13,10 @@ platform="$1"
 expected="$2"
 output="$3"
 case "$platform" in
-  macos) scheme=PanchaTarkaMac; sdk=macosx; destination='generic/platform=macOS' ;;
-  tvos) scheme=PanchaTarkaTV; sdk=appletvsimulator; destination='generic/platform=tvOS Simulator' ;;
-  visionos) scheme=PanchaTarkaVision; sdk=xrsimulator; destination='generic/platform=visionOS Simulator' ;;
-  watchos) scheme=PanchaTarkaWatch; sdk=watchsimulator; destination='generic/platform=watchOS Simulator' ;;
+  macos) scheme=PanchaTarkaMac; sdk=macosx; destination='generic/platform=macOS'; product_dir=Release; executable_suffix=Contents/MacOS/PanchaTarka ;;
+  tvos) scheme=PanchaTarkaTV; sdk=appletvsimulator; destination='generic/platform=tvOS Simulator'; product_dir=Release-appletvsimulator; executable_suffix=PanchaTarka ;;
+  visionos) scheme=PanchaTarkaVision; sdk=xrsimulator; destination='generic/platform=visionOS Simulator'; product_dir=Release-xrsimulator; executable_suffix=PanchaTarka ;;
+  watchos) scheme=PanchaTarkaWatch; sdk=watchsimulator; destination='generic/platform=watchOS Simulator'; product_dir=Release-watchsimulator; executable_suffix=PanchaTarka ;;
   *) echo 'Unsupported platform' >&2; exit 2 ;;
 esac
 [[ "$expected" =~ ^[0-9a-f]{40}$ ]] || { echo 'Exact admitted SHA required' >&2; exit 2; }
@@ -67,4 +67,44 @@ xcodebuild -project "$project" -scheme "$scheme" \
   -configuration Release -sdk "$sdk" -destination "$destination" \
   -derivedDataPath "$output/DerivedData" -resultBundlePath "$output/platform-compile.xcresult" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee "$output/platform-compile.log"
+# The pilot spec explicitly sets PRODUCT_NAME: PanchaTarka in both the three
+# shared desktop/TV/Vision targets and the separate Watch target. The product
+# is therefore PanchaTarka.app, not the scheme/target's name. A future spec
+# change requires updating this exact product contract, never globbing apps.
+# An apparently successful compiler exit alone is not build evidence.
+# The output directory was empty at admission, and every expected output
+# component must still be contained beneath its original physical path.
+[[ -d "$output" && ! -L "$output" && "$(cd "$output" && pwd -P)" == "$output" ]] || {
+  echo 'Compile output root changed' >&2; exit 1;
+}
+require_real_path() {
+  local relative="$1" current="$output" component
+  # All inputs to this helper are fixed, platform-mapped relative paths.
+  local IFS='/'
+  local -a segments
+  read -r -a segments <<< "$relative"
+  for component in "${segments[@]}"; do
+    current="$current/$component"
+    [[ ! -L "$current" ]] || { echo "Unexpected symlink in compile output: $relative" >&2; exit 1; }
+  done
+}
+result=platform-compile.xcresult
+log=platform-compile.log
+app="DerivedData/Build/Products/$product_dir/PanchaTarka.app"
+binary="$app/$executable_suffix"
+require_real_path "$result"
+require_real_path "$log"
+require_real_path "$binary"
+[[ -d "$output/$result" ]] || { echo 'Fresh result bundle required' >&2; exit 1; }
+result_files="$(find -P "$output/$result" -type f -size +0c -print)" || { echo 'Could not inspect result bundle' >&2; exit 1; }
+result_links="$(find -P "$output/$result" -type l -print)" || { echo 'Could not inspect result bundle links' >&2; exit 1; }
+[[ -n "$result_files" && -z "$result_links" ]] || { echo 'Fresh nonempty non-symlink result bundle required' >&2; exit 1; }
+[[ -f "$output/$log" && -s "$output/$log" ]] || { echo 'Fresh nonempty compile log required' >&2; exit 1; }
+[[ -d "$output/$app" && -f "$output/$binary" && -s "$output/$binary" && -x "$output/$binary" ]] || {
+  echo 'Expected nonempty app executable missing' >&2; exit 1;
+}
+case "$(file -b "$output/$binary")" in
+  *Mach-O*executable*) ;;
+  *) echo 'Expected Mach-O executable missing' >&2; exit 1 ;;
+esac
 printf 'Unsigned %s compile only: %s (%s SDK %s). No delivery or device claim.\n' "$platform" "$expected" "$sdk" "$sdk_version"

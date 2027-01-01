@@ -79,7 +79,17 @@ the same job if iOS XcodeGen generated untracked plists). The caller verifies
 its lease and attempt; the script checks its SHA, clean checkout, Xcode/SDK
 27 and the empty output directory, rejects a pre-existing ignored pilot project or generated Info.plists, and passes the selected SDK explicitly to XcodeBuild. It does not itself authorize admission.
 XcodeGen generates the ignored project/plists in this disposable checkout;
-compiled output, result bundle and log go outside it.
+compiled output, result bundle and log go outside it. A zero exit from
+XcodeBuild alone is insufficient: the probe requires a fresh nonempty result
+bundle and log, plus a regular nonempty executable Mach-O at the exact
+platform product path. Both product-name settings in the pilot spec are
+`PanchaTarka`, so each expected wrapper is `PanchaTarka.app`, never a scheme
+name or a first-match app. The Mac executable is under
+`DerivedData/Build/Products/Release/PanchaTarka.app/Contents/MacOS/PanchaTarka`;
+for TV, Vision and Watch simulators it is under
+`DerivedData/Build/Products/Release-{appletvsimulator,xrsimulator,watchsimulator}/PanchaTarka.app/PanchaTarka`.
+No symlink in these exact output paths or inside the result bundle is
+accepted. The unsigned compile proof does not claim a runnable device app.
 The script never installs XcodeGen or another tool. It requires the selected
 runner to already have XcodeGen and the relevant SDK available.
 

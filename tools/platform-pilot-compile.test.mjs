@@ -18,8 +18,62 @@ function fixture(){
   stub('uname','printf "%s\\n" "${FAKE_OS:-Darwin}"');
   stub('xcodegen','printf "xcodegen %s\\n" "$*" >> "$FAKE_LOG"; if [[ ${FAKE_NO_PROJECT:-0} != 1 ]]; then mkdir -p PanchaTarkaPlatformPilot.xcodeproj; touch PanchaTarkaPlatformPilot.xcodeproj/project.pbxproj; fi');
   stub('xcrun','printf "xcrun %s\\n" "$*" >> "$FAKE_LOG"; printf "%s\\n" "${FAKE_SDK:-27.0}"');
-  stub('xcodebuild','printf "xcodebuild %s\\n" "$*" >> "$FAKE_LOG"; if [[ "$1" == -version ]]; then printf "Xcode %s\\nBuild version test\\n" "${FAKE_XCODE:-27.0}"; exit; fi; exit "${FAKE_BUILD_EXIT:-0}"');
-  const env={...process.env,PATH:bin+':'+process.env.PATH,FAKE_LOG:log};
+  stub('xcodebuild',String.raw`printf "xcodebuild %s\n" "$*" >> "$FAKE_LOG"
+if [[ "$1" == -version ]]; then printf "Xcode %s\nBuild version test\n" "$FAKE_XCODE"; exit; fi
+[[ "$FAKE_BUILD_EXIT" == 0 ]] || exit "$FAKE_BUILD_EXIT"
+sdk= dd= result=
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -sdk) sdk="$2"; shift ;;
+    -derivedDataPath) dd="$2"; shift ;;
+    -resultBundlePath) result="$2"; shift ;;
+  esac
+  shift
+done
+case "$sdk" in
+  macosx) release=Release; suffix=Contents/MacOS/PanchaTarka ;;
+  appletvsimulator) release=Release-appletvsimulator; suffix=PanchaTarka ;;
+  xrsimulator) release=Release-xrsimulator; suffix=PanchaTarka ;;
+  watchsimulator) release=Release-watchsimulator; suffix=PanchaTarka ;;
+  *) exit 80 ;;
+esac
+mode="$FAKE_ARTIFACT_MODE"
+[[ "$mode" != no-artifacts ]] || { printf 'mock xcodebuild exit 0\n'; exit 0; }
+[[ "$mode" != wrong-release ]] || release=Release-other
+product=PanchaTarka.app
+[[ "$mode" != wrong-product ]] || product=Wrong.app
+[[ "$mode" != wrong-executable ]] || suffix=Wrong
+mkdir -p "$FAKE_ESCAPE"
+if [[ "$mode" == parent-link ]]; then ln -s "$FAKE_ESCAPE" "$dd"; fi
+if [[ "$mode" == result-link ]]; then
+  mkdir -p "$FAKE_ESCAPE/result"; printf 'result' > "$FAKE_ESCAPE/result/Info.plist"; ln -s "$FAKE_ESCAPE/result" "$result"
+elif [[ "$mode" != missing-result ]]; then
+  mkdir -p "$result"
+  if [[ "$mode" == zero-result ]]; then touch "$result/Info.plist"; elif [[ "$mode" != empty-result ]]; then printf 'mock result' > "$result/Info.plist"; fi
+  if [[ "$mode" == result-member-link ]]; then ln -s "$result/Info.plist" "$result/linked"; fi
+fi
+app="$dd/Build/Products/$release/$product"
+if [[ "$mode" == app-link ]]; then
+  mkdir -p "$(dirname "$app")" "$FAKE_ESCAPE/app"; ln -s "$FAKE_ESCAPE/app" "$app"
+fi
+binary="$app/$suffix"
+if [[ "$mode" != missing-binary ]]; then
+  mkdir -p "$(dirname "$binary")"
+  case "$mode" in
+    empty-binary) touch "$binary" ;;
+    text-binary) printf 'not a Mach-O' > "$binary" ;;
+    binary-link) printf 'fake' > "$FAKE_ESCAPE/other"; ln -s "$FAKE_ESCAPE/other" "$binary" ;;
+    *) # A minimal arm64 Mach-O executable-header fixture, not a runnable app.
+       printf '\317\372\355\376\014\000\000\001\000\000\000\000\002\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' > "$binary" ;;
+  esac
+  chmod 755 "$binary"
+fi
+if [[ "$mode" == log-link ]]; then
+  printf 'log' > "$FAKE_ESCAPE/log"; rm -f "$(dirname "$result")/platform-compile.log"; ln -s "$FAKE_ESCAPE/log" "$(dirname "$result")/platform-compile.log"
+fi
+[[ "$mode" == empty-log ]] || printf 'Mock compiler output\n'
+exit 0`);
+  const env={...process.env,PATH:bin+':'+process.env.PATH,FAKE_LOG:log,FAKE_ESCAPE:join(temp,'escape'),FAKE_XCODE:'27.0',FAKE_BUILD_EXIT:'0',FAKE_ARTIFACT_MODE:'ok'};
   const run=(platform,revision=sha,settings={},output=out)=>spawnSync('bash',[join(repo,'tools','validate-platform-pilot.sh'),platform,revision,output],{cwd:repo,encoding:'utf8',env:{...env,...settings}});
   const commands=()=>{try{return readFileSync(log,'utf8')}catch{return '';}};
   return {temp,repo,out,sha,run,commands,cleanup:()=>rmSync(temp,{recursive:true,force:true})};
@@ -33,6 +87,11 @@ test('source-only compile maps one explicit platform to exact SDK and scheme wit
       assert.ok(command.includes('xcodegen generate --spec platform-pilot.yml'));assert.ok(command.includes('CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build'));
       assert.match(result.stdout,/No delivery or device claim/);assert.doesNotMatch(command,/archive|exportArchive|simctl|upload|signingStyle/);
       assert.equal(command.split('\n').filter(line=>line.includes('-scheme ')).length,1);
+      const release=platform==='macos'?'Release':'Release-'+sdk;
+      const binary=join(f.out,'DerivedData','Build','Products',release,'PanchaTarka.app',...(platform==='macos'?['Contents','MacOS']:[]),'PanchaTarka');
+      assert.equal(readFileSync(binary).subarray(0,4).toString('hex'),'cffaedfe');
+      assert.ok(readFileSync(join(f.out,'platform-compile.xcresult','Info.plist')).length>0);
+      assert.ok(readFileSync(join(f.out,'platform-compile.log')).length>0);
     }finally{f.cleanup();}
   }
 });
@@ -77,4 +136,15 @@ test('ignored pre-existing project and generated plists fail before SDK/build',(
       const result=f.run('macos');assert.notEqual(result.status,0);assert.match(result.stderr,/Disposable checkout/);assert.equal(f.commands(),'');
     }finally{f.cleanup();}
   }
+});
+
+
+test('successful exit without exact fresh result, log and platform Mach-O fails closed',()=>{
+  for(const mode of ['no-artifacts','missing-result','empty-result','zero-result','result-link','result-member-link','missing-binary','wrong-product','wrong-release','wrong-executable','empty-binary','text-binary','binary-link','app-link','parent-link','empty-log','log-link']){
+    const f=fixture();try{const result=f.run('macos',f.sha,{FAKE_ARTIFACT_MODE:mode});assert.notEqual(result.status,0,mode+': '+result.stdout);assert.doesNotMatch(result.stdout,/compile only:/,mode);assert.ok(f.commands().includes('-scheme PanchaTarkaMac'),mode);}finally{f.cleanup();}
+  }
+});
+test('exact app expectation is bound to both source product name settings, not scheme names',()=>{
+  const spec=read('ios/platform-pilot.yml');assert.deepEqual([...spec.matchAll(/^\s+PRODUCT_NAME: (.+)$/gm)].map(x=>x[1]),['PanchaTarka','PanchaTarka']);
+  assert.match(read('tools/validate-platform-pilot.sh'),/Products\/\$product_dir\/PanchaTarka.app/);
 });
