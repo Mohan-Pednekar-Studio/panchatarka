@@ -26,6 +26,8 @@ struct PanchaNotes: Codable, Equatable, Sendable {
 
     mutating func clear(_ cell: Int) { marks[cell] = nil }
 
+    mutating func clearAll() { marks = [:] }
+
     /// Marks saved for another board are ignored, not carried over.
     static func load(key: String, puzzle: String, from defaults: UserDefaults = .standard) -> Self {
         guard let data = defaults.data(forKey: key),

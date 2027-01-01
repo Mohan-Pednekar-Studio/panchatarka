@@ -9,6 +9,11 @@ struct MillPracticeView:View {
     @State private var restoreFailed=false
     @State private var confirmNew=false
     @State private var rules=false
+    @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var boardID: String? {
+        game.map { "\($0.session.puzzle.difficulty.rawValue)-\($0.session.puzzle.seed)" }
+    }
     @State private var opened=false
     @State private var token=UUID()
     @Environment(\.colorScheme) private var scheme
@@ -22,6 +27,8 @@ struct MillPracticeView:View {
             PanchaPuzzleHeader(family: .mill, subtitle: "Nine Men’s Morris · placement tactics") {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(loading || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         request(game.session.puzzle.difficulty)
                     }.disabled(loading)
@@ -38,7 +45,8 @@ struct MillPracticeView:View {
             if let game{
                 PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "No mill formed" : "Form a mill",
                                  detail: "\(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s") left")
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 if game.session.status == .won { PanchaSolvedCard(next: { request(game.session.puzzle.difficulty) }) }
                 HStack{Label("Your stones",systemImage:"circle.circle").foregroundStyle(gold);Spacer();Label("Opponent",systemImage:"diamond.circle")}.font(.subheadline)
                 if game.session.status == .playing {
@@ -51,13 +59,14 @@ struct MillPracticeView:View {
                         }label:{Label("Select intersection",systemImage:"hand.point.up.left").frame(minHeight:44)}
                             .disabled(loading)
                     }
+                    .disabled(clock.paused)
                 }else if game.session.status == .failed{
                     Text("Not this one. Tap Undo.").font(.headline)
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                         guard var next=self.game,next.undo() else{return};self.game=next;save()
-                    }.disabled(!game.canUndo || loading)
+                    }.disabled(!game.canUndo || loading || clock.paused)
                     PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
                         .disabled(game.session.status == .won || loading)
                 }
@@ -70,6 +79,9 @@ struct MillPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(difficulty)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaClock($clock, family: .mill, puzzle: boardID,
+                         moves: game?.inputs, solved: game?.session.status == .won, restarts: restarts, covered: rules)
+            .panchaFirstRules(.mill, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
                     ScrollView{
@@ -162,6 +174,10 @@ struct MillPracticeView:View {
     private func applyHint(_ move:LocalDailyMove){
         guard case .mill(let point)=move else{return}
         place(point)
+    }
+    private func restart(){
+        guard !loading,game != nil else{return}
+        game?.restart();restarts += 1;save()
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}

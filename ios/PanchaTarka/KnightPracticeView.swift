@@ -16,6 +16,11 @@ struct KnightPracticeView:View {
     @State private var notes=PanchaNotes(puzzle:"")
     @State private var confirmNew=false
     @State private var rules=false
+    @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var boardID: String? {
+        game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
+    }
     @State private var opened=false
     @State private var generation=UUID()
     @Environment(\.colorScheme) private var scheme
@@ -31,9 +36,12 @@ struct KnightPracticeView:View {
                     if !game.solved {
                         PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
                             checking.toggle()
+                            if checking, clock.paused { clock.play(at: Date()) }
                         }.disabled(busy)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(busy || game.solved || (!game.hasProgress && notes.isEmpty))
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
                     }.disabled(busy)
@@ -49,21 +57,22 @@ struct KnightPracticeView:View {
             }
             if let game {
                 boardStatus(game)
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 if game.solved { PanchaSolvedCard(next: { propose(game.puzzle.difficulty) }) }
                 if !game.solved {
-                    keypad(game)
+                    keypad(game).disabled(clock.paused)
                     Text(checking ? (game.conflicts.isEmpty ? "No rule conflicts so far.":"Review the marked squares.") : "Choose a number and place it on an empty square.")
                         .font(.subheadline).multilineTextAlignment(.center)
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                         if self.game?.undo()==true{checking=false;chosen=nil;selectedCell=nil;save()}
-                    }.disabled(!game.canUndo || busy)
+                    }.disabled(!game.canUndo || busy || clock.paused)
                     PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
-                        .disabled(selectedCell==nil || busy)
+                        .disabled(selectedCell==nil || busy || clock.paused)
                     PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
-                        .disabled(game.solved || busy)
+                        .disabled(game.solved || busy || clock.paused)
                     PanchaHintTool(next: hint, apply: applyHint)
                         .disabled(game.solved || busy)
                 }
@@ -77,6 +86,9 @@ struct KnightPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(level)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .panchaClock($clock, family: .knight, puzzle: boardID,
+                         moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: rules)
+            .panchaFirstRules(.knight, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
                     ScrollView{
@@ -181,6 +193,7 @@ struct KnightPracticeView:View {
                     }
                 }.frame(minHeight:44).disabled(busy || game.solved)
             }
+            .disabled(clock.paused)
         }
     }
     private func selectionContext(_ game: KnightPracticeState) -> String {
@@ -218,6 +231,11 @@ struct KnightPracticeView:View {
     private func applyHint(_ move:LocalDailyMove){
         guard !busy,case .knightEnter(let index,let value)=move,game?.enter(value,at:index)==true else{return}
         notes.clear(index);saveNotes();chosen=nil;selectedCell=index;checking=false;save()
+    }
+    private func restart(){
+        guard !busy,game != nil else{return}
+        game?.restart();restarts += 1;notes.clearAll();saveNotes()
+        chosen=nil;selectedCell=nil;checking=false;save()
     }
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}

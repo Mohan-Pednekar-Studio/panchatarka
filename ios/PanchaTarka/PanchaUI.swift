@@ -120,6 +120,38 @@ struct PanchaHeaderTool: View {
     }
 }
 
+/// Restart sits next to How to play. It asks first, because it takes out
+/// every move on the board.
+struct PanchaRestartTool: View {
+    private let restart: () -> Void
+    @State private var asking = false
+
+    init(restart: @escaping () -> Void) { self.restart = restart }
+
+    var body: some View {
+        PanchaHeaderTool(symbol: "arrow.counterclockwise", label: "Restart") { asking = true }
+            .confirmationDialog("Restart this puzzle?", isPresented: $asking, titleVisibility: .visible) {
+                Button("Restart", role: .destructive) {
+                    PanchaFeel.play(.destructive)
+                    restart()
+                }
+                Button("Keep playing", role: .cancel) {}
+            } message: { Text("Your moves will be taken out. The puzzle stays the same.") }
+    }
+}
+
+extension View {
+    /// How to play opens by itself the first time a player meets a puzzle type.
+    func panchaFirstRules(_ family: PracticeFamily, isPresented: Binding<Bool>) -> some View {
+        onAppear {
+            let key = "panchatarka.rules.seen.\(family.rawValue).v1"
+            guard !UserDefaults.standard.bool(forKey: key) else { return }
+            UserDefaults.standard.set(true, forKey: key)
+            isPresented.wrappedValue = true
+        }
+    }
+}
+
 /// A play tool under the board: icon over caption, sharing the row equally.
 struct PanchaTool: View {
     let title: String

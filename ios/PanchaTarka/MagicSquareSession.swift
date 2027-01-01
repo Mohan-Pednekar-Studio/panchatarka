@@ -55,6 +55,10 @@ struct MagicSquareSession: Sendable {
         entries[index] = value
         return true
     }
+    mutating func restart() {
+        entries = puzzle.startEntries
+        history = []
+    }
     mutating func undo() {
         guard canUndo, let last = history.popLast() else { return }
         entries = last

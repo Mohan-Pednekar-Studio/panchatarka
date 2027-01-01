@@ -28,6 +28,8 @@ struct SeedCapturePracticeState: PracticeGame {
               difficulty: session.puzzle.difficulty, seed: session.puzzle.seed, inputs: inputs)
     }
     var level: Difficulty { session.puzzle.difficulty }
+    var seed: UInt64 { session.puzzle.seed }
+    mutating func restart() { self = Self(puzzle: session.puzzle) }
     var solved: Bool { session.status == .won }
     var failed: Bool { session.status == .failed }
     var hasProgress: Bool { !inputs.isEmpty && !solved }

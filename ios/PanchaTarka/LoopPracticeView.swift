@@ -11,6 +11,11 @@ struct LoopPracticeView:View {
     @State private var brokenSave=false
     @State private var confirmNew=false
     @State private var showRules=false
+    @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var boardID: String? {
+        game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
+    }
     @State private var opened=false
     @State private var generation=UUID()
     @Environment(\.colorScheme) private var scheme
@@ -24,6 +29,8 @@ struct LoopPracticeView:View {
             PanchaPuzzleHeader(family: .loop, title: "Pulli Kolam-inspired") {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(pending || game.solved || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
                     }.disabled(pending)
@@ -44,7 +51,8 @@ struct LoopPracticeView:View {
                     Spacer()
                     if !game.solved {Text("\(game.decided)/\(game.links.count) gaps").monospacedDigit()}
                 }
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
                     .font(.subheadline).multilineTextAlignment(.center)
                 if game.solved {
@@ -52,7 +60,7 @@ struct LoopPracticeView:View {
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                        .disabled(!game.canUndo || pending)
+                        .disabled(!game.canUndo || pending || clock.paused)
                     PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
                         .disabled(game.solved || pending)
                 }
@@ -68,6 +76,9 @@ struct LoopPracticeView:View {
             Button("Start new puzzle",role:.destructive){load(level)}
             Button("Keep playing",role:.cancel){}
         }message:{Text("Your board will be replaced only when a new puzzle is ready.")}
+        .panchaClock($clock, family: .loop, puzzle: boardID,
+                     moves: game?.links, solved: game?.solved == true, restarts: restarts, covered: showRules)
+        .panchaFirstRules(.loop, isPresented: $showRules)
         .sheet(isPresented:$showRules){
             NavigationStack{
                 ScrollView{
@@ -158,6 +169,11 @@ struct LoopPracticeView:View {
     }
     private func editUndo() {
         guard !pending,game?.undo()==true else{return}
+        save()
+    }
+    private func restart() {
+        guard !pending, game != nil else { return }
+        game?.restart();restarts += 1
         save()
     }
     private func save(){

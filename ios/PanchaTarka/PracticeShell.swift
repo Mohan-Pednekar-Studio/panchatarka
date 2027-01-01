@@ -25,6 +25,9 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
     @State private var showRules = false
     @State private var opened = false
     @State private var generation = UUID()
+    @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var boardID: String? { game.map { "\($0.level.rawValue)-\($0.seed)" } }
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: PanchaPalette { PanchaPalette(scheme) }
@@ -34,6 +37,8 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
             PanchaPuzzleHeader(family: family) {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
+                    PanchaRestartTool { restart() }
+                        .disabled(pending || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.level)
                     }.disabled(pending)
@@ -62,12 +67,16 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
             Button("Start new puzzle", role: .destructive) { load(level) }
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
+        .panchaClock($clock, family: family, puzzle: boardID, moves: game?.snapshot,
+                     solved: game?.solved == true, restarts: restarts, covered: showRules)
+        .panchaFirstRules(family, isPresented: $showRules)
         .sheet(isPresented: $showRules) { rules }
     }
 
     @ViewBuilder private func content(_ state: Game) -> some View {
         PanchaStatusCard(title: state.statusTitle, detail: state.statusDetail)
-        board(state, PracticeTurn(busy: pending, play: play))
+        PanchaClockBar(clock: $clock)
+        board(state, PracticeTurn(busy: pending, play: play)).panchaPaused($clock)
         if state.solved {
             PanchaSolvedCard(next: { propose(state.level) })
         } else if state.failed {
@@ -75,7 +84,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
         }
         HStack(spacing: 10) {
             PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                .disabled(!state.canUndo || pending)
+                .disabled(!state.canUndo || pending || clock.paused)
             PanchaHintTool(next: { self.game?.hint }, apply: play)
                 .disabled(state.solved || pending)
         }
@@ -99,6 +108,13 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
         if reduceMotion { game = next } else { withAnimation(.easeInOut(duration: 0.22)) { game = next } }
         save()
         PanchaFeel.playLanded(move)
+    }
+    private func restart() {
+        guard !pending, var next = game else { return }
+        next.restart()
+        game = next
+        restarts += 1
+        save()
     }
     private func editUndo() {
         guard !pending, var next = game, next.undo() else { return }

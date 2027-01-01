@@ -6,6 +6,7 @@ protocol PracticeGame: Sendable {
     associatedtype Snapshot: Codable, Equatable, Sendable
     var snapshot: Snapshot { get }
     var level: Difficulty { get }
+    var seed: UInt64 { get }
     var solved: Bool { get }
     var failed: Bool { get }
     var hasProgress: Bool { get }
@@ -18,6 +19,8 @@ protocol PracticeGame: Sendable {
     /// False, with nothing changed, if the move is not legal here.
     mutating func apply(_ move: LocalDailyMove) -> Bool
     mutating func undo() -> Bool
+    /// The same puzzle from its start.
+    mutating func restart()
 }
 
 /// A move from one point to another.

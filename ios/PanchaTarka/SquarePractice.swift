@@ -72,6 +72,12 @@ enum SquarePractice: Sendable {
         case .pandiagonal(var x): let changed=x.enter(value,at:index);self = .pandiagonal(x);return changed
         }
     }
+    mutating func restart() {
+        switch self {
+        case .magic(var x): x.restart();self = .magic(x)
+        case .pandiagonal(var x): x.restart();self = .pandiagonal(x)
+        }
+    }
     mutating func undo() {
         switch self {
         case .magic(var x): x.undo();self = .magic(x)

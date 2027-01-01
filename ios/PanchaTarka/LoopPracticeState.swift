@@ -44,6 +44,7 @@ struct LoopPracticeState:Sendable {
         guard editable(edge) else{return false}
         return set(links[edge]==nil ? true:links[edge]==true ? false:nil,at:edge)
     }
+    mutating func restart() {links=puzzle.fixed;history=[]}
     @discardableResult
     mutating func undo()->Bool {
         guard canUndo,let last=history.popLast() else{return false}

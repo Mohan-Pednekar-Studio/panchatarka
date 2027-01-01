@@ -34,6 +34,9 @@ struct SquarePracticeView: View {
     @State private var requestedDifficulty: Difficulty = .beginner
     @State private var confirmNew = false
     @State private var showRules = false
+    @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var entry: PracticeFamily { family == .magic ? .magic : .pandiagonal }
     @State private var started = false
     @Environment(\.colorScheme) private var scheme
 
@@ -55,17 +58,21 @@ struct SquarePracticeView: View {
                         .buttonStyle(.borderedProminent).tint(forest)
                 }
                 if let session {
-                    board(session).id(session.id)
+                    PanchaClockBar(clock: $clock)
+                    board(session).id(session.id).panchaPaused($clock)
                     if family == .pandiagonal { diagonalControl }
                     if session.solved {
                         PanchaSolvedCard(next: { request(session.difficulty) })
                     } else {
-                        keypad(session)
+                        keypad(session).disabled(clock.paused)
                         controls(session)
                     }
                 }
             }
         }
+        .panchaClock($clock, family: entry, puzzle: session?.id,
+                     moves: session?.entries, solved: session?.solved == true, restarts: restarts, covered: showRules)
+        .panchaFirstRules(entry, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
             NavigationStack {
                 ScrollView {
@@ -93,6 +100,17 @@ struct SquarePracticeView: View {
         }
     }
 
+    private func restart() {
+        guard !pending, session != nil else { return }
+        session?.restart()
+        restarts += 1
+        notes.clearAll()
+        saveNotes()
+        selected = nil
+        checking = false
+        save()
+    }
+
     private var rulesText: String {
         let goal = family == .magic
             ? "Use every number once. Each row, column and diagonal totals the target above the board."
@@ -109,9 +127,12 @@ struct SquarePracticeView: View {
                     if !session.solved {
                         PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
                             checking.toggle()
+                            if checking, clock.paused { clock.play(at: Date()) }
                         }.disabled(pending)
                     }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
+                    PanchaRestartTool { restart() }
+                        .disabled(pending || session.solved || (!session.hasProgress && notes.isEmpty))
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         request(session.difficulty)
                     }.disabled(pending)
@@ -229,11 +250,11 @@ struct SquarePracticeView: View {
             PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                 session?.undo(); checking = false; save()
             }
-            .disabled(!game.canUndo || pending)
+            .disabled(!game.canUndo || pending || clock.paused)
             PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
-                .disabled(selected == nil || pending)
+                .disabled(selected == nil || pending || clock.paused)
             PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
-                .disabled(pending)
+                .disabled(pending || clock.paused)
             PanchaHintTool(next: hint, apply: applyHint)
                 .disabled(game.solved || pending)
         }

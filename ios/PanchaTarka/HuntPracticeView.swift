@@ -12,6 +12,11 @@ struct HuntPracticeView: View {
     @State private var restoreError = false
     @State private var confirmNew = false
     @State private var showRules = false
+    @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var boardID: String? {
+        practice.map { "\($0.session.puzzle.difficulty.rawValue)-\($0.session.puzzle.seed)" }
+    }
     @State private var initialOpened = false
     @State private var generation = UUID()
     @State private var notice: String?
@@ -26,6 +31,8 @@ struct HuntPracticeView: View {
             PanchaPuzzleHeader(family: .hunt, subtitle: "Goat & Tiger · Tactical practice") {
                 if let game=practice {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules=true }
+                    PanchaRestartTool { restart() }
+                        .disabled(busy || !(practice?.hasProgress ?? false) || practice?.session.status == .won)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.session.puzzle.difficulty)
                     }.disabled(busy)
@@ -43,7 +50,8 @@ struct HuntPracticeView: View {
             if let game=practice {
                 PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat",
                                  detail: "\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s") left")
-                board(game)
+                PanchaClockBar(clock: $clock)
+                board(game).panchaPaused($clock)
                 if game.session.status == .won { PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) }) }
                 if game.session.status == .playing {
                     Text(notice ?? "Tap a tiger, then an empty point.").font(.subheadline).multilineTextAlignment(.center)
@@ -70,10 +78,11 @@ struct HuntPracticeView: View {
                             }
                         }
                     }
+                    .disabled(clock.paused)
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
-                        .disabled(!game.canUndo || busy)
+                        .disabled(!game.canUndo || busy || clock.paused)
                     PanchaHintTool(next: { practice?.hint }, apply: applyHint)
                         .disabled(game.session.status == .won || busy)
                 }
@@ -92,6 +101,9 @@ struct HuntPracticeView: View {
             Button("Start new puzzle",role:.destructive) { load(level) }
             Button("Keep playing",role:.cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
+        .panchaClock($clock, family: .hunt, puzzle: boardID,
+                     moves: practice?.inputs, solved: practice?.session.status == .won, restarts: restarts, covered: showRules)
+        .panchaFirstRules(.hunt, isPresented: $showRules)
         .sheet(isPresented:$showRules) {
             NavigationStack {
                 ScrollView {
@@ -170,6 +182,13 @@ struct HuntPracticeView: View {
     private func applyHint(_ move:LocalDailyMove) {
         guard case .hunt(let from, let to)=move else{return}
         perform(from:from,to:to)
+    }
+    private func restart() {
+        guard !busy, practice != nil else { return }
+        practice?.restart();restarts += 1
+        selected = nil
+        notice = nil
+        save()
     }
     private func save() {
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}

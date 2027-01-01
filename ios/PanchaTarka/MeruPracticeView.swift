@@ -12,6 +12,11 @@ struct MeruPracticeView: View {
     @State private var brokenSave = false
     @State private var confirmNew = false
     @State private var showRules = false
+    @State private var clock = PracticeClock(puzzle: "")
+    @State private var restarts = 0
+    private var boardID: String? {
+        game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
+    }
     @State private var opened = false
     @State private var generation = UUID()
     @Environment(\.colorScheme) private var scheme
@@ -22,6 +27,8 @@ struct MeruPracticeView: View {
             PanchaPuzzleHeader(family: .meru) {
                 if let game {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
+                    PanchaRestartTool { restart() }
+                        .disabled(pending || game.solved || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
                     }.disabled(pending)
@@ -42,17 +49,18 @@ struct MeruPracticeView: View {
                     Spacer()
                     if !game.solved { Text("\(game.filled)/\(game.entries.count) stones").monospacedDigit() }
                 }
-                pyramid(game)
+                PanchaClockBar(clock: $clock)
+                pyramid(game).panchaPaused($clock)
                 Text(game.solved ? "Every stone is the sum of the two it rests on." : "Each stone is the sum of the two stones below it. Tap an empty stone, then type its number.")
                     .font(.subheadline).multilineTextAlignment(.center)
                 if game.solved {
                     PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
                 } else {
-                    keypad(game)
+                    keypad(game).disabled(clock.paused)
                 }
                 HStack(spacing: 10) {
                     PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                        .disabled(!game.canUndo || pending)
+                        .disabled(!game.canUndo || pending || clock.paused)
                     PanchaHintTool(next: { self.game?.hint(selected: selected) }, apply: applyHint)
                         .disabled(game.solved || pending)
                 }
@@ -71,6 +79,9 @@ struct MeruPracticeView: View {
             Button("Start new puzzle", role: .destructive) { load(level) }
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your board will be replaced only when a new puzzle is ready.") }
+        .panchaClock($clock, family: .meru, puzzle: boardID,
+                     moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: showRules)
+        .panchaFirstRules(.meru, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
             NavigationStack {
                 ScrollView {
@@ -161,6 +172,12 @@ struct MeruPracticeView: View {
     }
     private func editUndo() {
         guard !pending, game?.undo() == true else { return }
+        save()
+    }
+    private func restart() {
+        guard !pending, game != nil else { return }
+        game?.restart();restarts += 1
+        selected = nil
         save()
     }
     private func save() {

@@ -68,6 +68,11 @@ struct MeruPracticeState: Sendable {
             .map { .squareEnter(index: $0.index, value: $0.value) }
     }
 
+    mutating func restart() {
+        entries = puzzle.givens
+        history = []
+    }
+
     @discardableResult
     mutating func undo() -> Bool {
         guard canUndo, let last = history.popLast() else { return false }
