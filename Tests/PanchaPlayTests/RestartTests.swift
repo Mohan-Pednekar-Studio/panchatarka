@@ -43,7 +43,7 @@ final class RestartTests: XCTestCase {
         var hunt = try XCTUnwrap(HuntPracticeState.generate(difficulty: .beginner, seed: 42))
         let huntStart = hunt.snapshot
         let move = try XCTUnwrap(hunt.session.legalMoves.first)
-        XCTAssertNotNil(hunt.play(from: move.from, to: move.to))
+        XCTAssertNotNil(hunt.play(from: try XCTUnwrap(move.from), to: move.to))
         hunt.restart()
         XCTAssertEqual(hunt.snapshot, huntStart)
     }
