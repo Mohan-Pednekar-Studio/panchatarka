@@ -111,8 +111,8 @@ compilation, installation and TestFlight availability remain unverified.
 Use visible controls on each platform: select both families/levels; focus
 or click a writable cell; enter, undo, clear and check; solve and reopen;
 relaunch and verify same local inputs; cancel replacement; verify contrast,
-overscan, accessibility and macOS resizing. Add the actual platform-specific
-app icon/top-shelf/vision layered artwork ahead of archive validation.
+overscan, accessibility and macOS resizing. Inspect the supplied platform-specific icon, TV Top Shelf and vision layers
+in the actual Xcode 27 asset compiler and native platform UI before archive validation.
 For Apple TV, verify standard focus moves from each board tile to number
 buttons and back using a real remote. For Vision, verify interaction using
 gaze and pinch, not an immersive scene or a mobile compatibility claim.
@@ -128,13 +128,25 @@ Before distribution, add its reviewed companion embed/settings to the real phone
 project, verify the dedicated watchkitapp identity with signing, and test the
 smallest supported wrist display and Crown with a visible solve.
 
-The Mac, TV and Vision schemes need actual platform-specific icon validation,
-Apple app platform records under the existing bundle identity, suitable
-signing/provisioning and target-specific internal archive/export, upload and
-exact platform membership receipts. Only the iOS `AppIcon.appiconset` is
-present in source; the pilot does not select a platform-specific icon. Watch
+The four standalone pilot schemes select separate native icon catalogs, using
+the existing PanchaTarka banyan and wordmark artwork. Mac supplies all native
+app icon sizes, Watch supplies an opaque 1024px icon with circular-mask margin,
+TV supplies independently rendered landscape home/store layers and both static
+Top Shelf assets at 1x/2x, and Vision uses an opaque back and transparent front
+with circular safe margin. All assets are checked in; optional offline refresh
+requires Inkscape (PNG dithering flag) and Pillow via
+`python3 tools/generate-platform-icons.py`, not a build step. Local Node checks
+verify target isolation, actual raster dimensions/colour type, transparent
+foreground occupancy and safe margins; visual/rendered native actool and
+physical platform validation remain outstanding. [Apple asset catalog guidance](https://developer.apple.com/documentation/Xcode/configuring-your-app-icon)
+and [Top Shelf guidance](https://developer.apple.com/design/human-interface-guidelines/top-shelf)
+describe these platform formats.
+
+The Mac, TV and Vision schemes still need Apple app platform records under the
+existing bundle identity, suitable signing/provisioning and target-specific
+internal archive/export, upload and exact platform membership receipts. Watch
 needs the approved iPhone companion embed, dedicated Watch signing identity
-and icon plus archive verification. Compatible iPhone/iPad binaries on Mac
+and actual icon/companion archive verification. Compatible iPhone/iPad binaries on Mac
 or Vision are not evidence of native pilot delivery. No platform record,
 credential, signing, capability or group change is made by this probe.
 
