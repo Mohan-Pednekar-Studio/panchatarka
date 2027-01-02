@@ -23,20 +23,66 @@ extension PracticeFamily {
         }
     }
 
-    var neutralCapability: PracticeCapabilities.Family? {
-        PracticeCapabilities.snapshot().families.first { $0.id == neutralPracticeID }
+    private var portableGeometry: (PracticeCapabilities.Renderer, PracticeCapabilities.Input) {
+        switch self {
+        case .magic, .pandiagonal, .knight: (.numberGrid, .entries)
+        case .hunt, .pretwa, .dashGuti, .terhuchu, .baghBandi: (.graphMoves, .moves)
+        case .loop: (.graphLinks, .links)
+        case .relay, .vaiLungThlan: (.seedSowing, .inputs)
+        case .mill: (.pointPlacement, .inputs)
+        case .meru: (.numberPyramid, .entries)
+        case .chakravyuha: (.ringPath, .inputs)
+        }
     }
 
-    var portableBands: [Difficulty] {
-        guard let capability = neutralCapability else { return [] }
-        let intended = Self.cataloguePublicBands[self] ?? capability.qualifiedBands
-        return intended.filter { band in capability.qualifiedBands.contains(band) && capability.routes.contains { $0.bands.contains(band) } }
+    /// The generated product manifest is the admission authority. The neutral
+    /// descriptor can narrow a selection, never add an undeclared band.
+    var declaredPracticeBands: [Difficulty] {
+        Self.cataloguePublicBands[self] ?? Self.cataloguePreviewBands[self] ?? []
     }
 
-    func portableRoute(_ band: Difficulty) -> PracticeCapabilities.WireRoute? {
-        guard portableBands.contains(band) else { return nil }
+    private func validatedCapability(in snapshot: PracticeCapabilities.Snapshot?) -> PracticeCapabilities.Family? {
+        guard let snapshot, snapshot.schemaVersion == PracticeCapabilities.schemaVersion else { return nil }
+        let matches = snapshot.families.filter { $0.id == neutralPracticeID }
+        guard matches.count == 1, let capability = matches.first,
+              capability.renderer == portableGeometry.0, capability.recipeVersion > 0,
+              Set(capability.qualifiedBands).count == capability.qualifiedBands.count,
+              !capability.routes.isEmpty,
+              Set(capability.routes.map(\.schemaVersion)).count == capability.routes.count,
+              capability.routes.allSatisfy({ route in
+                  guard route.family == neutralPracticeID, route.input == portableGeometry.1,
+                        !route.bands.isEmpty, Set(route.bands).count == route.bands.count else { return false }
+                  switch route.schemaVersion {
+                  case PracticeWire.schemaVersion:
+                      return PracticeWire.Family(rawValue:route.family) != nil && route.recipeVersion == PracticeWire.recipeVersion
+                  case PracticeWireV2.schemaVersion:
+                      return PracticeWireV2.Family(rawValue:route.family)?.recipeVersion == route.recipeVersion
+                  default: return false
+                  }
+              })
+        else { return nil }
+        return capability
+    }
+
+    func portableBands(in snapshot: PracticeCapabilities.Snapshot?) -> [Difficulty] {
+        guard let capability = validatedCapability(in: snapshot) else { return [] }
+        return declaredPracticeBands.filter { band in
+            capability.qualifiedBands.contains(band) && capability.routes.contains { $0.bands.contains(band) }
+        }
+    }
+
+    var portableBands: [Difficulty] { portableBands(in: PracticeCapabilities.snapshot()) }
+
+    func phonePreviewBands(nativeBands: [Difficulty], in snapshot: PracticeCapabilities.Snapshot? = PracticeCapabilities.snapshot()) -> [Difficulty] {
+        guard Self.internalPreview.contains(self), Self.available.contains(self) else { return [] }
+        return portableBands(in: snapshot).filter(nativeBands.contains)
+    }
+
+    func portableRoute(_ band: Difficulty, in snapshot: PracticeCapabilities.Snapshot? = PracticeCapabilities.snapshot()) -> PracticeCapabilities.WireRoute? {
+        guard declaredPracticeBands.contains(band), let capability = validatedCapability(in: snapshot),
+              capability.qualifiedBands.contains(band) else { return nil }
         // Prefer legacy route when present to retain its exact seed recipe.
-        return neutralCapability?.routes.first { $0.bands.contains(band) }
+        return capability.routes.first { $0.bands.contains(band) }
     }
 }
 

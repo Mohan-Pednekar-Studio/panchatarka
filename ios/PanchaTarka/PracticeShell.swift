@@ -30,6 +30,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
     private var boardID: String? { game.map { "\($0.level.rawValue)-\($0.seed)" } }
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var admittedLevels: [Difficulty] { family.phonePreviewBands(nativeBands: levels) }
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
@@ -41,16 +42,32 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
                         .disabled(pending || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.level)
-                    }.disabled(pending)
+                    }.disabled(pending || !admittedLevels.contains(game.level))
                 }
             }
-            PanchaDifficultyBar(levels: levels, selected: game?.level ?? level,
-                                disabled: pending) { if $0 != game?.level { propose($0) } }
+            if admittedLevels.isEmpty {
+                Text(game == nil ? "No new difficulties are currently available." : "No new difficulties are currently available. You can keep playing your saved puzzle.")
+                    .font(.subheadline).multilineTextAlignment(.center)
+            } else {
+                PanchaDifficultyBar(levels: admittedLevels, selected: game?.level ?? level,
+                                    disabled: pending) { if $0 != game?.level { propose($0) } }
+                if let game, !admittedLevels.contains(game.level) {
+                    Text("This saved difficulty is unavailable for new puzzles. Keep playing or choose an available difficulty.")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                }
+            }
             if pending { ProgressView("Preparing your puzzle…") }
             if failedToLoad {
-                Text(brokenSave ? "Your saved puzzle could not be opened. Start a new puzzle only if you want to replace it." : "Could not prepare a puzzle yet.")
-                    .font(.subheadline).multilineTextAlignment(.center)
-                Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(pending)
+                if brokenSave {
+                    Text(admittedLevels.isEmpty ? "Your saved puzzle could not be opened. It has been kept." : "Your saved puzzle could not be opened. Start a new puzzle only to replace it.")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                } else if !admittedLevels.isEmpty {
+                    Text("Could not prepare a puzzle yet.")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                }
+                if admittedLevels.contains(level) {
+                    Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(pending)
+                }
             }
             if let game { content(game) }
         }
@@ -65,6 +82,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
         .onDisappear { if pending { generation = UUID(); pending = false; opened = false } }
         .confirmationDialog("Start a new puzzle?", isPresented: $confirmNew, titleVisibility: .visible) {
             Button("Start new puzzle", role: .destructive) { load(level) }
+                .disabled(pending || !admittedLevels.contains(level))
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
         .panchaClock($clock, family: family, puzzle: boardID, moves: game?.snapshot,
@@ -80,7 +98,11 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
             board(state, PracticeTurn(busy: pending, play: play)).panchaPaused($clock)
         } second: {
             if state.solved {
-                PanchaSolvedCard(next: { propose(state.level) })
+                if admittedLevels.contains(state.level) && !pending {
+                    PanchaSolvedCard(next: { propose(state.level) })
+                } else {
+                    PanchaSolvedCard()
+                }
             } else if state.failed {
                 Text("Not this one. Tap Undo.").font(.headline)
             }
@@ -129,11 +151,12 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
         UserDefaults.standard.set(data, forKey: saveKey)
     }
     private func propose(_ difficulty: Difficulty) {
-        guard !pending else { return }
+        guard !pending, admittedLevels.contains(difficulty) else { return }
         level = difficulty
         if game?.hasProgress == true || brokenSave { confirmNew = true } else { load(difficulty) }
     }
     private func load(_ difficulty: Difficulty) {
+        guard admittedLevels.contains(difficulty) else { failedToLoad = true; return }
         level = difficulty
         pending = true
         failedToLoad = false
@@ -156,7 +179,8 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
     }
     private func initialLoad() async {
         guard let data = UserDefaults.standard.data(forKey: saveKey) else {
-            load(levels.first ?? .beginner)
+            guard let first = admittedLevels.first else { failedToLoad = true; return }
+            load(first)
             return
         }
         let token = UUID()

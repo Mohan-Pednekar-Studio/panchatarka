@@ -6,11 +6,107 @@ import PuzzleMechanics
 final class PortableCataloguePracticeTests: XCTestCase {
     func testGeneratedPreviewCatalogueMatchesEveryQualifiedNeutralRoute() {
         XCTAssertEqual(Set(PracticeFamily.cataloguePreviewBands.keys), PracticeFamily.internalPreview)
+        let descriptor = PracticeCapabilities.snapshot()
+        let phonePreviewGenerators: [PracticeFamily:[Difficulty]] = [
+            .meru: NumberPyramidGenerator.supportedDifficulties,
+            .pretwa: LeapGenerator.supportedDifficulties, .dashGuti: LeapGenerator.supportedDifficulties,
+            .terhuchu: LeapGenerator.supportedDifficulties, .baghBandi: TigerTrapGenerator.supportedDifficulties,
+            .vaiLungThlan: SeedCaptureGenerator.supportedDifficulties, .chakravyuha: RingMazeGenerator.supportedDifficulties
+        ]
+        XCTAssertEqual(Set(phonePreviewGenerators.keys), PracticeFamily.internalPreview)
         for family in PracticeFamily.allCases {
             let declared = PracticeFamily.cataloguePublicBands[family] ?? PracticeFamily.cataloguePreviewBands[family]
             XCTAssertEqual(declared, family.portableBands, family.rawValue)
             XCTAssertFalse(family.portableBands.isEmpty, family.rawValue)
+            if PracticeFamily.internalPreview.contains(family) {
+                // Derive independently from the actual descriptor, not the manifest-
+                // filtered accessor under test, so newly qualified routes still fail CI.
+                let neutral = descriptor.families.first { $0.id == family.neutralPracticeID }
+                let routable = neutral?.qualifiedBands.filter { band in
+                    neutral?.routes.contains { $0.bands.contains(band) } == true
+                }
+                XCTAssertEqual(declared, routable, family.rawValue)
+                XCTAssertEqual(declared, phonePreviewGenerators[family], family.rawValue)
+                #if !PANCHATARKA_PUBLIC
+                XCTAssertEqual(declared, family.phonePreviewBands(nativeBands: phonePreviewGenerators[family] ?? []), family.rawValue)
+                #endif
+            }
+            for band in family.portableBands {
+                let first = descriptor.families.first { $0.id == family.neutralPracticeID }?.routes.first { $0.bands.contains(band) }
+                XCTAssertEqual(family.portableRoute(band), first, family.rawValue)
+            }
         }
+    }
+
+    private func descriptor(_ edit: (inout [String:Any]) throws -> Void) throws -> PracticeCapabilities.Snapshot {
+        var object = try XCTUnwrap(try JSONSerialization.jsonObject(with: PracticeCapabilities.encodedJSON()) as? [String:Any])
+        try edit(&object)
+        return try JSONDecoder().decode(PracticeCapabilities.Snapshot.self, from: JSONSerialization.data(withJSONObject: object))
+    }
+
+    private func replacingMeru(_ edit: (inout [String:Any]) throws -> Void) throws -> PracticeCapabilities.Snapshot {
+        try descriptor { object in
+            var families = try XCTUnwrap(object["families"] as? [[String:Any]])
+            let index = try XCTUnwrap(families.firstIndex { $0["id"] as? String == "numberPyramid" })
+            try edit(&families[index])
+            object["families"] = families
+        }
+    }
+
+    func testNewNeutralPreviewBandCannotExpandProductAdmission() throws {
+        let future = try replacingMeru { family in
+            family["qualifiedBands"] = ["beginner", "easy", "hard"]
+            var routes = try XCTUnwrap(family["routes"] as? [[String:Any]])
+            routes[0]["bands"] = ["beginner", "easy", "hard"]
+            family["routes"] = routes
+        }
+        let meru = PracticeFamily.meru
+        XCTAssertEqual(meru.portableBands(in: future), [.beginner, .easy])
+        XCTAssertNil(meru.portableRoute(.hard, in: future))
+        #if !PANCHATARKA_PUBLIC
+        XCTAssertEqual(meru.phonePreviewBands(nativeBands: [.beginner, .easy, .hard], in: future), [.beginner, .easy])
+        XCTAssertEqual(meru.phonePreviewBands(nativeBands: [.easy, .hard], in: future), [.easy])
+        #endif
+        let futureRoute = try XCTUnwrap(meru.portableRoute(.easy, in: future))
+        let currentRoute = try XCTUnwrap(meru.portableRoute(.easy))
+        XCTAssertEqual(futureRoute.schemaVersion, currentRoute.schemaVersion)
+        XCTAssertEqual(futureRoute.recipeVersion, currentRoute.recipeVersion)
+        XCTAssertEqual(futureRoute.family, currentRoute.family)
+        XCTAssertEqual(futureRoute.input, currentRoute.input)
+    }
+
+    func testMissingOrMalformedCapabilityFailsClosed() throws {
+        let meru = PracticeFamily.meru
+        let missing = try descriptor { object in
+            let families = try XCTUnwrap(object["families"] as? [[String:Any]])
+            object["families"] = families.filter { $0["id"] as? String != "numberPyramid" }
+        }
+        let duplicate = try descriptor { object in
+            var families = try XCTUnwrap(object["families"] as? [[String:Any]])
+            families.append(try XCTUnwrap(families.first { $0["id"] as? String == "numberPyramid" }))
+            object["families"] = families
+        }
+        let unknownSchema = try descriptor { $0["schemaVersion"] = 999 }
+        let wrongRenderer = try replacingMeru { $0["renderer"] = "markGrid" }
+        let wrongInput = try replacingMeru { family in
+            var routes = try XCTUnwrap(family["routes"] as? [[String:Any]])
+            routes[0]["input"] = "moves"
+            family["routes"] = routes
+        }
+        let missingRoute = try replacingMeru { $0["routes"] = [] as [[String:Any]] }
+        let invalid: [PracticeCapabilities.Snapshot?] = [nil, missing, duplicate, unknownSchema, wrongRenderer, wrongInput, missingRoute]
+        for snapshot in invalid {
+            XCTAssertTrue(meru.portableBands(in: snapshot).isEmpty)
+            XCTAssertTrue(meru.phonePreviewBands(nativeBands: [.beginner, .easy], in: snapshot).isEmpty)
+            XCTAssertNil(meru.portableRoute(.beginner, in: snapshot))
+        }
+        let narrower = try replacingMeru { family in
+            var routes = try XCTUnwrap(family["routes"] as? [[String:Any]])
+            routes[0]["bands"] = ["easy"]
+            family["routes"] = routes
+        }
+        XCTAssertEqual(meru.portableBands(in: narrower), [.easy])
+        XCTAssertNil(meru.portableRoute(.beginner, in: narrower))
     }
 
     func testAllProductFamiliesAndBandsUseActualNeutralInputOnlyReplay() throws {

@@ -39,3 +39,28 @@ test('Android preview routes enumerate the generated catalogue instead of mainta
    assert.doesNotMatch(ui,/button\("(?:Beginner|Easy|Medium)"|setVisibility\(family\.supports/);
  }
 });
+
+test('preview phone and portable level controls fail closed to manifest-qualified routes',()=>{
+ const portable=readFileSync(new URL('../ios/PanchaTarka/PortableCataloguePractice.swift',import.meta.url),'utf8');
+ const shell=readFileSync(new URL('../ios/PanchaTarka/PracticeShell.swift',import.meta.url),'utf8');
+ const meru=readFileSync(new URL('../ios/PanchaTarka/MeruPracticeView.swift',import.meta.url),'utf8');
+ assert.match(portable,/Self\.cataloguePublicBands\[self\] \?\? Self\.cataloguePreviewBands\[self\] \?\? \[\]/);
+ assert.match(portable,/declaredPracticeBands\.filter/);
+ assert.match(portable,/guard declaredPracticeBands\.contains\(band\)/);
+ assert.match(portable,/portableBands\(in: snapshot\)\.filter\(nativeBands\.contains\)/);
+ for(const ui of [shell,meru]){
+  assert.match(ui,/phonePreviewBands\(nativeBands:/);
+  assert.match(ui,/PanchaDifficultyBar\(levels: admittedLevels/);
+  assert.match(ui,/guard !pending, admittedLevels\.contains\(difficulty\) else/);
+  assert.match(ui,/guard admittedLevels\.contains\(difficulty\) else/);
+  assert.match(ui,/guard let first = admittedLevels\.first else/);
+  assert.match(ui,/if admittedLevels\.isEmpty \{[\s\S]*No new difficulties are currently available\.[\s\S]*else \{\s*PanchaDifficultyBar\(levels: admittedLevels/);
+  assert.match(ui,/This saved difficulty is unavailable for new puzzles\. Keep playing or choose an available difficulty\./);
+  assert.match(ui,/if admittedLevels\.contains\(level\) \{\s*Button\("Try another"\)/);
+  assert.match(ui,/Button\("Start new puzzle", role: \.destructive\) \{ load\(level\) \}\s*\.disabled\(pending \|\| !admittedLevels\.contains\(level\)\)/);
+  assert.match(ui,/PanchaHeaderTool\(symbol: "plus", label: "New puzzle"\) \{[\s\S]*?\}\.disabled\(pending \|\| !admittedLevels\.contains\(game\.(?:level|puzzle\.difficulty)\)\)/);
+  assert.match(ui,/if admittedLevels\.contains\((?:state\.level|game\.puzzle\.difficulty)\) && !pending \{\s*PanchaSolvedCard\(next:[\s\S]*?else \{\s*PanchaSolvedCard\(\)/);
+  assert.match(ui,/PanchaRestartTool \{ restart\(\) \}/);
+  assert.match(ui,/PanchaHintTool\(/);
+ }
+});

@@ -9,9 +9,12 @@ The generated internalPreview, cataloguePublicBands and cataloguePreviewBands
 in PracticeCatalog.swift, publicPractice in config/release-profiles.json, and
 Android ProductPracticeBands come from the same manifest. The ordinary
 Android public band accessor still excludes previews; the internal transport
-and visible regional level buttons use its generated internal selector. The
-Swift test compares the generated selection to every actual qualified shared
-engine route so an engine update cannot silently leave Android behind. Native Public admission still verifies every generated band
+and visible regional level buttons use its generated internal selector. Portable Apple and internal WASM selectors intersect the generated public/preview
+bands with validated actual neutral routes; the phone preview selectors intersect
+that admission with their native supported bands too. A missing, malformed or
+unroutable descriptor fails closed without a fallback generation. The independent
+Swift test compares the generated preview selection to every actual qualified
+shared engine route so an engine update cannot silently leave Android behind. Native Public admission still verifies every generated band
 against its actual engine route. The public web preparation and existing
 production receipts validate the same profile. Other release switches remain
 unchanged; no internal family, provider or commerce feature is enabled in
