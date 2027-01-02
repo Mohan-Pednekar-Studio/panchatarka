@@ -27,6 +27,7 @@ public final class RelayPracticeActivity extends Activity {
     private TacticalPracticeCoordinator.ViewState visible;
     private final Button[] playerPits=new Button[7];
     private final TextView[] opponentPits=new TextView[7];
+    private final java.util.ArrayList<Button> extraLevels=new java.util.ArrayList<>();
     private Button beginner,easy,reload,choose,undo;
     private HorizontalScrollView boardScroll;
     private TextView status,progress,held,scrollHint;
@@ -46,6 +47,10 @@ public final class RelayPracticeActivity extends Activity {
         beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));
         levels.addView(beginner,new LinearLayout.LayoutParams(0,-2,1f));
         levels.addView(easy,new LinearLayout.LayoutParams(0,-2,1f));page.addView(levels);
+        for(String band:ProductPracticeBands.bands("relay"))if(!"beginner".equals(band)&&!"easy".equals(band)){
+            Button level=button(ProductPracticeBands.title(band),()->propose(band));
+            extraLevels.add(level);page.addView(level);
+        }
         status=label("Restoring saved practice…",16);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(status);
         reload=button("Reload saved practice",this::restore);page.addView(reload);
@@ -176,6 +181,7 @@ public final class RelayPracticeActivity extends Activity {
     private void render() {
         boolean enabled=!busy&&visible!=null&&visible.canStart();
         beginner.setEnabled(enabled);easy.setEnabled(enabled);
+        for(Button level:extraLevels)level.setEnabled(enabled);
         reload.setVisibility(visible==null||visible.status!=TacticalPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         reload.setEnabled(!busy);
         boolean hasBoard=visible!=null&&visible.session!=null;
@@ -186,7 +192,7 @@ public final class RelayPracticeActivity extends Activity {
         ExtraPracticeBoard board=visible.session.board;
         int[] pits=board.pits(),captured=board.held();
         progress.setText(board.collected+" / "+board.target+" additional seeds · "+
-            board.remaining+" turn"+(board.remaining==1?"":"s")+" left · "+("beginner".equals(board.band)?"Beginner":"Easy"));
+            board.remaining+" turn"+(board.remaining==1?"":"s")+" left · "+ProductPracticeBands.title(board.band));
         held.setText("You: "+captured[0]+" captured · Opponent: "+captured[1]+" captured");
         for(int i=0;i<7;i++) {
             int opponentIndex=13-i;

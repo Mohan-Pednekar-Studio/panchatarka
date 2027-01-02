@@ -36,7 +36,7 @@ final class GraphPracticeBoard {
                                     String difficulty, String seed) throws Exception {
         StrictGraphJson.requireObject(raw);
         JSONObject r = new JSONObject(raw);
-        if (bounded(r.get("schemaVersion"), 1, 1) != 1) throw new IllegalStateException("Wrong graph schema");
+        if (bounded(r.get("schemaVersion"), 1, 2) != GraphPracticeTransport.schema(family,difficulty)) throw new IllegalStateException("Wrong graph schema");
         if (r.has("error") && !r.isNull("error")) {
             if (r.has("family") || r.has("recipeVersion") || r.has("difficulty") || r.has("seed") ||
                     r.has("loop") || r.has("hunt") || r.has("square")) {
@@ -48,6 +48,7 @@ final class GraphPracticeBoard {
                 !difficulty.equals(text(r.get("difficulty"))) || !seed.equals(text(r.get("seed")))) {
             throw new IllegalStateException("Wrong graph identity");
         }
+        if (GraphPracticeTransport.schema(family,difficulty)==2 && r.length()!=6) throw new IllegalStateException("Unexpected V2 graph fields");
         if (r.has("solution") || r.has("answer") || r.has("square")) throw new IllegalStateException("Unexpected graph data");
         if (family == GraphPracticeTransport.Family.LOOP) {
             if (r.has("hunt") && !r.isNull("hunt")) throw new IllegalStateException("Mixed graph payload");
@@ -100,7 +101,7 @@ final class GraphPracticeBoard {
         String status = text(b.get("status"));
         if (!Arrays.asList("playing", "won", "failed").contains(status) ||
                 (!"playing".equals(status) && moves.length != 0)) throw new IllegalStateException("Invalid hunt status");
-        int turns = bounded(b.get("remainingTurns"), 0, "beginner".equals(difficulty) ? 1 : 2);
+        int turns = bounded(b.get("remainingTurns"), 0, GraphPracticeTransport.huntTurns(difficulty));
         return new GraphPracticeBoard(family, new int[0], new Boolean[0], topology, hunters, herd, moves,
                 bounded(b.get("captures"), 0, 23), turns, status);
     }

@@ -8,11 +8,25 @@ import PuzzleMechanics
 struct PanchaPlatformApp: App {
     var body: some Scene {
         #if os(macOS) || os(visionOS)
-        Window("PanchaTarka", id: "pancha-practice") { PlatformPracticeHome() }
+        Window("PanchaTarka", id: "pancha-practice") { PlatformCatalogueRoute() }
             .defaultSize(width: 860, height: 720)
         #else
-        WindowGroup { PlatformPracticeHome() }
+        WindowGroup { PlatformCatalogueRoute() }
         #endif
+    }
+}
+
+private struct PlatformCatalogueRoute:View {
+    @State private var legacy=false
+    var body:some View {
+        if legacy {
+            VStack {
+                Button("Full puzzle catalogue",systemImage:"chevron.left"){legacy=false}
+                PlatformPracticeHome()
+            }
+        } else {
+            PortableCatalogueHome(legacy:{legacy=true})
+        }
     }
 }
 

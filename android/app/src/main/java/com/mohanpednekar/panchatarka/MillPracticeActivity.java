@@ -29,6 +29,7 @@ public final class MillPracticeActivity extends Activity {
     private TacticalPracticeCoordinator coordinator;
     private TacticalPracticeCoordinator.ViewState visible;
     private final Button[] points=new Button[MillBoardGeometry.POINTS];
+    private final java.util.ArrayList<Button> extraLevels=new java.util.ArrayList<>();
     private Button beginner,easy,reload,choose,undo;
     private HorizontalScrollView boardScroll;
     private TextView status,progress,legend,scrollHint;
@@ -50,6 +51,10 @@ public final class MillPracticeActivity extends Activity {
         beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));
         levels.addView(beginner,new LinearLayout.LayoutParams(0,-2,1f));
         levels.addView(easy,new LinearLayout.LayoutParams(0,-2,1f));page.addView(levels);
+        for(String band:ProductPracticeBands.bands("mill"))if(!"beginner".equals(band)&&!"easy".equals(band)){
+            Button level=button(ProductPracticeBands.title(band),()->propose(band));
+            extraLevels.add(level);page.addView(level);
+        }
         status=label("Restoring saved practice…",16);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(status);
         reload=button("Reload saved practice",this::restore);page.addView(reload);
@@ -174,6 +179,7 @@ public final class MillPracticeActivity extends Activity {
     private void render() {
         boolean enabled=!busy&&visible!=null&&visible.canStart();
         beginner.setEnabled(enabled);easy.setEnabled(enabled);
+        for(Button level:extraLevels)level.setEnabled(enabled);
         reload.setVisibility(visible==null||visible.status!=TacticalPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         reload.setEnabled(!busy);
         boolean hasBoard=visible!=null&&visible.session!=null;
@@ -184,7 +190,7 @@ public final class MillPracticeActivity extends Activity {
         ExtraPracticeBoard board=visible.session.board;
         progress.setText((board.solved()?"Mill formed":(!board.playing()?"No mill formed":
             board.remaining+" placement"+(board.remaining==1?"":"s")+" left"))+
-            " · "+("beginner".equals(board.band)?"Beginner":"Easy"));
+            " · "+ProductPracticeBands.title(board.band));
         lines.update(board);
         int[] player=board.player(),defender=board.defender(),completed=board.completed();
         for(int i=0;i<points.length;i++) {

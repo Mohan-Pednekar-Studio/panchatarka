@@ -8,6 +8,7 @@ final class SquarePracticeTransport {
     static final int CELLS = 16;
 
     private SquarePracticeTransport() {}
+    static int schema(String difficulty){return "beginner".equals(difficulty)||"easy".equals(difficulty)?1:2;}
 
     static String generate(String difficulty, String seed) {
         return request(difficulty, seed, null);
@@ -21,14 +22,14 @@ final class SquarePracticeTransport {
     }
 
     private static String request(String difficulty, String seed, int[] entries) {
-        if (!"beginner".equals(difficulty) && !"easy".equals(difficulty)) {
+        if (!ProductPracticeBands.supports("pandiagonal",difficulty)) {
             throw new IllegalArgumentException("Unsupported difficulty");
         }
         if (seed == null || !seed.matches("0|[1-9][0-9]{0,19}") ||
                 !Long.toUnsignedString(Long.parseUnsignedLong(seed)).equals(seed)) {
             throw new IllegalArgumentException("Non-canonical unsigned seed");
         }
-        StringBuilder request = new StringBuilder("{\"schemaVersion\":1,\"family\":\"pandiagonal\",\"recipeVersion\":1,\"operation\":\"")
+        StringBuilder request = new StringBuilder("{\"schemaVersion\":").append(schema(difficulty)).append(",\"family\":\"pandiagonal\",\"recipeVersion\":1,\"operation\":\"")
                 .append(entries == null ? "generate" : "evaluate")
                 .append("\",\"difficulty\":\"").append(difficulty)
                 .append("\",\"seed\":\"").append(seed).append("\"");
@@ -43,7 +44,8 @@ final class SquarePracticeTransport {
             request.append(']');
         }
         request.append('}');
-        byte[] result = PuzzleMechanicsNative.handlePractice(request.toString().getBytes(StandardCharsets.UTF_8));
+        byte[] encoded=request.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] result = schema(difficulty)==1?PuzzleMechanicsNative.handlePractice(encoded):PuzzleMechanicsNative.handlePracticeV2(encoded);
         if (result == null || result.length == 0 || result.length > 65536) {
             throw new IllegalStateException("Invalid mechanics response");
         }

@@ -37,5 +37,6 @@ enum NativePublicProfile {
         ]
         return Set(routeBands.keys) == Set(PracticeFamily.publicCases.map(\.rawValue))
             && manifest.publicPractice == routeBands
+            && routeBands == Dictionary(uniqueKeysWithValues: PracticeFamily.cataloguePublicBands.map { ($0.key.rawValue,$0.value) })
     }
 }

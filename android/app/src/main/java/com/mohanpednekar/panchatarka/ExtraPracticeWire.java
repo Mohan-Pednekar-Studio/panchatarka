@@ -30,9 +30,10 @@ final class ExtraPracticeWire {
         }
         int maxEntry() { return this == PYRAMID ? 144 : 100; }
         boolean supports(String band) {
+            if(this==MAGIC||this==KNIGHT||this==RELAY||this==MILL)return ProductPracticeBands.supports(this==MAGIC?"magic":this==KNIGHT?"knight":this==RELAY?"relay":"mill",band);
             if(this==RING_MAZE)return "beginner".equals(band);
             return "beginner".equals(band) || "easy".equals(band) ||
-                (this == KNIGHT && ("medium".equals(band) || "hard".equals(band))) || ((leap()||this==SEED_CAPTURE) && "medium".equals(band));
+                ((leap()||this==SEED_CAPTURE) && "medium".equals(band));
         }
     }
 

@@ -113,3 +113,23 @@ test('home cards use two columns at width 700 with accessible single-column fall
     assert.match(ui,/homeColumns\(width: viewport.size.width,\s*accessibilityText: dynamicTypeSize.isAccessibilitySize\)/);
     assert.match(model,/width >= 700 \? 2 : 1/);
 });
+test('all four native pilot targets now share the real full catalogue, input transport and accessible controls',()=>{
+ const spec=read('ios/platform-pilot.yml'),ui=read('ios/PlatformPilot/PortableCatalogueView.swift'),model=read('ios/PanchaTarka/PortableCataloguePractice.swift');
+ assert.equal((spec.match(/path: PlatformPilot\/PortableCatalogueView\.swift/g)||[]).length,2);
+ assert.equal((spec.match(/path: PanchaTarka\/PortableCataloguePractice\.swift/g)||[]).length,2);
+ for(const path of ['ios/PlatformPilot/PanchaPlatformApp.swift','ios/PlatformPilot/PanchaWatchPilotApp.swift']){
+   const root=read(path);assert.match(root,/PortableCatalogueHome\(legacy:/);
+ }
+ assert.match(ui,/ForEach\(PracticeFamily\.available\)/);
+ assert.match(ui,/ForEach\(family\.portableBands,id:/);
+ assert.match(model,/PracticeCapabilities\.snapshot\(\)/);
+ assert.match(model,/Self\.cataloguePublicBands\[self\]/);
+ assert.match(model,/PracticeWire\.execute/);assert.match(model,/PracticeWireV2\.execute/);
+ assert.match(model,/panchatarka\.portable\.full\./);
+ assert.match(model,/let \(_,view\)=Self\.response/);
+ assert.match(ui,/Task\.detached\(priority:\.userInitiated,operation:operation\)/);
+ assert.match(ui,/guard !Task\.isCancelled,requestID==id/);
+ assert.match(ui,/UserDefaults\.standard\.set\(data,forKey:next\.saveKey\)/);
+ for(const kind of ['numeric','square','pyramid','loop','hunt','leap','tiger','mill','relay','seed','maze']) assert.match(ui,new RegExp('case \\.'+kind+'\\('));
+ assert.match(ui,/\.digitalCrownRotation/);assert.match(ui,/Button\(band\.rawValue\.capitalized\)\{request\(band\)\}/)
+});

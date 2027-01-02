@@ -8,7 +8,7 @@ json="$(realpath "${2:?Original API26 org/json sources required}")"
 host="$(realpath "${3:?Existing actual host JNI library directory required}")"
 out="$(realpath "${4:?Empty scratch classes directory required}")"
 android="$(cd "$(dirname "$0")/.." && pwd)"
-test "$(git -C "$engine" rev-parse HEAD)" = 8a336c405527f547eb068cfd2cfa4239c3dac1e8
+test "$(git -C "$engine" rev-parse HEAD)" = eaee8d111b322d4e0e63c318075edf1d2ac93ba7
 test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"
 test -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)"
 # Bind actual reviewed engine and native boundary bytes, not a mutable tag.
@@ -34,8 +34,8 @@ if command -v javac >/dev/null; then compile=(javac); else compile=(java -m jdk.
 "${compile[@]}" -d "$out" "$json/JSON.java" "$json/JSONArray.java" "$json/JSONException.java" \
   "$json/JSONObject.java" "$json/JSONStringer.java" "$json/JSONTokener.java" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
-  "$src/RegionalPracticeRules.java" "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" "$src/ExtraPracticeRecord.java" "$src/ExtraPracticeStore.java" "$src/NumericPracticeCoordinator.java" "$src/MagicPracticeCoordinator.java" "$src/KnightPracticeCoordinator.java" "$src/TacticalPracticeCoordinator.java" "$src/LeapPracticeCoordinator.java" "$src/LeapBoardGuide.java" "$src/MillBoardGeometry.java" \
-  "$android/tools/NativeExtraPracticeSmoke.java" "$android/tools/NativeExtraPracticeStoreSmoke.java" "$android/tools/NativeMagicPracticeCoordinatorSmoke.java" "$android/tools/NativeKnightPracticeCoordinatorSmoke.java" "$android/tools/NativeTacticalPracticeCoordinatorSmoke.java" "$android/tools/NativeMillBoardGeometrySmoke.java" "$android/tools/NativeLeapPracticeSmoke.java" "$android/tools/NativeRegionalPracticeSmoke.java"
+  "$src/GraphPracticeTransport.java" "$src/GraphPracticeRecord.java" "$src/GraphPracticeBoard.java" "$src/GraphPracticeSession.java" "$src/SquarePracticeTransport.java" "$src/PracticeRecord.java" "$src/RegionalPracticeRules.java" "$src/ProductPracticeBands.java" "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" "$src/ExtraPracticeRecord.java" "$src/ExtraPracticeStore.java" "$src/NumericPracticeCoordinator.java" "$src/MagicPracticeCoordinator.java" "$src/KnightPracticeCoordinator.java" "$src/TacticalPracticeCoordinator.java" "$src/LeapPracticeCoordinator.java" "$src/LeapBoardGuide.java" "$src/MillBoardGeometry.java" \
+  "$android/tools/NativeExpandedPublicBandsSmoke.java" "$android/tools/NativeExtraPracticeSmoke.java" "$android/tools/NativeExtraPracticeStoreSmoke.java" "$android/tools/NativeMagicPracticeCoordinatorSmoke.java" "$android/tools/NativeKnightPracticeCoordinatorSmoke.java" "$android/tools/NativeTacticalPracticeCoordinatorSmoke.java" "$android/tools/NativeMillBoardGeometrySmoke.java" "$android/tools/NativeLeapPracticeSmoke.java" "$android/tools/NativeRegionalPracticeSmoke.java"
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExtraPracticeSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExtraPracticeStoreSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeMagicPracticeCoordinatorSmoke
@@ -44,3 +44,5 @@ java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.pancha
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeMillBoardGeometrySmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeLeapPracticeSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeRegionalPracticeSmoke
+
+java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExpandedPublicBandsSmoke
