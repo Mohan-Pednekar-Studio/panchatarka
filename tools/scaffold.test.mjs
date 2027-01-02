@@ -349,10 +349,15 @@ test('SwiftUI serif title fonts use supported Font.system design initializer', (
     if (file === 'DailyNativeViews.swift') {
       // Today now uses the authored compact wordmark, not a redundant serif heading.
       const today = source.slice(source.indexOf('@MainActor struct DailyTodayView:'), source.indexOf('@MainActor struct DailyBoardScreen:'));
-      assert.match(today, /PanchaBrandTitle\(compact: true\)/);
+      assert.match(today, /PanchaHubHeader\(landing: true\)/);
+      assert.match(read('ios/PanchaTarka/PanchaUI.swift'), /PanchaBrandTitle\(compact: true\)/);
       assert.doesNotMatch(today, /Text\(title\)\.font\(\.system\(\.largeTitle/);
+    } else if (file === 'PanchaUI.swift') {
+      assert.match(source, /static let headingFont = Font\.system\(\.title2, design: \.serif\)\.weight\(\.semibold\)/);
+      assert.match(source, /static let sectionHeadingFont = Font\.system\(\.headline, design: \.serif\)\.weight\(\.semibold\)/);
+      assert.match(source, /Text\(title \?\? family\.name\)\s*\.font\(PanchaDesign\.headingFont\)/);
     } else {
-      assert.match(source, /\.system\(\.(largeTitle|title2), design: \.serif\)\.weight\(\.semibold\)/);
+      assert.match(source, /Text\(trail\.name\)\s*\.font\(PanchaDesign\.sectionHeadingFont\)/);
     }
   }
 });
@@ -441,10 +446,12 @@ test('Turagapada board preserves minimum direct targets with compact and scroll 
   assert.match(metrics, /Double\(columns\) \* minimumCell \+ Double\(max\(0, columns - 1\)\) \* spacing \+ 2 \* inset/);
   assert.match(metrics, /minimumCell: max\(minimumTouch, scaledCell\), spacing: 3, inset: 6/);
   assert.match(metrics, /minimumCell: max\(minimumTouch, scaledCell\), spacing: 2, inset: 4/);
-  assert.match(page, /\.padding\(\.horizontal, 18\)/);
+  const inset = read('ios/PanchaTarka/PanchaUI.swift').match(/static let pageInset: CGFloat = (\d+)/);
+  assert.equal(Number(inset?.[1]), 18);
+  assert.match(page, /\.padding\(\.horizontal, PanchaDesign\.pageInset\)/);
   // Deterministic arithmetic of the exact constants above, without claiming
   // actual Swift runtime, ViewThatFits selection or native rendered bounds.
-  const offered = 320 - 36;
+  const offered = 320 - 2 * Number(inset[1]);
   assert.ok(6 * 44 + 5 * 3 + 12 > offered);
   assert.ok(6 * 44 + 5 * 2 + 8 <= offered);
   assert.ok(5 * 44 + 4 * 3 + 12 <= offered);

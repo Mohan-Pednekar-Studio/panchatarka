@@ -122,11 +122,7 @@ struct PanchaCellText: View {
 struct PanchaStatusCard: View {
     let title: String
     var detail: String? = nil
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        let palette = PanchaPalette(scheme)
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 Text(title).font(.headline)
@@ -138,10 +134,9 @@ struct PanchaStatusCard: View {
                 if let detail { Text(detail).font(.subheadline.monospacedDigit()) }
             }
         }
-        .padding(12)
+        .padding(PanchaDesign.cardInset)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.tint, in: shape)
-        .overlay(shape.strokeBorder(palette.line))
+        .panchaCardSurface(compact: true)
     }
 }
 

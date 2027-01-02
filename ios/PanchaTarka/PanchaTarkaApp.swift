@@ -85,15 +85,7 @@ struct SquarePracticeView: View {
                      moves: session?.entries, solved: session?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(entry, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
-            NavigationStack {
-                ScrollView {
-                    Text(rulesText)
-                        .padding(20)
-                }
-                .navigationTitle("How to play")
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showRules = false } } }
-            }
-            .presentationDetents([.medium, .large])
+            PanchaRulesSheet(family: entry, paragraphs: [rulesText]) { showRules = false }
         }
         .panchaSelectFeedback(selected)
         .panchaSolvedFeedback(session?.solved)

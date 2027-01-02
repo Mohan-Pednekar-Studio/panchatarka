@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const hub = readFileSync(new URL('../ios/PanchaTarka/PracticeHubView.swift', import.meta.url), 'utf8');
+const ui = readFileSync(new URL('../ios/PanchaTarka/PanchaUI.swift', import.meta.url), 'utf8');
 const section = (start, end) => hub.slice(hub.indexOf(start), hub.indexOf(end));
 const explore = section('private struct ExplorePracticeView:', 'private struct CollectionPracticeView:');
 const collection = section('private struct CollectionPracticeView:', 'private struct FamilySearchField:');
@@ -24,12 +25,17 @@ test('public collection and existing Explore trails share a visible family row w
 
 test('accessibility rows give names full width with the same typed link and icon', () => {
     assert.equal((row.match(/NavigationLink\(value: family\)/g) ?? []).length, 1);
-    assert.match(row, /if typeSize\.isAccessibilitySize \{[\s\S]*?VStack\(alignment: \.leading, spacing: 8\) \{\s*HStack \{ icon; Spacer\(minLength: 8\); chevron \}\s*names\s*\}/);
-    assert.match(row, /else \{\s*HStack\(spacing: 10\) \{\s*icon\s*names\s*chevron/);
-    assert.match(row, /frame\(maxWidth: \.infinity, minHeight: 44, alignment: \.leading\)/);
-    assert.match(row, /contentShape\(Rectangle\(\)\)/);
-    assert.match(row, /Image\(systemName: family\.symbol\)/);
+    assert.match(row, /PanchaCardRowLayout\(symbol: family\.symbol\) \{ names \} accessory: \{ chevron \}/);
+    const shared = ui.slice(ui.indexOf('struct PanchaCardRowLayout'), ui.indexOf('struct PanchaHubHeader:'));
+    assert.match(shared, /if typeSize\.isAccessibilitySize \{[\s\S]*?VStack\(alignment: \.leading, spacing: 8\) \{\s*HStack \{ PanchaCardIcon\(symbol: symbol\); Spacer\(minLength: 8\); accessory\(\) \}\s*names\(\)/);
+    assert.match(shared, /else \{\s*HStack\(spacing: 10\) \{\s*PanchaCardIcon\(symbol: symbol\)\s*names\(\)\s*accessory\(\)/);
+    assert.match(shared, /frame\(maxWidth: \.infinity, minHeight: 44, alignment: \.leading\)/);
+    assert.match(shared, /contentShape\(Rectangle\(\)\)/);
+    const icon = ui.slice(ui.indexOf('struct PanchaCardIcon:'), ui.indexOf('struct PanchaCardRowLayout'));
+    assert.match(icon, /Image\(systemName: symbol\)/);
+    assert.match(icon, /frame\(minWidth: 44, minHeight: 44\)/);
+    assert.match(icon, /accessibilityHidden\(true\)/);
     assert.match(row, /fixedSize\(horizontal: false, vertical: true\)/);
     assert.match(row, /layoutPriority\(1\)/);
-    assert.equal((row.match(/\.accessibilityHidden\(true\)/g) ?? []).length, 2);
+    assert.equal((row.match(/\.accessibilityHidden\(true\)/g) ?? []).length, 1); // the shared icon supplies its own hidden trait
 });

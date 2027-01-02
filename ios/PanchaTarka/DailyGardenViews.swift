@@ -47,8 +47,8 @@ struct DailyGardenCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(12)
-        .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(PanchaDesign.cardInset)
+        .panchaCardSurface()
         .accessibilityElement(children: .combine)
     }
 

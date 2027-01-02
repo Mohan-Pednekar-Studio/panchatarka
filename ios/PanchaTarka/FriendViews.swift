@@ -15,12 +15,7 @@ struct FriendsEntryRow: View {
             let palette = PanchaPalette(scheme)
             let waiting = center.items.filter(\.needsMe).count
             Button { open = true } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "person.2.fill")
-                        .font(.title3).foregroundStyle(palette.accent)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
-                        .accessibilityHidden(true)
+                PanchaCardRowLayout(symbol: "person.2.fill") {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Friends").font(.headline)
                         Text(waiting == 0 ? "Challenge a Game Center friend"
@@ -28,13 +23,13 @@ struct FriendsEntryRow: View {
                             .font(.subheadline).foregroundStyle(waiting == 0 ? palette.muted : palette.gold)
                     }
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
+                } accessory: {
                     Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
                         .foregroundStyle(palette.muted).accessibilityHidden(true)
                 }
-                .padding(.vertical, 10).padding(.horizontal, 12)
-                .background(palette.tint, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .contentShape(Rectangle())
             }
             .buttonStyle(PanchaPressStyle())
             .sheet(isPresented: $open) { FriendsView() }
@@ -124,25 +119,26 @@ private struct FriendPick: Identifiable {
             List {
                 if !center.isSignedIn {
                     Section {
-                        Text("Sign in to Game Center to play with friends.").font(.subheadline)
+                        Text("Sign in to Game Center to play with friends.").font(.subheadline).panchaListRow()
                         if center.signInScreen != nil {
-                            Button("Sign in to Game Center") { center.presentSignIn() }
+                            Button("Sign in to Game Center") { center.presentSignIn() }.panchaListRow()
                         } else {
                             Text("If no sign-in appears, turn on Game Center in the Settings app.")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(.secondary).panchaListRow()
                         }
                     }
                 } else if center.isRestricted {
-                    Text("Playing with others is turned off for this Game Center account.").font(.subheadline)
+                    Text("Playing with others is turned off for this Game Center account.").font(.subheadline).panchaListRow()
                 } else {
                     challengeSection
                     friendsSection
                     Section("Signed in as \(center.playerName)") {
                         Text("Friendly only: times are compared between the two of you, with no ranking or reward.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.secondary).panchaListRow()
                     }
                 }
             }
+            .panchaListTheme()
             .navigationTitle("Friends")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .refreshable { await center.refresh() }
@@ -166,15 +162,16 @@ private struct FriendPick: Identifiable {
             }
             .fullScreenCover(item: $attempt) { FriendRunScreen(attempt: $0) }
         }
+        .panchaNavigationTheme()
     }
 
     @ViewBuilder private var challengeSection: some View {
         Section("Challenges") {
             if center.loadFailed {
-                Button("Couldn’t load challenges. Try again") { Task { await center.refresh() } }
+                Button("Couldn’t load challenges. Try again") { Task { await center.refresh() } }.panchaListRow()
             }
             if center.items.isEmpty && center.unreadable.isEmpty && !center.loadFailed {
-                Text("No challenges yet.").font(.subheadline).foregroundStyle(.secondary)
+                Text("No challenges yet.").font(.subheadline).foregroundStyle(.secondary).panchaListRow()
             }
             ForEach(center.items) { item in
                 let verified = center.isFriend(item.challenge.counterpart(of: item.scope.identity))
@@ -182,6 +179,7 @@ private struct FriendPick: Identifiable {
                 let stranger = !verified && center.friendsSettled
                     && (center.friendsAccess == .allowed || center.friendsAccess == .refused)
                 ChallengeRow(item: item, name: center.opponentName(item), verified: verified) { attempt = .match(item) }
+                    .panchaListRow()
                     .swipeActions {
                         // A started attempt of your own is finished or given up, never redrawn.
                         if !item.unsent || stranger {
@@ -192,7 +190,7 @@ private struct FriendPick: Identifiable {
             }
             ForEach(center.unreadable) { match in
                 Text("A challenge this app can’t open, often from another app version. Update on both devices, or swipe to remove it.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.secondary).panchaListRow()
                     .swipeActions {
                         Button("Remove", role: .destructive) { Task { await center.remove(match) } }
                     }
@@ -204,30 +202,30 @@ private struct FriendPick: Identifiable {
         Section("Challenge a friend") {
             switch center.friendsAccess {
             case .notAsked:
-                Button("Show my Game Center friends") { Task { await center.loadFriends(asking: true) } }
+                Button("Show my Game Center friends") { Task { await center.loadFriends(asking: true) } }.panchaListRow()
             case .refused:
                 Text("Friends are hidden. Allow them for PanchaTarka in the Settings app.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.secondary).panchaListRow()
             case .failed:
-                Button("Couldn’t load friends. Try again") { Task { await center.loadFriends(asking: true) } }
+                Button("Couldn’t load friends. Try again") { Task { await center.loadFriends(asking: true) } }.panchaListRow()
             case .unknown:
-                ProgressView()
+                ProgressView().panchaListRow()
             case .allowed:
                 ForEach(center.friends, id: \.gamePlayerID) { friend in
                     Button { challenge(friend) } label: {
                         Label(friend.displayName, systemImage: "person.circle.fill")
-                    }
+                    }.panchaListRow()
                 }
                 if center.friends.isEmpty {
-                    Text("No Game Center friends yet.").font(.subheadline).foregroundStyle(.secondary)
+                    Text("No Game Center friends yet.").font(.subheadline).foregroundStyle(.secondary).panchaListRow()
                 }
             }
             Button {
                 note = center.addFriend() ? nil : "Couldn’t open the friend request. Add friends in Settings, under Game Center."
             } label: {
                 Label("Add a friend", systemImage: "person.badge.plus")
-            }
-            if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+            }.panchaListRow()
+            if let note { Text(note).font(.caption).foregroundStyle(.secondary).panchaListRow() }
         }
     }
 
@@ -312,22 +310,24 @@ private func clock(_ seconds: Int) -> String {
                     Picker("Puzzle", selection: $family) {
                         // Only families with a shared board can be sent.
                         ForEach(PracticeFamily.allCases.filter { !$0.dailySupported.isEmpty }) { Text($0.name).tag($0) }
-                    }
+                    }.panchaListRow()
                     Picker("Level", selection: $difficulty) {
                         ForEach(family.dailySupported, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                    }
+                    }.panchaListRow()
                 }
                 Section {
-                    Button("Choose this puzzle") { start(family, difficulty) }
+                    Button("Choose this puzzle") { start(family, difficulty) }.panchaListRow()
                 } footer: {
                     Text("You play first, without hints. Then your time goes to them.")
                 }
             }
+            .panchaListTheme()
             .onChange(of: family) { _, new in
                 if !new.dailySupported.contains(difficulty) { difficulty = new.dailySupported.first ?? .beginner }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
+        .panchaNavigationTheme()
         .presentationDetents([.medium, .large])
     }
 }
@@ -399,11 +399,7 @@ private func clock(_ seconds: Int) -> String {
                 Text("\(opponent) will see that you didn’t solve it.")
             }
             .sheet(isPresented: $rules) {
-                NavigationStack {
-                    ScrollView { Text(family.boardRules).padding(20) }
-                        .navigationTitle("How to play")
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { rules = false } } }
-                }.presentationDetents([.medium, .large])
+                PanchaRulesSheet(family: family, paragraphs: [family.boardRules]) { rules = false }
             }
             .onChange(of: center.accountRevision) { _, _ in dismiss() }
             // Reopen an attempt this device already holds.
@@ -413,6 +409,7 @@ private func clock(_ seconds: Int) -> String {
             // A puzzle still being prepared must not start a clock unseen.
             .onDisappear { preparation?.cancel() }
         }
+        .panchaNavigationTheme()
     }
 
     private var startCard: some View {
