@@ -9,8 +9,12 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
 
     var id: Self { self }
 
+    /// Generated from config/puzzle-catalogue.json by tools/generate-puzzle-catalogue.mjs.
     /// Families still on internal builds only; not in the public profile.
     static let internalPreview: Set<Self> = [.meru, .pretwa, .dashGuti, .terhuchu, .baghBandi, .vaiLungThlan, .chakravyuha]
+    static let cataloguePublicBands: [Self: [Difficulty]] = [.magic: [.beginner, .easy, .medium, .hard, .expert], .pandiagonal: [.beginner, .easy, .medium, .hard], .hunt: [.beginner, .easy, .medium], .loop: [.beginner, .easy], .knight: [.beginner, .easy, .medium, .hard], .relay: [.beginner, .easy, .medium], .mill: [.beginner, .easy, .medium]]
+    // Exact qualified preview bands used to generate the other platform selectors.
+    static let cataloguePreviewBands: [Self: [Difficulty]] = [.meru: [.beginner, .easy], .pretwa: [.beginner, .easy, .medium], .dashGuti: [.beginner, .easy, .medium], .terhuchu: [.beginner, .easy, .medium], .baghBandi: [.beginner, .easy], .vaiLungThlan: [.beginner, .easy, .medium], .chakravyuha: [.beginner]]
     static var publicCases: [Self] { allCases.filter { !internalPreview.contains($0) } }
     /// What this build lists.
     static var available: [Self] {
@@ -133,6 +137,16 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         }
     }
 
+    /// Roman-script equivalents of geographic labels, for keyboards without
+    /// the regional script. Search only; never change the displayed label or ID.
+    var searchAliases: [String] {
+        switch self {
+        case .pretwa: ["Bihar"]
+        case .dashGuti: ["Varanasi"]
+        default: []
+        }
+    }
+
     /// Filter the real catalogue by its existing Roman, regional-script and
     /// English names. No engine identity, route or save is changed by search.
     static func matching(_ query: String, locale: Locale = .current) -> [Self] {
@@ -140,7 +154,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
         guard !terms.isEmpty else { return available }
         return available.filter { family in
             let categories = PracticeTrail.allCases.filter { $0.families.contains(family) }.map(\.name)
-            let names = ([family.name, family.regionalName, family.description] + categories).joined(separator: " ")
+            let names = ([family.name, family.regionalName, family.description] + family.searchAliases + categories).joined(separator: " ")
             let haystack = searchTerms(names, locale: locale).joined(separator: " ")
             return terms.allSatisfy { haystack.contains($0) }
         }

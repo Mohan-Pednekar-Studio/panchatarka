@@ -28,6 +28,7 @@ public final class MainActivity extends Activity {
     private final SecureRandom random = new SecureRandom();
     private final Button[] cells = new Button[SquarePracticeTransport.CELLS];
     private final Button[] numbers = new Button[SquarePracticeTransport.CELLS];
+    private final java.util.ArrayList<Button> extraLevels=new java.util.ArrayList<>();
     private Button beginner, easy, clear, reload;
     private TextView status;
     private int[] givens = new int[16], entries = new int[16];
@@ -57,6 +58,10 @@ public final class MainActivity extends Activity {
         levels.addView(beginner, new LinearLayout.LayoutParams(0, -2, 1));
         levels.addView(easy, new LinearLayout.LayoutParams(0, -2, 1));
         content.addView(levels);
+        for(String band:ProductPracticeBands.bands("pandiagonal"))if(!"beginner".equals(band)&&!"easy".equals(band)){
+            Button level=button(ProductPracticeBands.title(band),()->start(band));
+            extraLevels.add(level);content.addView(level);
+        }
         status = label("Choose a difficulty to start.", 16);
         status.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
@@ -105,6 +110,12 @@ public final class MainActivity extends Activity {
         content.addView(mill);
         Button meru=button("Meru Prastara · मेरु प्रस्तार · Number Pyramid",this::openPyramid);
         meru.setAllCaps(false);content.addView(meru);
+        for(String[] route:new String[][]{{"pretwa","Pretwa · बिहार"},{"dashGuti","Dash Guti · वाराणसी"},{"terhuchu","Terhüchü · Nagaland"},{"tigerTrap","Bagh Bandi · বাঘ বন্দি"}}){
+            Button capture=button(route[1],()->openLeap(route[0]));capture.setAllCaps(false);content.addView(capture);
+        }
+        for(String[] route:new String[][]{{"seedCapture","Vai Lung Thlan · Mizoram"},{"ringMaze","Chakravyuha · चक्रव्यूह"}}){
+            Button regional=button(route[1],()->openRegional(route[0]));regional.setAllCaps(false);content.addView(regional);
+        }
         content.addView(button("Pulli Kolam", () -> openGraph("loop")));
         content.addView(button("Aadu Puli Attam", () -> openGraph("hunt")));
         render();
@@ -132,6 +143,15 @@ public final class MainActivity extends Activity {
 
     private void openPyramid() {
         startActivity(new android.content.Intent(this, PyramidPracticeActivity.class));
+    }
+
+    private void openRegional(String family){
+        android.content.Intent intent=new android.content.Intent(this,RegionalPracticeActivity.class);
+        intent.putExtra(RegionalPracticeActivity.ROUTE,family);startActivity(intent);
+    }
+    private void openLeap(String family) {
+        android.content.Intent intent=new android.content.Intent(this,LeapPracticeActivity.class);
+        intent.putExtra(LeapPracticeActivity.ROUTE,family);startActivity(intent);
     }
 
     private void openGraph(String family) {
@@ -335,6 +355,7 @@ public final class MainActivity extends Activity {
         boolean writable = !busy && recovery.canWrite();
         beginner.setEnabled(writable);
         easy.setEnabled(writable);
+        for(Button level:extraLevels)level.setEnabled(writable);
         reload.setVisibility(recovery.canWrite() ? android.view.View.GONE : android.view.View.VISIBLE);
         reload.setEnabled(!busy && !recovery.canWrite());
         for (int i = 0; i < cells.length; i++) {
@@ -369,7 +390,7 @@ public final class MainActivity extends Activity {
         static Square parse(String json, String difficulty, String seed) throws Exception {
             JSONObject response = new JSONObject(json);
             if (response.has("error") && !response.isNull("error")) throw new IllegalStateException("Practice rejected");
-            if (response.getInt("schemaVersion") != 1 || response.getInt("recipeVersion") != 1 ||
+            if (response.getInt("schemaVersion") != SquarePracticeTransport.schema(difficulty) || response.getInt("recipeVersion") != 1 ||
                     !response.getString("family").equals("pandiagonal") ||
                     !response.getString("difficulty").equals(difficulty) ||
                     !response.getString("seed").equals(seed)) throw new IllegalStateException("Wrong practice identity");

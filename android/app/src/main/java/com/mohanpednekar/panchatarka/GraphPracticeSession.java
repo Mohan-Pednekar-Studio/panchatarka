@@ -63,7 +63,7 @@ final class GraphPracticeSession {
         for (GraphPracticeTransport.Move m : visible.legal) if (m.from == from && m.to == to) legal = true;
         if (!legal) return null;
         GraphPracticeTransport.Move[] old = record.moves();
-        if (old.length >= ("beginner".equals(record.difficulty) ? 1 : 2)) return null;
+        if (old.length >= GraphPracticeTransport.huntTurns(record.difficulty)) return null;
         GraphPracticeTransport.Move[] moves = Arrays.copyOf(old, old.length + 1);
         moves[old.length] = new GraphPracticeTransport.Move(from, to);
         return GraphPracticeRecord.hunt(record.difficulty, record.seed, moves);

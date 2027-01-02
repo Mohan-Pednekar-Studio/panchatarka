@@ -8,14 +8,14 @@ json="$(realpath "${2:?Original API26 org/json sources required}")"
 host="$(realpath "${3:?Existing actual host JNI library directory required}")"
 out="$(realpath "${4:?Empty scratch classes directory required}")"
 android="$(cd "$(dirname "$0")/.." && pwd)"
-test "$(git -C "$engine" rev-parse HEAD)" = 6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc
+test "$(git -C "$engine" rev-parse HEAD)" = eaee8d111b322d4e0e63c318075edf1d2ac93ba7
 test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"
 test -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)"
 # Bind actual reviewed engine and native boundary bytes, not a mutable tag.
-test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = 25fbcdebe031f501fa05e3bfce11117c2a3c26d4
-test "$(git -C "$engine" hash-object Sources/PuzzleMechanicsC/WireABI.swift)" = 62d1c37fb62a547dd9430abc884ff55dcdaa7872
-test "$(git -C "$engine" hash-object interop/jni/puzzle_mechanics_jni.c)" = 75f777d9c098d50a4d4c7bfe2c84d26d3294b0e7
-test "$(git -C "$engine" hash-object interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java)" = 04d863790e9aefaf2377a1869dd37dc6f12f35b2
+test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = 1d9066f786c20f1357fd28f4e5cab292e5876718
+test "$(git -C "$engine" hash-object Sources/PuzzleMechanicsC/WireABI.swift)" = e4058c49e3048eaf9094fc11be242ec8dd9e2a9d
+test "$(git -C "$engine" hash-object interop/jni/puzzle_mechanics_jni.c)" = 78a5a66599ec8fcabd5877fcaae1d7c50587825a
+test "$(git -C "$engine" hash-object interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java)" = 994e97f053164c0a7ee88b7b71193bf284f074ae
 (
   cd "$json"
   sha256sum --strict -c <<'CHECKSUMS'
@@ -34,11 +34,15 @@ if command -v javac >/dev/null; then compile=(javac); else compile=(java -m jdk.
 "${compile[@]}" -d "$out" "$json/JSON.java" "$json/JSONArray.java" "$json/JSONException.java" \
   "$json/JSONObject.java" "$json/JSONStringer.java" "$json/JSONTokener.java" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
-  "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" "$src/ExtraPracticeRecord.java" "$src/ExtraPracticeStore.java" "$src/NumericPracticeCoordinator.java" "$src/MagicPracticeCoordinator.java" "$src/KnightPracticeCoordinator.java" "$src/TacticalPracticeCoordinator.java" "$src/MillBoardGeometry.java" \
-  "$android/tools/NativeExtraPracticeSmoke.java" "$android/tools/NativeExtraPracticeStoreSmoke.java" "$android/tools/NativeMagicPracticeCoordinatorSmoke.java" "$android/tools/NativeKnightPracticeCoordinatorSmoke.java" "$android/tools/NativeTacticalPracticeCoordinatorSmoke.java" "$android/tools/NativeMillBoardGeometrySmoke.java"
+  "$src/GraphPracticeTransport.java" "$src/GraphPracticeRecord.java" "$src/GraphPracticeBoard.java" "$src/GraphPracticeSession.java" "$src/SquarePracticeTransport.java" "$src/PracticeRecord.java" "$src/RegionalPracticeRules.java" "$src/ProductPracticeBands.java" "$src/StrictGraphJson.java" "$src/ExtraPracticeWire.java" "$src/ExtraPracticeBoard.java" "$src/ExtraPracticeSession.java" "$src/ExtraPracticeRecord.java" "$src/ExtraPracticeStore.java" "$src/NumericPracticeCoordinator.java" "$src/MagicPracticeCoordinator.java" "$src/KnightPracticeCoordinator.java" "$src/TacticalPracticeCoordinator.java" "$src/LeapPracticeCoordinator.java" "$src/LeapBoardGuide.java" "$src/MillBoardGeometry.java" \
+  "$android/tools/NativeExpandedPublicBandsSmoke.java" "$android/tools/NativeExtraPracticeSmoke.java" "$android/tools/NativeExtraPracticeStoreSmoke.java" "$android/tools/NativeMagicPracticeCoordinatorSmoke.java" "$android/tools/NativeKnightPracticeCoordinatorSmoke.java" "$android/tools/NativeTacticalPracticeCoordinatorSmoke.java" "$android/tools/NativeMillBoardGeometrySmoke.java" "$android/tools/NativeLeapPracticeSmoke.java" "$android/tools/NativeRegionalPracticeSmoke.java"
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExtraPracticeSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExtraPracticeStoreSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeMagicPracticeCoordinatorSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeKnightPracticeCoordinatorSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeTacticalPracticeCoordinatorSmoke
 java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeMillBoardGeometrySmoke
+java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeLeapPracticeSmoke
+java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeRegionalPracticeSmoke
+
+java -Xcheck:jni -Djava.library.path="$host" -cp "$out" com.mohanpednekar.panchatarka.NativeExpandedPublicBandsSmoke

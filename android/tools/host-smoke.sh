@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Linux host only. Exact upstream sources and valid host Swift/OpenJDK toolchain required.
 set -euo pipefail
-PIN=6acfe1e9fb0fef8a5b4c70d170bc249eaddb0acc
+PIN=eaee8d111b322d4e0e63c318075edf1d2ac93ba7
 engine="$(realpath "${1:?PuzzleCore checkout required}")"
 jni_include="$(realpath "${2:?official OpenJDK jni.h include dir required}")"
 jni_platform="$(realpath "${3:?official OpenJDK platform jni_md.h dir required}")"
@@ -28,6 +28,7 @@ swiftc -I "$out/lib" -L "$out/lib" -lPuzzleMechanics "$android/tools/host-graph-
 python3 "$android/tools/host-practice-smoke.py" "$out/lib/libPuzzleMechanicsC.so" "$out/fixtures.json"
 java -m jdk.compiler/com.sun.tools.javac.Main -d "$out/classes" \
   "$engine/interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java" \
+  "$android/app/src/main/java/com/mohanpednekar/panchatarka/ProductPracticeBands.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/SquarePracticeTransport.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/GraphPracticeTransport.java" \
   "$android/app/src/main/java/com/mohanpednekar/panchatarka/GraphPracticeRecord.java" \

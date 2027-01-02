@@ -10,7 +10,7 @@ const field=section('private struct FamilySearchField:', 'private struct FamilyR
 test('catalogue search only considers actual existing names and descriptions, with locale folding',()=>{
     const matching=cat.slice(cat.indexOf('static func matching('),cat.indexOf('/// Five static practice shortcuts'));
     assert.match(matching,/let categories = PracticeTrail\.allCases\.filter \{ \$0\.families\.contains\(family\) \}\.map\(\\\.name\)/);
-    assert.match(matching,/let names = \(\[family\.name, family\.regionalName, family\.description\] \+ categories\)/);
+    assert.match(matching,/let names = \(\[family\.name, family\.regionalName, family\.description\] \+ family\.searchAliases \+ categories\)/);
     assert.match(matching,/guard !terms\.isEmpty else \{ return available \}/);
     assert.match(matching,/available\.filter/);
     assert.match(matching,/terms\.allSatisfy/);

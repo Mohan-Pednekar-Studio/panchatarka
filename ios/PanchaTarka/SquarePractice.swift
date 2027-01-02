@@ -72,6 +72,23 @@ enum SquarePractice: Sendable {
         case .pandiagonal(var x): let changed=x.enter(value,at:index);self = .pandiagonal(x);return changed
         }
     }
+    /// Count only incorrect player entries, not empty squares or given
+    /// numbers that happen to share a line with a mistaken entry.
+    var wrongEnteredCells: Set<Int> {
+        let answer: [Int]
+        switch self {
+        case .magic(let state): answer = state.puzzle.solution
+        case .pandiagonal(let state): answer = state.puzzle.solution
+        }
+        return Set(entries.indices.filter { givens[$0] == nil && entries[$0] != nil && entries[$0] != answer[$0] })
+    }
+    mutating func clearWrongEntries() -> Bool {
+        let wrong = wrongEnteredCells
+        switch self {
+        case .magic(var x): let changed = x.clearEntries(at: wrong); self = .magic(x); return changed
+        case .pandiagonal(var x): let changed = x.clearEntries(at: wrong); self = .pandiagonal(x); return changed
+        }
+    }
     mutating func restart() {
         switch self {
         case .magic(var x): x.restart();self = .magic(x)

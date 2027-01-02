@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "product": "panchatarka",
+  "targetPlatforms": [
+    "ios",
+    "ipados",
+    "android",
+    "macos",
+    "watchos",
+    "tvos",
+    "visionos",
+    "web"
+  ],
+  "families": [
+    {
+      "id": "magic",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard",
+        "expert"
+      ]
+    },
+    {
+      "id": "pandiagonal",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard"
+      ]
+    },
+    {
+      "id": "hunt",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "loop",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy"
+      ]
+    },
+    {
+      "id": "knight",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard"
+      ]
+    },
+    {
+      "id": "relay",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "mill",
+      "profile": "released",
+      "publicBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "meru",
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy"
+      ]
+    },
+    {
+      "id": "pretwa",
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "dashGuti",
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "terhuchu",
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "baghBandi",
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy"
+      ]
+    },
+    {
+      "id": "vaiLungThlan",
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
+    },
+    {
+      "id": "chakravyuha",
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner"
+      ]
+    }
+  ]
+}

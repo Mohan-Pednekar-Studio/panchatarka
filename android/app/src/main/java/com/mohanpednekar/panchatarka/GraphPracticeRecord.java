@@ -21,7 +21,7 @@ final class GraphPracticeRecord {
     private GraphPracticeRecord(GraphPracticeTransport.Family family, String difficulty, String seed,
                                 Boolean[] links, GraphPracticeTransport.Move[] moves) {
         if (family == null) throw new IllegalArgumentException("Family required");
-        if (!"beginner".equals(difficulty) && !"easy".equals(difficulty)) throw new IllegalArgumentException("Unsupported difficulty");
+        GraphPracticeTransport.requireDifficulty(family,difficulty);
         if (seed == null || !seed.matches("0|[1-9][0-9]{0,19}") ||
                 !Long.toUnsignedString(Long.parseUnsignedLong(seed)).equals(seed)) {
             throw new IllegalArgumentException("Noncanonical unsigned seed");
@@ -31,7 +31,7 @@ final class GraphPracticeRecord {
                 throw new IllegalArgumentException("Invalid recipe-1 loop input");
             }
         } else {
-            int limit = "beginner".equals(difficulty) ? 1 : 2;
+            int limit = GraphPracticeTransport.huntTurns(difficulty);
             if (moves == null || moves.length > limit || links != null) {
                 throw new IllegalArgumentException("Invalid recipe-1 hunt input count");
             }

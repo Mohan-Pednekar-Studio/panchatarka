@@ -24,7 +24,8 @@ public final class PyramidPracticeActivity extends Activity {
     private PyramidPracticeCoordinator coordinator;
     private PyramidPracticeCoordinator.ViewState visible;
     private Button[] cells=new Button[0];
-    private Button beginner,easy,clear,reload,apply,undo;
+    private Button clear,reload,apply,undo;
+    private final java.util.List<Button> levelButtons=new java.util.ArrayList<>();
     private LinearLayout board,keypad;
     private EditText number;
     private TextView status,target;
@@ -40,9 +41,11 @@ public final class PyramidPracticeActivity extends Activity {
         page.addView(label("Meru Prastara · मेरु प्रस्तार",20));
         page.addView(label("Each stone above the base equals the sum of the two stones beneath it.",16));
         LinearLayout levels=new LinearLayout(this);
-        beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));
-        levels.addView(beginner,new LinearLayout.LayoutParams(0,-2,1f));
-        levels.addView(easy,new LinearLayout.LayoutParams(0,-2,1f));page.addView(levels);
+        for(String band:ExtraPracticeWire.Family.PYRAMID.bands()){
+            Button level=button(ProductPracticeBands.title(band),()->propose(band));
+            levelButtons.add(level);levels.addView(level,new LinearLayout.LayoutParams(0,-2,1f));
+        }
+        page.addView(levels);
         target=label("",18);page.addView(target);
         status=label("Restoring saved practice…",16);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(status);reload=button("Reload saved practice",this::restore);page.addView(reload);
@@ -158,7 +161,7 @@ public final class PyramidPracticeActivity extends Activity {
     }
     private void render() {
         boolean enabled=!busy&&visible!=null&&visible.canStart();
-        beginner.setEnabled(enabled);easy.setEnabled(enabled);
+        for(Button level:levelButtons)level.setEnabled(enabled);
         boolean hasBoard=visible!=null&&visible.session!=null;
         reload.setVisibility(visible==null||visible.status!=PyramidPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         reload.setEnabled(!busy);
@@ -166,7 +169,7 @@ public final class PyramidPracticeActivity extends Activity {
         target.setVisibility(hasBoard?View.VISIBLE:View.GONE);clear.setVisibility(hasBoard?View.VISIBLE:View.GONE);undo.setVisibility(hasBoard?View.VISIBLE:View.GONE);
         if(!hasBoard) return;
         ExtraPracticeSession session=visible.session;ensureGeometry(session.board.size);
-        target.setText("beginner".equals(session.board.band)?"Beginner":"Easy");
+        target.setText(ProductPracticeBands.title(session.board.band));
         Integer[] givens=session.board.givens(),entries=session.entries();
         int[] conflicts=session.board.conflicts();
         for(int i=0;i<cells.length;i++) {
