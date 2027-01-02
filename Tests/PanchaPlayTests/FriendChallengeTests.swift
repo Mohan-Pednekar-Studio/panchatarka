@@ -138,6 +138,45 @@ final class FriendChallengeTests: XCTestCase {
         XCTAssertEqual(restored.started, start)
     }
 
+    func testFriendlyCorrectionsUseOnlyRealElapsedSeconds() throws {
+        let board = try XCTUnwrap(LocalDailyPayload.generate(family: .magic, difficulty: .beginner, seed: 7))
+        guard case .magic(let snapshot) = board,
+              let puzzle = MagicSquareSession.restore(snapshot)?.puzzle else { return XCTFail() }
+        let empty = puzzle.givens.indices.filter { puzzle.givens[$0] == nil }
+        XCTAssertGreaterThan(empty.count, 1)
+        let first = empty[0], second = empty[1]
+        let wrong = puzzle.symbols.filter { $0 != puzzle.solution[first] }
+        XCTAssertGreaterThan(wrong.count, 1)
+        var run = try XCTUnwrap(FriendRun(board: board, started: epoch))
+        var snapshots = [run.saved.payload]
+        let edits: [(Int, Int?)] = [(first, wrong[0]), (second, puzzle.solution[second]),
+                                    (first, wrong[1]), (second, nil)]
+        var seconds = 3
+        for (index, value) in edits {
+            let now = epoch.addingTimeInterval(Double(seconds))
+            XCTAssertTrue(run.play(.squareEnter(index: index, value: value), at: now))
+            XCTAssertEqual(run.elapsed(at: now), seconds)
+            XCTAssertNil(run.result)
+            snapshots.append(run.saved.payload)
+            seconds += 3
+        }
+        for prior in snapshots.dropLast().reversed() {
+            let now = epoch.addingTimeInterval(Double(seconds))
+            XCTAssertTrue(run.play(.undo, at: now))
+            XCTAssertEqual(run.saved.payload, prior)
+            XCTAssertEqual(run.elapsed(at: now), seconds)
+            XCTAssertNil(run.result)
+            seconds += 3
+        }
+        XCTAssertEqual(run.saved.payload, board)
+        let finish = epoch.addingTimeInterval(60)
+        for index in empty {
+            XCTAssertTrue(run.play(.squareEnter(index: index, value: puzzle.solution[index]), at: finish))
+        }
+        XCTAssertEqual(run.result, result(60), "friendly result is elapsed time, not correction count")
+        XCTAssertEqual(try XCTUnwrap(FriendRun.restore(run.saved)).result, run.result)
+    }
+
     func testRunFinishesWhenSolved() throws {
         let board = try XCTUnwrap(LocalDailyPayload.generate(family: .magic, difficulty: .beginner, seed: 7))
         guard case .magic(let snapshot) = board,

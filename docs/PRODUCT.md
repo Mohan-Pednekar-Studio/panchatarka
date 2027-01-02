@@ -74,14 +74,16 @@ Notes on how existing families connect to places come from: [Parshvanatha temple
 
 Left out for now: Kei-Yen (Manipur) and Borha Khu (Punjab), because no source read gave the board and start clearly enough; Edakoodam (Kerala), a 3D take-apart toy; Amir Khusrau's riddles (Delhi), which cannot be generated or proved; Nau Gotiya (Chhattisgarh) and the Socorro carvings (Goa), whose identification is a guess.
 
+## Correction policy
+
+Ordinary corrections (Undo, overwrite, Erase and similar board edits) are free in solo and friendly play. The timed phone practice clock continues to measure real active elapsed time; Daily, Android, web and portable Apple local practice surfaces remain untimed. PanchaTarka's unranked, friends-only timed challenges compare actual elapsed time, with identical rules for both players and no artificial correction penalties. They remain unaided (no Hint, Check or paid advantage). No ranked league is offered. This follows the shared distinction between friendly play and ranked competition; there is no change to existing challenge identities or results.
+
 ## Gaps against the shared puzzle game rules
 
 The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAME_RULES.md) apply. Not built here yet:
 
-- Hint sits under the board; it moves to the top.
 - Check marks conflicts without saying what fixing them would cost.
 - Daily boards and friend challenges have no Restart.
-- Daily boards have no clock or pause, and no board has an undo time penalty.
 - The practice clock keeps running while a hint video plays.
 - Every difficulty is open; earning higher ones needs the owner's decision.
 - No records, achievements or reminders; the streak has no week-long repair.

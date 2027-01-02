@@ -117,6 +117,47 @@ final class NightlySmokeTests: XCTestCase {
             XCTAssertTrue(app.buttons[prefix(index) + String(clue!)].exists, "Restart must preserve the same givens")
         }
 
+        // The actual visible keypad and correction controls must leave
+        // the board and real elapsed clock consistent, even taking older edits back.
+        let known = givens.compactMap { $0 }
+        guard missing.count > 1, known.count > 1 else {
+            XCTFail("Need two editable cells and two visible givens")
+            return
+        }
+        let second = missing[1], wrongA = known[0], wrongB = known[1]
+        XCTAssertTrue(clock.isHittable && clock.isEnabled)
+        let beforeReadStart = ProcessInfo.processInfo.systemUptime
+        guard let before = clockSeconds(clock.label) else {
+            XCTFail("Expected the visible running clock")
+            return
+        }
+        let beforeReadEnd = ProcessInfo.processInfo.systemUptime
+        enter(wrongA, at: first, cells: cells, app: app)
+        enter(wrongB, at: second, cells: cells, app: app)
+        enter(wrongB, at: first, cells: cells, app: app) // overwrite an earlier entry
+        XCTAssertTrue(app.buttons[prefix(first) + String(wrongB)].waitForExistence(timeout: 10))
+        tap(cells[second], in: app)
+        tap(app.buttons["Erase"], in: app)
+        XCTAssertTrue(app.buttons[prefix(second) + "empty"].waitForExistence(timeout: 10))
+        for (index, expected) in [(second, String(wrongB)), (first, String(wrongA)),
+                                  (second, "empty"), (first, "empty")] {
+            tap(app.buttons["Undo"], in: app)
+            XCTAssertTrue(app.buttons[prefix(index) + expected].waitForExistence(timeout: 10))
+        }
+        XCTAssertTrue(clock.isHittable && clock.isEnabled)
+        let afterReadStart = ProcessInfo.processInfo.systemUptime
+        guard let after = clockSeconds(clock.label) else {
+            XCTFail("Expected the real clock after corrections")
+            return
+        }
+        let afterReadEnd = ProcessInfo.processInfo.systemUptime
+        // Allow display rounding/refresh, not accumulated per-edit penalties.
+        // The read-time brackets account for XCTest's accessibility calls.
+        let observed = after - before
+        XCTAssertGreaterThanOrEqual(observed, max(0, Int(floor(afterReadStart - beforeReadEnd)) - 2))
+        XCTAssertLessThanOrEqual(observed, Int(ceil(afterReadEnd - beforeReadStart)) + 2)
+        XCTAssertFalse(app.buttons["Resume"].exists)
+
         for index in missing {
             enter(solution[index], at: index, cells: cells, app: app)
         }
@@ -279,6 +320,14 @@ final class NightlySmokeTests: XCTestCase {
     private func closeSettings(_ app: XCUIApplication) {
         // A pushed page uses the system back control, not an extra Done sheet.
         tap(app.navigationBars["Settings"].buttons.firstMatch, in: app)
+    }
+
+    private func clockSeconds(_ label: String) -> Int? {
+        guard let range = label.range(of: #"[0-9]+:[0-9]{2}(?::[0-9]{2})?"#, options: .regularExpression)
+        else { return nil }
+        let parts = label[range].split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 || parts.count == 3 else { return nil }
+        return parts.reduce(0) { $0 * 60 + $1 }
     }
 
     private func prefix(_ i: Int) -> String { "Row \(i / 3 + 1), column \(i % 3 + 1), " }
