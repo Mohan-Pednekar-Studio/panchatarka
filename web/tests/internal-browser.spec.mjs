@@ -79,6 +79,7 @@ test('the isolated preview can reload a real edit without touching a released sa
   await page.getByRole('button',{name:'Play / resume'}).click();
   await expect(page.getByRole('region',{name:'Puzzle',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled();
+  const initial=await page.locator('#board button').allTextContents();
   await editVisible(page,'meru');
   const values=await page.locator('#board button').allTextContents();
   await page.reload();
@@ -90,4 +91,10 @@ test('the isolated preview can reload a real edit without touching a released sa
   await expect(page.locator('#board button').first()).toBeVisible();
   expect(await page.locator('#board button').allTextContents()).toEqual(values);
   expect(await page.evaluate(()=>Object.keys(localStorage).every(k=>k.startsWith('panchatarka.web.internal.practice.v1.')))).toBeTruthy();
+  const restart=page.getByRole('button',{name:'Restart',exact:true});
+  const confirm=page.waitForEvent('dialog').then(async d=>{expect(d.message()).toContain('same puzzle will remain');await d.accept()});
+  await restart.click();await confirm;
+  await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled();
+  await expect.poll(()=>page.locator('#board button').allTextContents()).toEqual(initial);
+  await expect(page.getByRole('button',{name:'Undo',exact:true})).toBeDisabled();
 });

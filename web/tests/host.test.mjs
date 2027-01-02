@@ -21,7 +21,18 @@ test('all seven real practice families in every supported public band accepts vi
  const replay=await e.request({action:'open',family,difficulty,snapshot:m.board.snapshot});assert.ok(replay.board);assert.deepEqual(comparable(replay.board),comparable(m.board));
  const mismatch=await e.request({action:'open',family,difficulty:difficulty==='easy'?'beginner':'easy',snapshot:m.board.snapshot});assert.match(mismatch.error,/Saved practice/);
  const corrupt=await e.request({action:'open',family,difficulty,snapshot:'unreadable'});assert.match(corrupt.error,/Saved practice/);
- console.log(`${family}/${difficulty}: generate → legal move → replay verified`);
+ // Even after replay, Restart restores the exact accepted seed/recipe and
+ // original visible board, resets all inputs and makes the old move non-undoable.
+ const other=families.find(f=>f!==family);
+ const wrongRestart=await e.request({action:'restart',family:other,difficulty});assert.ok(wrongRestart.error);
+ const reset=await e.request({action:'restart',family,difficulty});assert.ok(reset.board,reset.error);
+ assert.deepEqual(comparable(reset.board),comparable(b));
+ assert.deepEqual(JSON.parse(Buffer.from(reset.board.snapshot,'base64')),JSON.parse(Buffer.from(b.snapshot,'base64')));
+ assert.equal(reset.board.canUndo,false);
+ assert.ok((await e.request({action:'undo',family,difficulty})).error);
+ const resetReplay=await e.request({action:'open',family,difficulty,snapshot:reset.board.snapshot});assert.ok(resetReplay.board);
+ assert.deepEqual(comparable(resetReplay.board),comparable(b));
+ console.log(`${family}/${difficulty}: generate → legal move → replay → same-puzzle restart verified`);
 }}finally{e.close()}});
 
-test('visible 3×3 magic clues permit an actual solved state without hidden answer', {timeout:60000},async()=>{const e=start();try{const family='magic',difficulty='beginner',b=await generate(e,family,difficulty);assert.equal(b.size,3);const square=[8,1,6,3,5,7,4,9,2];const candidates=[];for(let reflect=0;reflect<2;reflect++)for(let rotation=0;rotation<4;rotation++){const values=Array(9);for(let i=0;i<9;i++){let r=Math.floor(i/3),c=i%3;if(reflect)c=2-c;for(let t=0;t<rotation;t++)[r,c]=[c,2-r];values[r*3+c]=square[i]}candidates.push(values)}const solutions=candidates.filter(values=>b.givens.every((v,i)=>v===null||v===values[i]));assert.equal(solutions.length,1);let current=b;for(let i=0;i<9;i++)if(b.givens[i]===null){const next=await e.request({action:'enter',family,difficulty,index:i,value:solutions[0][i]});assert.ok(next.board);current=next.board}assert.equal(current.status,'won');assert.equal(current.canUndo,false);const replay=await e.request({action:'open',family,difficulty,snapshot:current.snapshot});assert.equal(replay.board.status,'won')}finally{e.close()}});
+test('visible 3×3 magic clues permit an actual solved state without hidden answer', {timeout:60000},async()=>{const e=start();try{const family='magic',difficulty='beginner',b=await generate(e,family,difficulty);assert.equal(b.size,3);const square=[8,1,6,3,5,7,4,9,2];const candidates=[];for(let reflect=0;reflect<2;reflect++)for(let rotation=0;rotation<4;rotation++){const values=Array(9);for(let i=0;i<9;i++){let r=Math.floor(i/3),c=i%3;if(reflect)c=2-c;for(let t=0;t<rotation;t++)[r,c]=[c,2-r];values[r*3+c]=square[i]}candidates.push(values)}const solutions=candidates.filter(values=>b.givens.every((v,i)=>v===null||v===values[i]));assert.equal(solutions.length,1);let current=b;for(let i=0;i<9;i++)if(b.givens[i]===null){const next=await e.request({action:'enter',family,difficulty,index:i,value:solutions[0][i]});assert.ok(next.board);current=next.board}assert.equal(current.status,'won');assert.equal(current.canUndo,false);const replay=await e.request({action:'open',family,difficulty,snapshot:current.snapshot});assert.equal(replay.board.status,'won');const reset=await e.request({action:'restart',family,difficulty});assert.equal(reset.board.status,'playing');assert.deepEqual(comparable(reset.board),comparable(b));assert.equal(reset.board.canUndo,false)}finally{e.close()}});

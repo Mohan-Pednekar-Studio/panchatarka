@@ -63,7 +63,16 @@ test('the isolated internal browser uses every family and band from the native p
         assert.match(crossed.error,/Saved practice/);
         const corrupted=await e.request({action:'open',family,difficulty,snapshot:'Not a record'});
         assert.match(corrupted.error,/Saved practice/);
-        console.log(`${family}/${difficulty}: exact portable generation, edit, replay and isolation`);
+        const wrongRestart=await e.request({action:'restart',family:wrong.id,difficulty:wrong.bands[0]});assert.ok(wrongRestart.error);
+        const reset=await e.request({action:'restart',family,difficulty});
+        assert.ok(reset.board,`Restart ${family}/${difficulty}: ${reset.error}`);
+        assert.deepEqual(visual(reset.board),visual(initial));
+        assert.deepEqual(JSON.parse(Buffer.from(reset.board.snapshot,'base64')),raw);
+        assert.equal(reset.board.canUndo,false);
+        assert.ok((await e.request({action:'undo',family,difficulty})).error);
+        const resetReplay=await e.request({action:'open',family,difficulty,snapshot:reset.board.snapshot});
+        assert.deepEqual(visual(resetReplay.board),visual(initial));
+        console.log(`${family}/${difficulty}: exact portable generation, edit, replay, restart and isolation`);
       }
     }
   }finally{e.close()}
