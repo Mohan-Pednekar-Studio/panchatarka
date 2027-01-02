@@ -7,6 +7,7 @@ const targets=['ios','ipados','android','macos','watchos','tvos','visionos','web
 const bands=['beginner','easy','medium','hard','expert'];
 const fields=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.sort().join(',');
 const previewLine=/^    static let internalPreview: Set<Self> = \[[^\]]*\]$/m;
+const publicLine=/^    static let cataloguePublicBands: \[Self: \[Difficulty\]\] = .*$/m;
 export function deriveCatalogue(manifest,catalog){
  if(!fields(manifest,['schemaVersion','product','targetPlatforms','families'])||manifest.schemaVersion!==1||manifest.product!=='panchatarka')throw Error('Invalid product catalogue');
  if(!Array.isArray(manifest.targetPlatforms)||manifest.targetPlatforms.length!==targets.length||new Set(manifest.targetPlatforms).size!==targets.length||targets.some(p=>!manifest.targetPlatforms.includes(p)))throw Error('Platform target set changed; review parity policy');
@@ -27,8 +28,9 @@ export function deriveCatalogue(manifest,catalog){
  }
  if(!Object.keys(publicPractice).length)throw Error('Empty public profile');
  const line='    static let internalPreview: Set<Self> = ['+preview.map(k=>'.'+k).join(', ')+']';
- if(!previewLine.test(catalog))throw Error('Generated native selection line missing');
- return {preview,publicPractice,catalog:catalog.replace(previewLine,line)};
+ if(!previewLine.test(catalog)||!publicLine.test(catalog))throw Error('Generated native catalogue line missing');
+ const publicLineText='    static let cataloguePublicBands: [Self: [Difficulty]] = ['+Object.entries(publicPractice).map(([id,bs])=>'.'+id+': ['+bs.map(b=>'.'+b).join(', ')+']').join(', ')+']';
+ return {preview,publicPractice,catalog:catalog.replace(previewLine,line).replace(publicLine,publicLineText)};
 }
 export function checkCatalogue(){
  const config=JSON.parse(readFileSync(manifestPath,'utf8')), catalog=readFileSync(catalogPath,'utf8'),profile=JSON.parse(readFileSync(profilePath,'utf8'));

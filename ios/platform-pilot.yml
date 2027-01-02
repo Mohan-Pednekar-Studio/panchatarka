@@ -25,6 +25,8 @@ targetTemplates:
     type: application
     sources:
       - path: PlatformPilot/PanchaPlatformApp.swift
+      - path: PlatformPilot/PortableCatalogueView.swift
+      - path: PanchaTarka/PortableCataloguePractice.swift
       - path: PanchaTarka/PortableSquarePractice.swift
       - path: PanchaTarka/PracticeCatalog.swift
       - path: PanchaTarka/SquarePractice.swift
@@ -68,6 +70,8 @@ targets:
     platform: watchOS
     sources:
       - path: PlatformPilot/PanchaWatchPilotApp.swift
+      - path: PlatformPilot/PortableCatalogueView.swift
+      - path: PanchaTarka/PortableCataloguePractice.swift
       - path: PanchaTarka/PortableSquarePractice.swift
       - path: PanchaTarka/PracticeCatalog.swift
       - path: PanchaTarka/SquarePractice.swift

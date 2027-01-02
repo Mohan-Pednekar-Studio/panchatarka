@@ -30,3 +30,23 @@ Maintain this table alongside any consumer catalogue or engine revision update. 
 Pretwa, Dash Guti and Terhüchü (internal builds only): Beginner, Easy and Medium are a forced win in one, two or three turns with one winning first turn, proved by searching every reply on generation. Hard and Expert are not offered.
 
 Bagh Bandi and Vai Lung Thlan have one first move that wins in the turns of the band, proved on generation. The Chakravyuha maze is a spanning tree, so it has one way in; it is offered at one level because a bigger maze is only longer.
+
+### Full qualified native practice pilots
+
+Mac, Apple TV, Vision and Watch now share one catalogue-based local practice
+host for **14 families / 41 product-supported bands**, including the seven
+internal-preview families. The released-family bands come from the existing
+product manifest (Turagapada Expert remains deliberately prewarm-only); the
+internal preview bands intersect the linked neutral capability descriptor.
+Every route uses the existing shared practice engine (V1 or V2) for accepted
+seed, actual input replay, legal moves, validation and completion. The host
+renders numbers, pyramids, links, capture graphs, seed pits, mill placement
+and ring-maze paths with native visible buttons; full practice has a separate
+save key and the previous square/wrist practice remains reachable. It neither
+advances phone progress nor enters daily, friend, paid or public release flows.
+
+All 41 family/band pairs have host witnesses for actual generation/accepted
+seed, edits or legal actions, exact input-only record roundtrip/replay and
+Undo where applicable. This is source and host evidence, not signed platform
+or physical remote/Crown/viewport proof. Native SDK compilation, distribution
+and real device interaction must still be verified.
