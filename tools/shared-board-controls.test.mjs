@@ -23,6 +23,9 @@ test('header only uses single row when complete names and actual tools fit', () 
 
 test('difficulty controls preserve selection and original actions, use readable chips or explicit menu', () => {
     assert.match(difficulty, /if typeSize\.isAccessibilitySize \{\s*menu/);
+    assert.match(difficulty, /else if compactOnly \{\s*menu/);
+    assert.match(difficulty, /compactOnly: Bool = false/);
+    assert.match(difficulty, /else if compactOnly \{\s*PanchaDifficultyBadge\(level: selected\)/);
     assert.match(difficulty, /ViewThatFits\(in: \.horizontal\) \{\s*chips\(meter: true\)\s*chips\(meter: false\)\s*menu/);
     assert.match(difficulty, /Text\(PanchaDifficultyBadge\.title\(level\)\)\s*\.fixedSize\(horizontal: true, vertical: false\)/);
     assert.match(difficulty, /frame\(minWidth: 44, maxWidth: \.infinity, minHeight: 44\)/);

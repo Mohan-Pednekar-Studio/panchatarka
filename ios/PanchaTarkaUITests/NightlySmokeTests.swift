@@ -92,6 +92,63 @@ final class NightlySmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["Play another"].isEnabled)
     }
 
+    @MainActor
+    func testTodayDifficultyAccessoryKeepsSelectionAndScope() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let progress = app.staticTexts["0 / 5 solved"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 90))
+
+        let beginner = app.buttons["Beginner"]
+        let beginnerMenu = app.buttons["Difficulty: Beginner"]
+        let initial = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            beginner.isHittable || beginnerMenu.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [initial], timeout: 20), .completed)
+        let trigger = beginner.isHittable ? beginner : beginnerMenu
+        // A 27.x iPhone Nightly must use the actual native bottom accessory,
+        // not a second copy of the old top-of-page selector.
+        XCTAssertGreaterThan(trigger.frame.midY, app.frame.midY)
+        XCTAssertEqual([beginner, beginnerMenu].filter(\.isHittable).count, 1)
+        if beginnerMenu.isHittable { tap(beginnerMenu, in: app) }
+        tap(app.buttons["Easy"], in: app)
+
+        let easyChip = app.buttons["Easy"]
+        let easyMenu = app.buttons["Difficulty: Easy"]
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (easyChip.isHittable && easyChip.isSelected) || easyMenu.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 20), .completed)
+        XCTAssertTrue(progress.waitForExistence(timeout: 90))
+        XCTAssertTrue(progress.isHittable)
+
+        tap(app.buttons["Collection"], in: app)
+        XCTAssertTrue(app.staticTexts["The collection"].waitForExistence(timeout: 20))
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !easyChip.isHittable && !easyMenu.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 20), .completed)
+        tap(app.buttons["Today"], in: app)
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (easyChip.isHittable && easyChip.isSelected) || easyMenu.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [restored], timeout: 20), .completed)
+        XCTAssertTrue(progress.waitForExistence(timeout: 90))
+
+        // Enter an actual leaf through its normal route. That board's visible
+        // badge must show the chosen difficulty and the Today control must be gone.
+        let leaf = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", not solved")).firstMatch
+        tap(leaf, in: app)
+        if app.navigationBars["How to play"].waitForExistence(timeout: 5) {
+            tap(app.buttons["Done"], in: app)
+        }
+        let badge = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Easy difficulty")).firstMatch
+        XCTAssertTrue(badge.waitForExistence(timeout: 30), "The actual Daily route must carry Easy")
+        XCTAssertFalse(easyChip.isHittable || easyMenu.isHittable)
+    }
+
     private func prefix(_ i: Int) -> String { "Row \(i / 3 + 1), column \(i % 3 + 1), " }
 
     @MainActor

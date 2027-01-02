@@ -1,13 +1,26 @@
 import SwiftUI
+import UIKit
 
 /// Separate daily and practice routes share navigation and visual language,
 /// never storage. Daily coordinator remains local-only.
 @MainActor struct PracticeHubView: View {
     private enum HubTab: Hashable { case today, explore, collection }
     @State private var tab: HubTab = .today
+    @State private var path = NavigationPath()
     @StateObject private var dailyModel = DailyHubModel()
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    // The dynamic native accessory can be hidden reliably from pushed routes
+    // and other tabs on iOS 26.1+. Keep the page control at 26.0, in iPad's
+    // adaptable sidebar, and when accessibility text needs unconstrained height.
+    private var usesDailyDifficultyAccessory: Bool {
+        if #available(iOS 26.1, *) {
+            return UIDevice.current.userInterfaceIdiom == .phone && !typeSize.isAccessibilitySize
+        }
+        return false
+    }
 
     var body: some View {
         PanchaLaunchContainer(ready: dailyModel.initialRefreshFinished) { hub }
@@ -15,7 +28,7 @@ import SwiftUI
     }
 
     private var hub: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             nativeTabs
                 .tint(PanchaPalette(scheme).accent)
                 .toolbar(.hidden, for: .navigationBar)
@@ -47,7 +60,8 @@ import SwiftUI
     @ViewBuilder private var nativeTabs: some View {
         TabView(selection: $tab) {
             Tab(value: HubTab.today) {
-                DailyTodayView(model: dailyModel, showCollection: { tab = .collection })
+                DailyTodayView(model: dailyModel, showCollection: { tab = .collection },
+                               showsPageDifficulty: !usesDailyDifficultyAccessory)
             } label: {
                 Label {
                     Text("Today")
@@ -75,6 +89,10 @@ import SwiftUI
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .modifier(DailyDifficultyAccessoryModifier(
+            model: dailyModel,
+            enabled: usesDailyDifficultyAccessory && tab == .today && path.isEmpty
+        ))
     }
 }
 

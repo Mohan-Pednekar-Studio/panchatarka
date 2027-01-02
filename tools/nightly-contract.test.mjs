@@ -37,5 +37,10 @@ test('Nightly tests and assigns only exact internal source after native pass',()
   assert.match(smoke,/app\.buttons\["Resume"\]/);
   assert.match(smoke,/confirmation\.buttons\["Restart"\]/);
   assert.match(smoke,/app\.staticTexts\["Solved!"\]/);
+  assert.match(smoke,/func testTodayDifficultyAccessoryKeepsSelectionAndScope/);
+  assert.match(smoke,/XCTAssertGreaterThan\(trigger\.frame\.midY, app\.frame\.midY\)/);
+  assert.match(smoke,/tap\(app\.buttons\["Easy"\], in: app\)/);
+  assert.match(smoke,/tap\(app\.buttons\["Collection"\], in: app\)[\s\S]*?tap\(app\.buttons\["Today"\], in: app\)/);
+  assert.match(smoke,/label == %@.*, "Easy difficulty"/);
   assert.doesNotMatch(smoke,/launchArguments|launchEnvironment|UserDefaults|coordinate\(/);
 });

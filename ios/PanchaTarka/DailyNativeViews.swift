@@ -10,7 +10,8 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         case unavailable(String)
     }
 
-    @Published var band: Difficulty = .beginner
+    static let bands: [Difficulty] = [.beginner, .easy, .medium]
+    @Published private(set) var band: Difficulty = .beginner
     @Published private(set) var phase: Phase = .loading
     @Published private(set) var initialRefreshFinished = false
     private var serviceTask: Task<LocalDailyCoordinator, Error>?
@@ -62,6 +63,14 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         }
         newest = presentation
         phase = .ready(presentation)
+    }
+
+    func selectBand(_ next: Difficulty) {
+        guard Self.bands.contains(next), next != band else { return }
+        // Never leave a tappable leaf from the previous band while the new
+        // task starts. The existing task(id:) still owns preparation.
+        phase = .loading
+        band = next
     }
 
     func refresh() async {
@@ -135,9 +144,48 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     }
 }
 
+/// One Today selector feeds the same model whether it occupies the page
+/// fallback or the system's native bottom accessory.
+@MainActor struct DailyDifficultyPicker: View {
+    @ObservedObject var model: DailyHubModel
+    var compactOnly = false
+
+    var body: some View {
+        PanchaDifficultyBar(levels: DailyHubModel.bands, selected: model.band,
+                            disabled: false, compactOnly: compactOnly) { model.selectBand($0) }
+    }
+}
+
+@MainActor private struct DailyDifficultyAccessory: View {
+    @ObservedObject var model: DailyHubModel
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View {
+        // The contracted inline accessory is a single 44-point-target menu.
+        // An undefined placement uses that same compact, safe presentation.
+        DailyDifficultyPicker(model: model, compactOnly: placement != .expanded)
+    }
+}
+
+@MainActor struct DailyDifficultyAccessoryModifier: ViewModifier {
+    @ObservedObject var model: DailyHubModel
+    let enabled: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: enabled) {
+                DailyDifficultyAccessory(model: model)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 @MainActor struct DailyTodayView: View {
     @ObservedObject var model: DailyHubModel
     let showCollection: () -> Void
+    let showsPageDifficulty: Bool
     @ObservedObject private var garden = DailyGardenStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -150,8 +198,9 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
         PracticePage(verticalPadding: 4, adapts: true) {
             VStack(alignment: .leading, spacing: 8) {
                 PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
-                PanchaDifficultyBar(levels: [Difficulty.beginner, .easy, .medium], selected: model.band,
-                                    disabled: false) { model.band = $0 }
+                if showsPageDifficulty {
+                    DailyDifficultyPicker(model: model)
+                }
                 PanchaSplit(landscapeOnly: false, spacing: 8) {
                     dailyContent
                 } second: {
