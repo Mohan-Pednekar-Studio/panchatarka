@@ -129,3 +129,36 @@ test('ordinary visible solo overwrite, erase and older Undo restore exact prior 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button',{name:/buy|purchase|subscribe|watch video/i})).toHaveCount(0);
 });
+
+test('Restart confirms, clears the exact same local puzzle and survives reload independently of the chooser',async({page})=>{
+  await page.goto('/play/');await dismissLaunch(page);await choose(page,'magic');
+  const title=page.getByRole('heading',{name:'Bhadra Ganita · Beginner',exact:true});
+  const restart=page.getByRole('button',{name:'Restart',exact:true});
+  const undo=page.getByRole('button',{name:'Undo',exact:true});
+  const open=page.getByRole('button',{name:'Play / resume'});
+  const board=page.locator('#board'),original=await boardEvidence(page);
+  const wrong=Number(await board.getByRole('button',{name:/given/}).first().innerText());
+  await board.getByRole('button',{name:/empty/}).first().click();
+  await page.getByRole('button',{name:'Enter '+wrong,exact:true}).click();
+  await expect(open).toBeEnabled({timeout:60000});
+  await expect(undo).toBeEnabled();
+  const edited=await boardEvidence(page);
+  expect(movedPosition(edited)).not.toEqual(movedPosition(original));
+  // Choosing a different family does not change which actual board restarts.
+  await page.getByRole('combobox',{name:'Puzzle',exact:true}).selectOption('loop');
+  const cancel=page.waitForEvent('dialog').then(async d=>{expect(d.message()).toContain('The same puzzle will remain');await d.dismiss()});
+  await restart.click();await cancel;
+  await expect.poll(()=>boardEvidence(page)).toEqual(edited);
+  await expect(undo).toBeEnabled();
+  const accept=page.waitForEvent('dialog').then(async d=>{expect(d.message()).toContain('moves and undo history will be cleared');await d.accept()});
+  await restart.click();await accept;
+  await expect(open).toBeEnabled({timeout:60000});
+  await expect.poll(()=>boardEvidence(page)).toEqual(original);
+  await expect(undo).toBeDisabled();
+  await expect(title).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toHaveValue('loop');
+  await page.reload();await dismissLaunch(page);await choose(page,'magic');
+  await expect.poll(()=>boardEvidence(page)).toEqual(original);
+  await expect(undo).toBeDisabled();
+  await expect(page.getByRole('button',{name:'New puzzle',exact:true})).toBeVisible();
+});

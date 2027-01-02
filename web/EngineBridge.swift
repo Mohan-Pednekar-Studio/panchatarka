@@ -118,6 +118,13 @@ private enum WebPracticeState {
     }
     mutating func apply(_ r: WebPracticeRequest) -> Bool {
         switch (self,r.action) {
+        // Reset the exact accepted puzzle, never generate from a fresh seed.
+        case (.square(var s),"restart"): s.restart();self = .square(s);return true
+        case (.knight(var s),"restart"): s.restart();self = .knight(s);return true
+        case (.loop(var s),"restart"): s.restart();self = .loop(s);return true
+        case (.hunt(var s),"restart"): s.restart();self = .hunt(s);return true
+        case (.relay(var s),"restart"): s.restart();self = .relay(s);return true
+        case (.mill(var s),"restart"): s.restart();self = .mill(s);return true
         case (.square(var s),"enter"):
             guard let index=r.index,s.enter(r.value,at:index) else{return false};self = .square(s);return true
         case (.square(var s),"undo"):

@@ -369,7 +369,10 @@ struct PortableCataloguePractice: Sendable {
         return true
     }
     mutating func restart() -> Bool {
-        guard replace(start,remember:false) else { return false }
+        // Returning to the original inputs via Erase or backtracking can
+        // leave undo history. Restart must still clear it (and be idempotent
+        // on a fresh board), without replacing or regenerating the puzzle.
+        guard input == start || replace(start,remember:false) else { return false }
         history=[]
         return true
     }
