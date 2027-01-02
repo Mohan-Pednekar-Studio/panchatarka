@@ -258,7 +258,10 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
         PracticePage(verticalPadding: 4, adapts: true, measuresViewport: !showsPageDifficulty) {
             DailyTodayBalancedContent(balancesViewport: !showsPageDifficulty) {
                 VStack(alignment: .leading, spacing: 8) {
-                    PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
+                    HStack(alignment: .top, spacing: 8) {
+                        PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
+                        PanchaSettingsGear()
+                    }
                     if showsPageDifficulty {
                         DailyDifficultyPicker(model: model)
                     }
@@ -277,7 +280,6 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
                         .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }.buttonStyle(PanchaPressStyle())
                     .accessibilityHint("Opens the separate local practice collection")
-                    PanchaSettingsRow()
                     PanchaRemoveAdsRow()
                 }
             }

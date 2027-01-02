@@ -44,38 +44,40 @@ extension View {
     }
 }
 
-struct PanchaSettingsRow: View {
-    @State private var shown = false
+/// One typed destination shared by all admitted hub roots. It is not a tab or
+/// a puzzle route, so opening Settings never starts a game.
+enum PanchaSettingsRoute: Hashable { case settings }
 
+struct PanchaSettingsGear: View {
     var body: some View {
-        Button {
-            PanchaFeel.play(.toggle)
-            shown = true
-        } label: {
+        // Ordinary navigation stays silent, as for the other hub links. The
+        // system handles activation, including VoiceOver and switch control.
+        NavigationLink(value: PanchaSettingsRoute.settings) {
             Label("Settings", systemImage: "gearshape")
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .labelStyle(.iconOnly)
+                .font(.title3.weight(.semibold))
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(PanchaPressStyle())
-        .sheet(isPresented: $shown) { PanchaSettingsView() }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel("Settings")
+        .accessibilityHint("Opens game preferences")
     }
 }
 
-private struct PanchaSettingsView: View {
+struct PanchaSettingsView: View {
     @AppStorage(PanchaFeel.hapticsKey) private var haptics = true
     @AppStorage(PanchaFeel.soundKey) private var sound = true
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Form {
+        Form {
+            Section("Feedback") {
                 Toggle("Haptic feedback", isOn: $haptics)
                 Toggle("Sound effects", isOn: $sound)
             }
-            .navigationTitle("Settings")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationDetents([.medium])
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

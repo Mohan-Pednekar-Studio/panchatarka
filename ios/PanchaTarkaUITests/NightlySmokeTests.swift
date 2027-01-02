@@ -169,6 +169,86 @@ final class NightlySmokeTests: XCTestCase {
         XCTAssertFalse(easyChip.isHittable || easyMenu.isHittable)
     }
 
+    @MainActor
+    func testSettingsFromEveryRootAndPreferencesPersist() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let progress = app.staticTexts["0 / 5 solved"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 90))
+        openSettings(app)
+        let haptics = app.switches["Haptic feedback"]
+        let sound = app.switches["Sound effects"]
+        XCTAssertTrue(haptics.waitForExistence(timeout: 20))
+        XCTAssertTrue(sound.waitForExistence(timeout: 20))
+        guard let initialHaptics = haptics.value as? String,
+              let initialSound = sound.value as? String else {
+            XCTFail("Visible native switches must expose their current values")
+            return
+        }
+        XCTAssertTrue(["0", "1"].contains(initialHaptics))
+        XCTAssertTrue(["0", "1"].contains(initialSound))
+        tap(haptics, in: app)
+        tap(sound, in: app)
+        let changedHaptics = initialHaptics == "1" ? "0" : "1"
+        let changedSound = initialSound == "1" ? "0" : "1"
+        XCTAssertEqual(haptics.value as? String, changedHaptics)
+        XCTAssertEqual(sound.value as? String, changedSound)
+        closeSettings(app)
+        XCTAssertTrue(progress.waitForExistence(timeout: 20))
+
+        for (tab, title) in [("Explore", "Discover India’s puzzle traditions"), ("Collection", "The collection")] {
+            tap(app.buttons[tab], in: app)
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20))
+            openSettings(app)
+            XCTAssertTrue(haptics.waitForExistence(timeout: 20))
+            XCTAssertEqual(haptics.value as? String, changedHaptics)
+            XCTAssertEqual(sound.value as? String, changedSound)
+            closeSettings(app)
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20))
+        }
+
+        // Relaunch normally, and verify the actual switches rather than reading
+        // the preferences store. Restore the previous values for other tests.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(progress.waitForExistence(timeout: 90))
+        openSettings(app)
+        XCTAssertTrue(haptics.waitForExistence(timeout: 20))
+        XCTAssertEqual(haptics.value as? String, changedHaptics)
+        XCTAssertEqual(sound.value as? String, changedSound)
+        tap(haptics, in: app)
+        tap(sound, in: app)
+        XCTAssertEqual(haptics.value as? String, initialHaptics)
+        XCTAssertEqual(sound.value as? String, initialSound)
+        closeSettings(app)
+        XCTAssertTrue(progress.waitForExistence(timeout: 20))
+    }
+
+    @MainActor
+    private func openSettings(_ app: XCUIApplication) {
+        let gears = app.buttons.matching(NSPredicate(format: "label == %@", "Settings"))
+        let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            gears.allElementsBoundByIndex.filter(\.isHittable).count == 1
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 20), .completed)
+        guard let gear = gears.allElementsBoundByIndex.first(where: \.isHittable) else {
+            XCTFail("A visible Settings gear must exist on this root")
+            return
+        }
+        XCTAssertLessThan(gear.frame.midY, app.frame.midY, "Settings belongs at the root heading")
+        tap(gear, in: app)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Difficulty: Beginner"].isHittable)
+        XCTAssertFalse(app.buttons["Beginner"].isHittable)
+    }
+
+    @MainActor
+    private func closeSettings(_ app: XCUIApplication) {
+        // A pushed page uses the system back control, not an extra Done sheet.
+        tap(app.navigationBars["Settings"].buttons.firstMatch, in: app)
+    }
+
     private func prefix(_ i: Int) -> String { "Row \(i / 3 + 1), column \(i % 3 + 1), " }
 
     @MainActor

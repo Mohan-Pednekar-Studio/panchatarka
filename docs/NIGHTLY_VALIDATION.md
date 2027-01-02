@@ -15,3 +15,5 @@ The Nightly consumer is dispatch-only and requires the existing central admissio
 Initial native compile/UI proof remains unverified on Linux. Scope is internal iOS only: Watch, tvOS, macOS, visionOS, public binary and physical device proof require separate target-specific tests.
 
 The existing native suite also checks the Today difficulty accessory on the 27.x iPhone simulator: one visible selector near the bottom, Easy selection through the visible chip or menu, hidden in Collection, retained on returning to Today, and the chosen difficulty on an actual Daily board (no Today selector while pushed). Source tests do not claim native appearance or iOS 26.0/iPad/accessibility fallback execution; those remain device-validation checks.
+
+The visible Settings test opens the root gear from Today, Explore and Collection, changes both native feedback switches, checks their retention during tab navigation and normal app relaunch, and restores the prior values. It requires the native navigation title and back button. No direct preference store reads/writes or launch injection; source checks remain separate from actual Xcode/device execution.

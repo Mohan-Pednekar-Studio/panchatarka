@@ -44,6 +44,11 @@ import UIKit
                         .toolbar(.visible, for: .navigationBar)
                         .toolbar(.hidden, for: .tabBar)
                 }
+                .navigationDestination(for: PanchaSettingsRoute.self) { _ in
+                    PanchaSettingsView()
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar(.hidden, for: .tabBar)
+                }
         }
     }
 
@@ -115,6 +120,10 @@ import UIKit
                     .navigationDestination(for: PracticeFamily.self) { family in
                         PracticeDestination(family: family)
                             .navigationBarTitleDisplayMode(.inline)
+                            .toolbar(.visible, for: .navigationBar)
+                    }
+                    .navigationDestination(for: PanchaSettingsRoute.self) { _ in
+                        PanchaSettingsView()
                             .toolbar(.visible, for: .navigationBar)
                     }
             } else {
@@ -255,8 +264,13 @@ private struct HubHeading: View {
         VStack(alignment: .leading, spacing: 10) {
             PanchaBrandTitle().frame(maxWidth: .infinity)
             Divider()
-            Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 8) {
+                Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                PanchaSettingsGear()
+            }
             Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -415,7 +429,6 @@ private struct CollectionPracticeView: View {
                         }
                     }
                 }
-                PanchaSettingsRow().frame(maxWidth: 520)
                 PanchaRemoveAdsRow().frame(maxWidth: 520)
             }
         }

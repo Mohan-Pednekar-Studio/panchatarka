@@ -28,6 +28,8 @@ Internal Dev has friend challenges: a player picks a friend, a puzzle family and
 
 The Internal Dev navigation is Today, Explore and Collection. Today is local daily play, not competitive play. On iPhone 26.1+ at ordinary text sizes, Today’s Beginner/Easy/Medium control sits in the native tab bar accessory above the tabs (a selected-level menu if the bar is minimized). The page selector remains available on iOS 26.0, iPad, and at accessibility text sizes. The same daily model and choices back both presentations; selection does not change practice saves or the historical daily recipes. The accessory is Today-root only. Do not show an empty or placeholder Arena/League destination, ranking or claim of availability.
 
+Settings is a dedicated native pushed screen, opened from the gear in each root heading (Today, Explore, Collection, and admitted practice-only Collection). It contains the existing persistent sound and haptic switches. The prior bottom-of-page Settings rows are removed; purchase offers and friend actions stay separate. Settings creates no new tab, game route, provider or preference key.
+
 ## Monetisation
 
 Opt-in rewarded video that tops up a hint balance, with one purchase that removes it. See [MONETISATION](MONETISATION.md).
