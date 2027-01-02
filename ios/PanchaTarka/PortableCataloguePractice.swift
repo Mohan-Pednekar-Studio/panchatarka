@@ -148,6 +148,23 @@ enum PortableCatalogueBoard: Equatable, Sendable {
     }
 }
 
+/// Public-coordinate presentation shared by the portable target and host tests.
+enum PortableGraphPresentation {
+    static func scaled(_ raw: [[Int]], scale: Int, side: CGFloat) -> [CGPoint] {
+        guard scale > 0, side >= 60, raw.allSatisfy({ $0.count == 2 && $0.allSatisfy { (-scale...scale).contains($0) } })
+        else { return [] }
+        let center = side / 2, radius = center - 30
+        return raw.map { CGPoint(x: center + CGFloat($0[0]) * radius / CGFloat(scale),
+                                 y: center + CGFloat($0[1]) * radius / CGFloat(scale)) }
+    }
+
+    static func occupiedGoats(_ counts: [Int]) -> [Int:Int] {
+        Dictionary(uniqueKeysWithValues: counts.enumerated().compactMap { index, count in
+            count > 0 ? (index, count) : nil
+        })
+    }
+}
+
 struct PortableCataloguePractice: Sendable {
     static let recordVersion = 1
     let family: PracticeFamily
@@ -273,7 +290,15 @@ struct PortableCataloguePractice: Sendable {
     mutating func step(_ value:Int) -> Bool {
         guard !board.solved,!board.failed,case .steps(var previous)=input,board.legalSteps.contains(value)
         else { return false }
-        previous.append(value)
+        // The Ring Maze wire expects a simple path, not a tap history.
+        // Its public path includes the entrance; selecting the preceding
+        // cell removes the last player input, even when returning to entrance.
+        if case .maze(let maze)=board, maze.path.count>=2, maze.path[maze.path.count-2]==value {
+            guard !previous.isEmpty else { return false }
+            previous.removeLast()
+        } else {
+            previous.append(value)
+        }
         return replace(.steps(previous),remember:true)
     }
     private var replayUndo: PortableCatalogueInput? {

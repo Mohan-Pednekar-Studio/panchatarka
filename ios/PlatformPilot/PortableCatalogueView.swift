@@ -259,12 +259,14 @@ private struct PortableBoardView:View {
             graph(points:points,edges:x.topology.map{[$0.from,$0.to]},player:x.hunters,defender:x.herd,
                   playerIcon:"pawprint.fill",defenderIcon:"leaf.fill",turns:x.remainingTurns)
         case .leap(let x):
-            graph(points:PortableGeometry.scaled(x.points,scale:x.coordinateScale,side:graphSide),
+            graph(points:PortableGraphPresentation.scaled(x.points,scale:x.coordinateScale,side:graphSide),
                   edges:x.segments,player:x.player,defender:x.defender,playerIcon:"circle.fill",
                   defenderIcon:"circle.inset.filled",turns:x.remainingTurns)
         case .tiger(let x):
-            graph(points:PortableGeometry.scaled(x.points,scale:x.coordinateScale,side:graphSide),
-                  edges:x.segments,player:x.goats,defender:x.tigers,playerIcon:"leaf.fill",defenderIcon:"pawprint.fill",turns:x.remainingTurns)
+            graph(points:PortableGraphPresentation.scaled(x.points,scale:x.coordinateScale,side:graphSide),
+                  edges:x.segments,player:Array(PortableGraphPresentation.occupiedGoats(x.goats).keys),defender:x.tigers,
+                  playerIcon:"leaf.fill",defenderIcon:"pawprint.fill",turns:x.remainingTurns,
+                  playerCounts:PortableGraphPresentation.occupiedGoats(x.goats))
         case .mill(let x):
             PortableGraphBoard(points:PortableGeometry.mill(graphSide),edges:x.lines.flatMap{line in zip(line,line.dropFirst()).map{[$0,$1]}},
                 player:Set(x.player),defender:Set(x.defender),playerIcon:"circle.fill",defenderIcon:"circle.inset.filled",
@@ -289,10 +291,10 @@ private struct PortableBoardView:View {
                                 conflicts:Set(conflicts),goal:goal,disabled:disabled || game.board.solved,enter:enter)
         }
     }
-    private func graph(points:[CGPoint],edges:[[Int]],player:[Int],defender:[Int],playerIcon:String,defenderIcon:String,turns:Int)->some View {
+    private func graph(points:[CGPoint],edges:[[Int]],player:[Int],defender:[Int],playerIcon:String,defenderIcon:String,turns:Int,playerCounts:[Int:Int]=[:])->some View {
         VStack(spacing:8) {
             PortableGraphBoard(points:points,edges:edges,player:Set(player),defender:Set(defender),
-                playerIcon:playerIcon,defenderIcon:defenderIcon,moves:game.board.legalMoves,placements:[],
+                playerIcon:playerIcon,defenderIcon:defenderIcon,playerCounts:playerCounts,moves:game.board.legalMoves,placements:[],
                 disabled:disabled || game.board.solved || game.board.failed,move:move,place:step)
             Text("\(turns) turns left").font(.caption)
         }
@@ -398,11 +400,6 @@ private struct PortableTile:View {
 }
 
 private enum PortableGeometry {
-    static func scaled(_ raw:[[Int]],scale:Int,side:CGFloat)->[CGPoint] {
-        guard scale>0 else{return []}
-        let pad:CGFloat=30, span=side-2*pad
-        return raw.map { CGPoint(x:pad+CGFloat($0[0])*span/CGFloat(scale),y:pad+CGFloat($0[1])*span/CGFloat(scale)) }
-    }
     // Same triangular board positions as the phone; this is presentation
     // geometry only, not a second hunt rule or adjacency implementation.
     static func hunt(_ side:CGFloat)->[CGPoint] {
@@ -441,6 +438,7 @@ private struct PortableGraphBoard:View {
     let defender:Set<Int>
     let playerIcon:String
     let defenderIcon:String
+    var playerCounts:[Int:Int]=[:]
     let moves:[PracticeWireV2.Move]
     let placements:Set<Int>
     let disabled:Bool
@@ -467,9 +465,9 @@ private struct PortableGraphBoard:View {
                     ForEach(points.indices,id:\.self){i in
                         Button {tap(i)} label:{
                             PortableGraphNode(icon:player.contains(i) ? playerIcon : defender.contains(i) ? defenderIcon : nil,
-                                number:i+1,chosen:source==i,available:available(i),opposing:defender.contains(i))
+                                number:i+1,count:playerCounts[i],chosen:source==i,available:available(i),opposing:defender.contains(i))
                         }.buttonStyle(.plain).position(points[i])
-                            .accessibilityLabel("\(player.contains(i) ? "Your piece" : defender.contains(i) ? "Opponent piece" : "Empty"), point \(i+1)")
+                            .accessibilityLabel("\(playerCounts[i].map { "\($0) goats" } ?? (player.contains(i) ? "Your piece" : defender.contains(i) ? "Opponent piece" : "Empty")), point \(i+1)")
                             .accessibilityAddTraits(source==i ? .isSelected : [])
                             .disabled(disabled || !available(i))
                     }
@@ -500,13 +498,19 @@ private struct PortableGraphBoard:View {
 private struct PortableGraphNode:View {
     let icon:String?
     let number:Int
+    var count:Int?=nil
     let chosen:Bool
     let available:Bool
     let opposing:Bool
     @Environment(\.isFocused) private var focused
     var body:some View {
         VStack(spacing:0) {
-            if let icon {Image(systemName:icon).font(.body).foregroundStyle(opposing ? Color.blue:Color.orange)}
+            if let icon {
+                HStack(spacing:1) {
+                    Image(systemName:icon).font(.body).foregroundStyle(opposing ? Color.blue:Color.orange)
+                    if let count { Text(String(count)).font(.caption2.bold()) }
+                }
+            }
             else {Circle().fill(available ? Color.orange.opacity(0.75):Color.secondary.opacity(0.55)).frame(width:8,height:8)}
             Text(String(number)).font(.caption2.monospacedDigit())
         }.frame(width:44,height:44)
