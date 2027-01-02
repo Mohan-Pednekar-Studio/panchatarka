@@ -73,10 +73,11 @@ struct PanchaSettingsView: View {
     var body: some View {
         Form {
             Section("Feedback") {
-                Toggle("Haptic feedback", isOn: $haptics)
-                Toggle("Sound effects", isOn: $sound)
+                Toggle("Haptic feedback", isOn: $haptics).panchaListRow()
+                Toggle("Sound effects", isOn: $sound).panchaListRow()
             }
         }
+        .panchaListTheme()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }

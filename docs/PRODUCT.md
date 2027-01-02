@@ -30,6 +30,8 @@ The Internal Dev navigation is Today, Explore and Collection. Today is local dai
 
 Settings is a dedicated native pushed screen, opened from the gear in each root heading (Today, Explore, Collection, and admitted practice-only Collection). It contains the existing persistent sound and haptic switches. The prior bottom-of-page Settings rows are removed; purchase offers and friend actions stay separate. Settings creates no new tab, game route, provider or preference key.
 
+The native heritage presentation uses one compact dual-script header (the Today landing preserves its measured splash destination), a shared paper/forest/gold palette, serif section headings, one card and icon grammar, full-width wrapping at accessibility sizes and consistent heading/gear position. Explore and Collection keep their own content and directly visible search; Today keeps the banyan, garden and native difficulty accessory. Native Settings and Friends/Challenge Setup retain system Form/List controls and swipe actions but share the heritage surfaces. All daily, solo and friend rules sheets share the same readable layout and preserve the actual puzzle-specific instructions. Board art, game mechanics, saves, clock rules, help eligibility, commerce and release admission remain separate and unchanged. This is native source presentation; exact iPhone/iPad appearance, increased-contrast and large-text device rendering need ordinary native validation.
+
 ## Monetisation
 
 Opt-in rewarded video that tops up a hint balance, with one purchase that removes it. See [MONETISATION](MONETISATION.md).

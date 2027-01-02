@@ -127,16 +127,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
     }
 
     private var rules: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(family.name).font(.title.bold())
-                    ForEach(howToPlay, id: \.self) { Text($0) }
-                }.padding(20)
-            }
-            .navigationTitle("How to play")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showRules = false } } }
-        }.presentationDetents([.medium, .large])
+        PanchaRulesSheet(family: family, paragraphs: howToPlay) { showRules = false }
     }
 
     private func play(_ move: LocalDailyMove) {

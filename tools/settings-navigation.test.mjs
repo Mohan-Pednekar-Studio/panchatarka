@@ -5,6 +5,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const hub = read('ios/PanchaTarka/PracticeHubView.swift');
 const daily = read('ios/PanchaTarka/DailyNativeViews.swift');
 const feel = read('ios/PanchaTarka/PanchaFeel.swift');
+const ui = read('ios/PanchaTarka/PanchaUI.swift');
 const smoke = read('ios/PanchaTarkaUITests/NightlySmokeTests.swift');
 
 test('Settings is a single typed destination from root headings without a new tab or bottom rows', () => {
@@ -19,8 +20,12 @@ test('Settings is a single typed destination from root headings without a new ta
   assert.match(feel, /\.glassEffect\(\.regular\.interactive\(\), in: \.circle\)/);
   assert.match(internal, /\.navigationDestination\(for: PanchaSettingsRoute\.self\) \{ _ in\s*PanchaSettingsView\(\)\s*\.toolbar\(\.visible, for: \.navigationBar\)\s*\.toolbar\(\.hidden, for: \.tabBar\)/);
   assert.match(publicHub, /if admitted \{[\s\S]*?\.navigationDestination\(for: PanchaSettingsRoute\.self\) \{ _ in\s*PanchaSettingsView\(\)\s*\.toolbar\(\.visible, for: \.navigationBar\)/);
-  assert.match(today, /HStack\(alignment: \.top, spacing: 8\) \{\s*PanchaBrandTitle\(compact: true\)\.environment\(\\\.panchaLaunchLanding, true\)\.frame\(maxWidth: \.infinity\)\s*PanchaSettingsGear\(\)/);
-  assert.match(heading, /Text\(title\)[\s\S]*?PanchaSettingsGear\(\)/);
+  assert.match(today, /PanchaHubHeader\(landing: true\)/);
+  assert.match(heading, /PanchaHubHeader\(title: title, subtitle: subtitle\)/);
+  const shared = ui.slice(ui.indexOf('struct PanchaHubHeader:'), ui.indexOf('struct PanchaRulesSheet:'));
+  assert.match(shared, /HStack\(alignment: \.top, spacing: 8\) \{\s*PanchaBrandTitle\(compact: true\)\s*\.environment\(\\\.panchaLaunchLanding, landing \|\| inheritedLanding\)\s*\.frame\(maxWidth: \.infinity\)\s*PanchaSettingsGear\(\)/);
+  assert.equal((shared.match(/PanchaSettingsGear\(\)/g) ?? []).length, 1);
+  assert.match(shared, /if let title, let subtitle \{/);
   assert.doesNotMatch(hub + daily + feel, /PanchaSettingsRow|case today, explore, collection, settings/);
   assert.doesNotMatch(feel, /presentationDetents/);
   assert.match(internal, /enabled: usesDailyDifficultyAccessory && tab == \.today && path\.isEmpty/);
@@ -34,7 +39,7 @@ test('the actual shared sound and haptic preference keys keep their existing def
   assert.match(feel, /FeelPlayer\(isHapticsOn: \{ isOn\(hapticsKey\) \}, isSoundOn: \{ isOn\(soundKey\) \}\)/);
   assert.match(feel, /@AppStorage\(PanchaFeel\.hapticsKey\) private var haptics = true/);
   assert.match(feel, /@AppStorage\(PanchaFeel\.soundKey\) private var sound = true/);
-  assert.match(feel, /Form \{\s*Section\("Feedback"\) \{\s*Toggle\("Haptic feedback", isOn: \$haptics\)\s*Toggle\("Sound effects", isOn: \$sound\)/);
+  assert.match(feel, /Form \{\s*Section\("Feedback"\) \{\s*Toggle\("Haptic feedback", isOn: \$haptics\)\.panchaListRow\(\)\s*Toggle\("Sound effects", isOn: \$sound\)\.panchaListRow\(\)/);
   assert.match(feel, /\.navigationTitle\("Settings"\)/);
   assert.doesNotMatch(feel.slice(feel.indexOf('struct PanchaSettingsView')), /NavigationStack|\.sheet|GameKit|StoreKit|URLSession/);
 });

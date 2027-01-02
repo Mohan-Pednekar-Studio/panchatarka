@@ -76,15 +76,10 @@ struct LoopPracticeView:View {
                      moves: game?.links, solved: game?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(.loop, isPresented: $showRules)
         .sheet(isPresented:$showRules){
-            NavigationStack{
-                ScrollView{
-                    VStack(alignment:.leading,spacing:14){
-                        Text("Single-loop practice").font(.title.bold())
-                        Text("Every dot must belong to one connected pattern, without a cycle. A numbered dot says how many joins touch it. Some gaps are fixed. Tap an editable gap to cycle between joined, separated and undecided.")
-                        Text("Complete all gaps. The perimeter around your network creates one closed noncrossing loop. This is a modern restricted puzzle inspired by the South Indian art form, not a claim that the numbered rules are traditional.")
-                    }.padding(20)
-                }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){showRules=false}}}
-            }.presentationDetents([.medium,.large])
+            PanchaRulesSheet(family: .loop, title: "Single-loop practice", paragraphs: [
+                "Every dot must belong to one connected pattern, without a cycle. A numbered dot says how many joins touch it. Some gaps are fixed. Tap an editable gap to cycle between joined, separated and undecided.",
+                "Complete all gaps. The perimeter around your network creates one closed noncrossing loop. This is a modern restricted puzzle inspired by the South Indian art form, not a claim that the numbered rules are traditional."
+            ]) { showRules = false }
         }
     }
 

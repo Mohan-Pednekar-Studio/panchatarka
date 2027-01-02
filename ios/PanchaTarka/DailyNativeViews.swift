@@ -258,10 +258,7 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
         PracticePage(verticalPadding: 4, adapts: true, measuresViewport: !showsPageDifficulty) {
             DailyTodayBalancedContent(balancesViewport: !showsPageDifficulty) {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top, spacing: 8) {
-                        PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
-                        PanchaSettingsGear()
-                    }
+                    PanchaHubHeader(landing: true)
                     if showsPageDifficulty {
                         DailyDifficultyPicker(model: model)
                     }
@@ -277,7 +274,7 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
                             Image(systemName: "chevron.right").font(.caption.weight(.bold))
                         }
                         .padding(12).frame(minHeight: 52)
-                        .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .panchaCardSurface()
                     }.buttonStyle(PanchaPressStyle())
                     .accessibilityHint("Opens the separate local practice collection")
                     PanchaRemoveAdsRow()
@@ -333,15 +330,18 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
         VStack(spacing: 8) {
             ForEach(p.session.boards, id: \.slot) { board in
                 NavigationLink(value: board.slot) {
-                    HStack {
-                        Image(systemName: board.slot.family.symbol).frame(width: 44, height: 44)
+                    PanchaCardRowLayout(symbol: board.slot.family.symbol) {
                         Text(board.slot.family.name).font(.headline)
-                        Spacer(minLength: 4)
-                        Image(systemName: p.completed.contains(board.slot) ? "checkmark.seal.fill" : "chevron.right")
-                    }.frame(minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .layoutPriority(1)
+                    } accessory: {
+                        Image(systemName: p.completed.contains(board.slot) ? "checkmark.seal.fill" : "chevron.forward")
+                            .foregroundStyle(p.completed.contains(board.slot) ? palette.accent : palette.muted)
+                            .accessibilityHidden(true)
+                    }
+                }.buttonStyle(PanchaPressStyle())
                 .accessibilityLabel(label(board, p))
-                Divider()
             }
             progress(p)
         }
@@ -495,11 +495,7 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
         }
         .panchaFirstRules(slot.family, isPresented: $rules)
         .sheet(isPresented: $rules) {
-            NavigationStack {
-                ScrollView { Text(slot.family.boardRules).padding(20) }
-                    .navigationTitle("How to play")
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { rules = false } } }
-            }.presentationDetents([.medium, .large])
+            PanchaRulesSheet(family: slot.family, paragraphs: [slot.family.boardRules]) { rules = false }
         }
     }
 

@@ -25,6 +25,7 @@ final class NightlySmokeTests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 20))
         XCTAssertTrue(search.isHittable, "Collection search must be immediately reachable")
         XCTAssertTrue(friends.waitForExistence(timeout: 20))
+        XCTAssertTrue(friends.isHittable, "The real Friends entry must remain reachable below search")
         XCTAssertLessThan(search.frame.midY, friends.frame.midY, "Search belongs before the social entry")
         tap(search, in: app)
         search.typeText("Bhadra\n") // normal Search submission dismisses the keyboard
@@ -33,6 +34,12 @@ final class NightlySmokeTests: XCTestCase {
         // Fresh players must see the real first-time rules. Dismiss them
         // through the visible toolbar before trying to interact with the board.
         XCTAssertTrue(app.navigationBars["How to play"].waitForExistence(timeout: 30))
+        let ruleTitle = app.staticTexts.matching(NSPredicate(format: "label == %@", "Bhadra Ganita"))
+        let regionalTitle = app.staticTexts.matching(NSPredicate(format: "label == %@", "भद्रगणित"))
+        let ruleCopy = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Use every number once."))
+        XCTAssertTrue(ruleTitle.allElementsBoundByIndex.contains(where: \.isHittable), "Rules show the actual puzzle title")
+        XCTAssertTrue(regionalTitle.allElementsBoundByIndex.contains(where: \.isHittable), "Rules keep the regional title visible")
+        XCTAssertTrue(ruleCopy.allElementsBoundByIndex.contains(where: \.isHittable), "Rules keep the actual instructions visible")
         tap(app.buttons["Done"], in: app)
         let total = app.staticTexts["Sum = 15"]
         XCTAssertTrue(total.waitForExistence(timeout: 90), "Beginner board must render a genuine 3×3 magic square")
@@ -249,7 +256,7 @@ final class NightlySmokeTests: XCTestCase {
         app.launch()
         let progress = app.staticTexts["0 / 5 solved"]
         XCTAssertTrue(progress.waitForExistence(timeout: 90))
-        openSettings(app)
+        let todayGearY = openSettings(app)
         let haptics = app.switches["Haptic feedback"]
         let sound = app.switches["Sound effects"]
         XCTAssertTrue(haptics.waitForExistence(timeout: 20))
@@ -273,7 +280,12 @@ final class NightlySmokeTests: XCTestCase {
         for (tab, title) in [("Explore", "Discover India’s puzzle traditions"), ("Collection", "The collection")] {
             tap(app.buttons[tab], in: app)
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 20))
-            openSettings(app)
+            let rootGearY = openSettings(app)
+            if let todayGearY, let rootGearY {
+                // The compact header is shared, with Today retaining its tighter
+                // vertical page inset. Compare real visible gear geometry.
+                XCTAssertEqual(rootGearY, todayGearY, accuracy: 24, "Root settings gear should stay in the same top row")
+            }
             XCTAssertTrue(haptics.waitForExistence(timeout: 20))
             XCTAssertEqual(haptics.value as? String, changedHaptics)
             XCTAssertEqual(sound.value as? String, changedSound)
@@ -299,7 +311,8 @@ final class NightlySmokeTests: XCTestCase {
     }
 
     @MainActor
-    private func openSettings(_ app: XCUIApplication) {
+    @discardableResult
+    private func openSettings(_ app: XCUIApplication) -> CGFloat? {
         let gears = app.buttons.matching(NSPredicate(format: "label == %@", "Settings"))
         let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             gears.allElementsBoundByIndex.filter(\.isHittable).count == 1
@@ -307,13 +320,17 @@ final class NightlySmokeTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 20), .completed)
         guard let gear = gears.allElementsBoundByIndex.first(where: \.isHittable) else {
             XCTFail("A visible Settings gear must exist on this root")
-            return
+            return nil
         }
         XCTAssertLessThan(gear.frame.midY, app.frame.midY, "Settings belongs at the root heading")
+        XCTAssertGreaterThanOrEqual(gear.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(gear.frame.height, 44)
+        let rootY = gear.frame.midY
         tap(gear, in: app)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["Difficulty: Beginner"].isHittable)
         XCTAssertFalse(app.buttons["Beginner"].isHittable)
+        return rootY
     }
 
     @MainActor

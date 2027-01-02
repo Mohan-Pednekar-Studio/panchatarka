@@ -18,6 +18,8 @@ The existing native suite also checks the Today difficulty accessory on the 27.x
 
 The visible Settings test opens the root gear from Today, Explore and Collection, changes both native feedback switches, checks their retention during tab navigation and normal app relaunch, and restores the prior values. It requires the native navigation title and back button. No direct preference store reads/writes or launch injection; source checks remain separate from actual Xcode/device execution.
 
+The native heritage consistency regression adds visible geometry checks for the same top-row Settings gear (allowing Today’s existing compact page inset), its 44-point target, real Collection Friends entry, and the actual Roman/regional title and existing rule copy in first-encounter How to play before normal dismissal. The ordinary puzzle route, real board, moves, clock and save checks remain intact. Linux source checks prove component routing and native-control structure, not pixels: verify light/dark, high contrast, narrow/large-text title/cards, pushed Settings, Friends list (including signed-out/restricted), native challenge setup, rules sheets and puzzle boards on the existing native validation lane; no new screenshot or Mac PR job. Friend sign-in/match state is not manufactured for a visual test.
+
 
 The native Magic Square smoke also verifies Collection search before Friends, submits a real query, checks that the clock, Check and existing Hint occupy the native top bar without duplicate Hint, and toggles Check for genuine visible rule feedback. Clock/Undo/restart/solve then run through the original ordinary controls. Hint's availability/location is checked without spending Leaves or initiating ads.
 

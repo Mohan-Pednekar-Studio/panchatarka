@@ -50,6 +50,7 @@ import UIKit
                         .toolbar(.hidden, for: .tabBar)
                 }
         }
+        .panchaNavigationTheme()
     }
 
     // The heritage palette belongs to these original vector assets, not
@@ -140,6 +141,7 @@ import UIKit
                 }
             }
         }
+        .panchaNavigationTheme()
     }
 }
 
@@ -205,7 +207,7 @@ struct PracticePage<Content: View>: View {
     @State private var size = CGSize.zero
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(verticalPadding: CGFloat = 14, adapts: Bool = false, measuresViewport: Bool = false,
+    init(verticalPadding: CGFloat = PanchaDesign.pageVertical, adapts: Bool = false, measuresViewport: Bool = false,
          @ViewBuilder content: @escaping () -> Content) {
         self.verticalPadding = verticalPadding
         self.adapts = adapts
@@ -247,7 +249,7 @@ struct PracticePage<Content: View>: View {
                 content()
                     .environment(\.panchaScroll, proxy)
                     .environment(\.panchaViewportHeight, max(0, viewportHeight - 2 * verticalPadding))
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, PanchaDesign.pageInset)
                     .padding(.vertical, verticalPadding)
                     .environment(\.panchaWindow, window)
                     .frame(maxWidth: window.pageWidth)
@@ -260,21 +262,7 @@ struct PracticePage<Content: View>: View {
 private struct HubHeading: View {
     let title: String
     let subtitle: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            PanchaBrandTitle().frame(maxWidth: .infinity)
-            Divider()
-            HStack(alignment: .top, spacing: 8) {
-                Text(title).font(.system(.largeTitle, design: .serif).weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                PanchaSettingsGear()
-            }
-            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
+    var body: some View { PanchaHubHeader(title: title, subtitle: subtitle) }
 }
 
 private struct TodayPracticeView: View {
@@ -305,7 +293,7 @@ private struct TodayPracticeView: View {
                     }
                     .padding(12)
                     .frame(minHeight: 52)
-                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .panchaCardSurface()
                 }
                 .buttonStyle(PanchaPressStyle())
                 .accessibilityLabel("All \(PracticeFamily.available.count) puzzles")
@@ -389,7 +377,7 @@ private struct ExplorePracticeView: View {
                         ForEach(trails) { trail in
                             VStack(alignment: .leading, spacing: 10) {
                                 Text(trail.name)
-                                    .font(.system(.title2, design: .serif).weight(.semibold))
+                                    .font(PanchaDesign.sectionHeadingFont)
                                     .foregroundStyle(palette.gold)
                                     .accessibilityAddTraits(.isHeader)
                                 PanchaColumns {
@@ -467,53 +455,22 @@ private struct FamilySearchField: View {
             }
         }
         .padding(.horizontal, 12)
-        .background(palette.tint, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(palette.line))
+        .panchaCardSurface(compact: true)
     }
 }
 
 private struct FamilyRow: View {
     let family: PracticeFamily
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var typeSize
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
         NavigationLink(value: family) {
-            Group {
-                if typeSize.isAccessibilitySize {
-                    // Keep the entire width available for names at large sizes.
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack { icon; Spacer(minLength: 8); chevron }
-                        names
-                    }
-                } else {
-                    HStack(spacing: 10) {
-                        icon
-                        names
-                        chevron
-                    }
-                }
-            }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(palette.tint.opacity(0.55),
-                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .contentShape(Rectangle())
+            PanchaCardRowLayout(symbol: family.symbol) { names } accessory: { chevron }
         }
         .buttonStyle(PanchaPressStyle())
         .accessibilityLabel(family.name + ", " + family.description + ", " + family.regionalName)
         .accessibilityHint("Opens local practice")
-    }
-
-    private var icon: some View {
-        Image(systemName: family.symbol)
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(palette.accent)
-            .frame(minWidth: 44, minHeight: 44)
-            .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
-            .accessibilityHidden(true)
     }
 
     private var names: some View {

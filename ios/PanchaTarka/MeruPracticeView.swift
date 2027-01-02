@@ -95,17 +95,10 @@ struct MeruPracticeView: View {
                      moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(.meru, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Number pyramid").font(.title.bold())
-                        Text("Every stone above the bottom row holds the sum of the two stones directly below it. Fill all the empty stones with whole numbers above zero. When no sum has just one gap, give one stone a trial number and see which sums agree.")
-                        Text("This is a modern practice puzzle inspired by the summing rule of Meru Prastara, the mountain-shaped arrangement of the Sanskrit prosody tradition. It is not a historical puzzle.")
-                    }.padding(20)
-                }
-                .navigationTitle("How to play")
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showRules = false } } }
-            }.presentationDetents([.medium, .large])
+            PanchaRulesSheet(family: .meru, title: "Number pyramid", paragraphs: [
+                "Every stone above the bottom row holds the sum of the two stones directly below it. Fill all the empty stones with whole numbers above zero. When no sum has just one gap, give one stone a trial number and see which sums agree.",
+                "This is a modern practice puzzle inspired by the summing rule of Meru Prastara, the mountain-shaped arrangement of the Sanskrit prosody tradition. It is not a historical puzzle."
+            ]) { showRules = false }
         }
     }
 

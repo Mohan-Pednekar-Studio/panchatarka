@@ -16,6 +16,190 @@ struct PanchaPressStyle: ButtonStyle {
     }
 }
 
+/// The heritage visual grammar. Content cards share a silhouette, line and
+/// ink; smaller controls keep a distinct, compact radius. Native glass chrome,
+/// the banyan, and each board's own artwork are not replaced by cards.
+enum PanchaDesign {
+    static let sectionSpacing: CGFloat = 12
+    static let cardInset: CGFloat = 12
+    static let cardRadius: CGFloat = 20
+    static let controlRadius: CGFloat = 14
+    static let iconRadius: CGFloat = 12
+    static let pageInset: CGFloat = 18
+    static let pageVertical: CGFloat = 14
+    static let headingFont = Font.system(.title2, design: .serif).weight(.semibold)
+    static let sectionHeadingFont = Font.system(.headline, design: .serif).weight(.semibold)
+}
+
+private struct PanchaCardSurface: ViewModifier {
+    let compact: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let palette = PanchaPalette(scheme)
+        let shape = RoundedRectangle(cornerRadius: compact ? PanchaDesign.controlRadius : PanchaDesign.cardRadius,
+                                     style: .continuous)
+        content
+            .background(palette.tint, in: shape)
+            .overlay { shape.strokeBorder(palette.line).allowsHitTesting(false).accessibilityHidden(true) }
+    }
+}
+
+private struct PanchaNavigationTheme: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.tint(PanchaPalette(scheme).accent)
+    }
+}
+
+/// Maintain the system Form/List interaction model (including swipe actions)
+/// while giving those surfaces the same paper, forest and gold as the game.
+private struct PanchaListTheme: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let palette = PanchaPalette(scheme)
+        content
+            .scrollContentBackground(.hidden)
+            .background(palette.surface.ignoresSafeArea())
+            .foregroundStyle(palette.ink)
+            .tint(palette.accent)
+    }
+}
+
+private struct PanchaListRow: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.listRowBackground(PanchaPalette(scheme).tint)
+    }
+}
+
+extension View {
+    func panchaCardSurface(compact: Bool = false) -> some View {
+        modifier(PanchaCardSurface(compact: compact))
+    }
+    func panchaNavigationTheme() -> some View { modifier(PanchaNavigationTheme()) }
+    func panchaListTheme() -> some View { modifier(PanchaListTheme()) }
+    func panchaListRow() -> some View { modifier(PanchaListRow()) }
+}
+
+struct PanchaCardIcon: View {
+    let symbol: String
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let palette = PanchaPalette(scheme)
+        Image(systemName: symbol)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(palette.accent)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: PanchaDesign.iconRadius))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Catalogue, compact Today list and Friends use one row geometry. At
+/// accessibility sizes the title can take the full width, with no truncation.
+struct PanchaCardRowLayout<Names: View, Accessory: View>: View {
+    let symbol: String
+    private let names: () -> Names
+    private let accessory: () -> Accessory
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(symbol: String, @ViewBuilder names: @escaping () -> Names,
+         @ViewBuilder accessory: @escaping () -> Accessory) {
+        self.symbol = symbol
+        self.names = names
+        self.accessory = accessory
+    }
+
+    var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack { PanchaCardIcon(symbol: symbol); Spacer(minLength: 8); accessory() }
+                    names()
+                }
+            } else {
+                HStack(spacing: 10) {
+                    PanchaCardIcon(symbol: symbol)
+                    names()
+                    accessory()
+                }
+            }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, PanchaDesign.cardInset)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .panchaCardSurface()
+        .contentShape(Rectangle())
+    }
+}
+
+/// One compact, dual-script header and one settings destination on every hub.
+/// Only the actual landing receives the splash's measured destinations.
+struct PanchaHubHeader: View {
+    var title: String? = nil
+    var subtitle: String? = nil
+    var landing = false
+    @Environment(\.panchaLaunchLanding) private var inheritedLanding
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let palette = PanchaPalette(scheme)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
+                PanchaBrandTitle(compact: true)
+                    .environment(\.panchaLaunchLanding, landing || inheritedLanding)
+                    .frame(maxWidth: .infinity)
+                PanchaSettingsGear()
+            }
+            if let title, let subtitle {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(PanchaDesign.headingFont)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(subtitle).font(.subheadline).foregroundStyle(palette.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Every rules route uses the same readable surface and typography; the exact
+/// family-specific copy and native dismissal stay with the calling screen.
+struct PanchaRulesSheet: View {
+    let family: PracticeFamily
+    var title: String? = nil
+    let paragraphs: [String]
+    let done: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let palette = PanchaPalette(scheme)
+        NavigationStack {
+            PracticePage {
+                VStack(alignment: .leading, spacing: PanchaDesign.sectionSpacing) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title ?? family.name).font(PanchaDesign.headingFont)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(family.regionalName).font(.headline).foregroundStyle(palette.gold)
+                    }
+                    ForEach(paragraphs, id: \.self) { paragraph in
+                        Text(paragraph).font(.body)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .navigationTitle("How to play")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) } }
+        }
+        .panchaNavigationTheme()
+        .presentationDetents([.medium, .large])
+    }
+}
+
 /// Title leading; help (Check, How to play, New puzzle) trailing.
 struct PanchaPuzzleHeader<Tools: View>: View {
     private let family: PracticeFamily
@@ -67,7 +251,7 @@ struct PanchaPuzzleHeader<Tools: View>: View {
         let palette = PanchaPalette(scheme)
         return VStack(alignment: .leading, spacing: 3) {
             Text(title ?? family.name)
-                .font(.system(.title2, design: .serif).weight(.semibold))
+                .font(PanchaDesign.headingFont)
                 .accessibilityAddTraits(.isHeader)
             Text(family.regionalName).font(.headline).foregroundStyle(palette.gold)
             Text(subtitle ?? family.description).font(.subheadline).foregroundStyle(palette.muted)
@@ -377,7 +561,7 @@ struct PanchaSolvedCard: View {
                 .foregroundStyle(palette.gold)
                 .scaleEffect(shown || reduceMotion ? 1 : 0.4)
                 .accessibilityHidden(true)
-            Text(title).font(.system(.title2, design: .serif).weight(.semibold))
+            Text(title).font(PanchaDesign.headingFont)
             if let detail {
                 Text(detail).font(.subheadline).multilineTextAlignment(.center)
             }
@@ -394,9 +578,8 @@ struct PanchaSolvedCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(14)
-        .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(palette.line))
+        .padding(PanchaDesign.cardInset)
+        .panchaCardSurface()
         .id(Self.anchor)
         .task {
             // The card sits under the board, which can be below the fold.

@@ -103,8 +103,8 @@ private struct PanchaRemoveAdsSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
+            PracticePage {
+                VStack(spacing: PanchaDesign.sectionSpacing) {
                     Text("One purchase removes ads from PanchaTarka: hints are free and unlimited. Every puzzle stays free.")
                         .multilineTextAlignment(.center)
                     if store.status == .owned {
@@ -126,13 +126,13 @@ private struct PanchaRemoveAdsSheet: View {
                         Text(note).font(.subheadline).multilineTextAlignment(.center)
                     }
                 }
-                .padding(20)
                 .frame(maxWidth: .infinity)
             }
             .navigationTitle("Remove ads")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .panchaNavigationTheme()
         .presentationDetents([.medium, .large])
         .task { store.note = nil; await store.loadProduct() }
     }

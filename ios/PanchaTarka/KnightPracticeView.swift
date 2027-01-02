@@ -84,16 +84,11 @@ struct KnightPracticeView:View {
                          moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: rules)
             .panchaFirstRules(.knight, isPresented: $rules)
             .sheet(isPresented:$rules){
-                NavigationStack{
-                    ScrollView{
-                        VStack(alignment:.leading,spacing:16){
-                            Text("Turagapada — the horse’s tread").font(.title.bold())
-                            Text("Fill the numbers from 1 through the number of squares on the board. Every number must appear exactly once, and consecutive numbers must be a knight’s move apart: two squares in one direction and one at right angles. The last number does not have to connect to the first.")
-                            Text("Rudraṭa’s ninth-century work on poetics uses a knight’s tour to read verse along a half chessboard. This modern numerical puzzle takes inspiration from that documented tradition, not the original poem’s format.")
-                            Text(PracticeFamily.knight.note)
-                        }.padding(20)
-                    }.navigationTitle("How to play").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){rules=false}}}
-                }.presentationDetents([.medium,.large])
+                PanchaRulesSheet(family: .knight, title: "Turagapada — the horse’s tread", paragraphs: [
+                    "Fill the numbers from 1 through the number of squares on the board. Every number must appear exactly once, and consecutive numbers must be a knight’s move apart: two squares in one direction and one at right angles. The last number does not have to connect to the first.",
+                    "Rudraṭa’s ninth-century work on poetics uses a knight’s tour to read verse along a half chessboard. This modern numerical puzzle takes inspiration from that documented tradition, not the original poem’s format.",
+                    PracticeFamily.knight.note
+                ]) { rules = false }
             }
     }
     private func boardStatus(_ game: KnightPracticeState) -> some View {

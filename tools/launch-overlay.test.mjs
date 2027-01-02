@@ -57,7 +57,12 @@ test('both independently measured title images stay visible during the sweep and
     assert.match(title,/destination\?\.devanagari = frame/);
     assert.equal((title.match(/\.opacity\(launchDestination && launchTitleHidden \? 0 : 1\)/g)??[]).length,2);
     assert.match(view,/@Entry var panchaLaunchLanding = false/);
-    assert.match(daily,/PanchaBrandTitle\(compact: true\)\.environment\(\\.panchaLaunchLanding, true\)/);
+    const shared = read('ios/PanchaTarka/PanchaUI.swift');
+    assert.match(daily,/PanchaHubHeader\(landing: true\)/);
+    assert.match(shared,/var landing = false/);
+    assert.match(shared,/@Environment\(\\.panchaLaunchLanding\) private var inheritedLanding/);
+    assert.match(shared,/PanchaBrandTitle\(compact: true\)\s*\.environment\(\\.panchaLaunchLanding, landing \|\| inheritedLanding\)/);
+    assert.match(hub,/PanchaHubHeader\(title: title, subtitle: subtitle\)/);
     assert.match(hub,/CollectionPracticeView\(\)\s*\.environment\(\\.panchaLaunchLanding, true\)/);
     assert.match(hub,/PanchaBrandTitle\(\)\.environment\(\\.panchaLaunchLanding, true\)/);
     assert.match(view,/target\.offsetBy\(dx: -origin\.x, dy: -origin\.y\)/);
