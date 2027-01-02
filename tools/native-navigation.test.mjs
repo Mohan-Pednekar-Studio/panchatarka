@@ -78,7 +78,7 @@ test('Native tab labels use the existing heritage contours with original colour 
 });
 
 test('Native navigation retains existing typed boards and keeps the production-only collection separate', () => {
-  assert.equal((hub.match(/DailyTodayView\(model: dailyModel, showCollection: \{ tab = \.collection \}\)/g) || []).length, 1);
+  assert.equal((hub.match(/DailyTodayView\(model: dailyModel, showCollection: \{ tab = \.collection \},\s*showsPageDifficulty: !usesDailyDifficultyAccessory\)/g) || []).length, 1);
   assert.match(hub, /\.navigationDestination\(for: LocalDailySlot\.self\) \{ slot in\s*DailyBoardScreen\(slot: slot, model: dailyModel\)/);
   assert.match(hub, /\.navigationDestination\(for: PracticeFamily\.self\) \{ family in\s*PracticeDestination\(family: family\)/);
   assert.equal((hub.slice(0, hub.indexOf('/// The public product')).match(/\.toolbar\(\.hidden, for: \.tabBar\)/g) || []).length, 2);
@@ -97,4 +97,23 @@ test('The deployment minimum changes the app, not the independent portable pract
   assert.match(project, /PanchaTarka:\s*\n\s+type: application\s*\n\s+platform: iOS/);
   assert.match(project, /TARGETED_DEVICE_FAMILY: "1,2"/);
   assert.match(read('.github/workflows/testflight.yml'), /runner: xcode-27\s*\n\s+min-sdk: '27'/);
+});
+
+test('Today difficulty has one shared selector in the native accessory or safe page fallback', () => {
+  const daily = read('ios/PanchaTarka/DailyNativeViews.swift');
+  const picker = daily.slice(daily.indexOf('@MainActor struct DailyDifficultyPicker'), daily.indexOf('@MainActor private struct DailyDifficultyAccessory'));
+  const accessory = daily.slice(daily.indexOf('@MainActor private struct DailyDifficultyAccessory'), daily.indexOf('@MainActor struct DailyTodayView'));
+  const today = daily.slice(daily.indexOf('@MainActor struct DailyTodayView'), daily.indexOf('@MainActor struct DailyBoardScreen'));
+  assert.match(hub, /private var usesDailyDifficultyAccessory: Bool \{\s*if #available\(iOS 26\.1, \*\) \{\s*return UIDevice\.current\.userInterfaceIdiom == \.phone && !typeSize\.isAccessibilitySize\s*\}\s*return false/);
+  assert.match(hub, /NavigationStack\(path: \$path\)/);
+  assert.match(native, /enabled: usesDailyDifficultyAccessory && tab == \.today && path\.isEmpty/);
+  assert.match(accessory, /if #available\(iOS 26\.1, \*\) \{\s*content\.tabViewBottomAccessory\(isEnabled: enabled\)/);
+  assert.match(accessory, /\.tabViewBottomAccessoryPlacement/);
+  assert.match(accessory, /DailyDifficultyPicker\(model: model, compactOnly: placement != \.expanded\)/);
+  assert.match(picker, /PanchaDifficultyBar\(levels: DailyHubModel\.bands, selected: model\.band,\s*disabled: false, compactOnly: compactOnly\) \{ model\.selectBand\(\$0\) \}/);
+  assert.match(today, /if showsPageDifficulty \{\s*DailyDifficultyPicker\(model: model\)/);
+  assert.doesNotMatch(today, /PanchaDifficultyBar\(/);
+  assert.match(daily, /static let bands: \[Difficulty\] = \[\.beginner, \.easy, \.medium\]/);
+  assert.match(daily, /func selectBand\(_ next: Difficulty\) \{\s*guard Self\.bands\.contains\(next\), next != band else \{ return \}[\s\S]*?phase = \.loading\s*band = next/);
+  assert.match(today, /\.task\(id: model\.band\) \{\s*let band = model\.band\s*await model\.refresh\(\)/);
 });

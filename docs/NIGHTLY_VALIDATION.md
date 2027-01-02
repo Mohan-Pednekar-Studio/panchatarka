@@ -13,3 +13,5 @@ The Nightly consumer is dispatch-only and requires the existing central admissio
 3. Normal queue admission then executes only the exact candidate. Verify real Xcode 27 compilation, simulator UI result and actual App Store Connect membership (not merely host/source tests). If the test fails, prioritize fixing the genuine user-visible defect or stale locator, revalidate under the normal queue; do not relax the test or hand-create a receipt.
 
 Initial native compile/UI proof remains unverified on Linux. Scope is internal iOS only: Watch, tvOS, macOS, visionOS, public binary and physical device proof require separate target-specific tests.
+
+The existing native suite also checks the Today difficulty accessory on the 27.x iPhone simulator: one visible selector near the bottom, Easy selection through the visible chip or menu, hidden in Collection, retained on returning to Today, and the chosen difficulty on an actual Daily board (no Today selector while pushed). Source tests do not claim native appearance or iOS 26.0/iPad/accessibility fallback execution; those remain device-validation checks.

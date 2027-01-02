@@ -241,21 +241,26 @@ struct PanchaDifficultyBar: View {
     private let levels: [Difficulty]
     private let selected: Difficulty
     private let disabled: Bool
+    private let compactOnly: Bool
     private let choose: (Difficulty) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init<Levels: Sequence>(levels: Levels, selected: Difficulty, disabled: Bool,
+                           compactOnly: Bool = false,
                            choose: @escaping (Difficulty) -> Void) where Levels.Element == Difficulty {
         self.levels = Array(levels)
         self.selected = selected
         self.disabled = disabled
+        self.compactOnly = compactOnly
         self.choose = choose
     }
 
     var body: some View {
         Group {
             if typeSize.isAccessibilitySize {
+                menu
+            } else if compactOnly {
                 menu
             } else {
                 ViewThatFits(in: .horizontal) {
@@ -318,6 +323,8 @@ struct PanchaDifficultyBar: View {
                     Text("Difficulty: " + PanchaDifficultyBadge.title(selected))
                         .font(.subheadline.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
+                } else if compactOnly {
+                    PanchaDifficultyBadge(level: selected)
                 } else {
                     Text("Difficulty").font(.subheadline.weight(.semibold))
                     PanchaDifficultyBadge(level: selected)

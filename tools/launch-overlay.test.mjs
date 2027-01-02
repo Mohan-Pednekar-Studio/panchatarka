@@ -71,7 +71,7 @@ test('both independently measured title images stay visible during the sweep and
 test('Today tree has measured landing and retains actual playable controls throughout handoff',()=>{
     const today=daily.slice(daily.indexOf('@MainActor struct DailyTodayView:'),daily.indexOf('@MainActor struct DailyBoardScreen:'));
     assert.match(today,/PracticePage\(verticalPadding: 4, adapts: true\)/);
-    assert.match(today,/PanchaDifficultyBar\(/);
+    assert.match(today,/if showsPageDifficulty \{\s*DailyDifficultyPicker\(model: model\)/);
     assert.match(today,/banyan\(presentation\)\.frame\(minWidth: 280\)[\s\S]*?dailyList\(presentation\)[\s\S]*?DailyGardenCard\(/);
     assert.match(today,/if typeSize\.isAccessibilitySize \{\s*dailyList\(presentation\)/);
     assert.match(today,/BanyanArtwork\(palette: palette\)\s*\.onGeometryChange\(for: CGRect\.self\) \{ \$0\.frame\(in: \.global\) \} action: \{ frame in\s*if PanchaLaunchLayout\.isValid\(frame\) \{ launchDestination\?\.tree = frame \}/);
