@@ -81,7 +81,7 @@ test('Native navigation retains existing typed boards and keeps the production-o
   assert.equal((hub.match(/DailyTodayView\(model: dailyModel, showCollection: \{ tab = \.collection \},\s*showsPageDifficulty: !usesDailyDifficultyAccessory\)/g) || []).length, 1);
   assert.match(hub, /\.navigationDestination\(for: LocalDailySlot\.self\) \{ slot in\s*DailyBoardScreen\(slot: slot, model: dailyModel\)/);
   assert.match(hub, /\.navigationDestination\(for: PracticeFamily\.self\) \{ family in\s*PracticeDestination\(family: family\)/);
-  assert.equal((hub.slice(0, hub.indexOf('/// The public product')).match(/\.toolbar\(\.hidden, for: \.tabBar\)/g) || []).length, 2);
+  assert.equal((hub.slice(0, hub.indexOf('/// The public product')).match(/\.toolbar\(\.hidden, for: \.tabBar\)/g) || []).length, 3);
   const publicHub = hub.slice(hub.indexOf('@MainActor struct PublicPracticeHubView'), hub.indexOf('private struct PracticeDestination'));
   assert.match(publicHub, /if admitted \{\s*CollectionPracticeView\(\)/);
   assert.doesNotMatch(publicHub, /TabView|DailyHubModel|LocalDailySlot|League|Friends/);
