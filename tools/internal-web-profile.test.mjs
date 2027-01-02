@@ -34,3 +34,13 @@ test('the test-only shared engine build has an exact immutable dependency and se
  assert.match(workflow,/node build-static\.mjs --internal/);assert.match(workflow,/npx playwright test --config playwright\.internal\.config\.mjs/);
  assert.match(workflow,/path: web\/dist\s+if-no-files-found/);
 });
+
+test('shared catalogue sources trigger actual web proof before and after merge',()=>{
+ const workflow=readFileSync(new URL('../.github/workflows/web-solo.yml',import.meta.url),'utf8');
+ const triggers=workflow.slice(0,workflow.indexOf('permissions:'));
+ for(const source of ['config/puzzle-catalogue.json','ios/PanchaTarka/PracticeCatalog.swift','ios/PanchaTarka/PortableCataloguePractice.swift']){
+  assert.equal(triggers.split("'"+source+"'").length-1,2,source);
+ }
+ assert.match(workflow,/permissions:\s*contents: read/);
+ assert.doesNotMatch(workflow,/runs-on: macos/);
+});
