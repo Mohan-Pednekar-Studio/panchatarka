@@ -9,8 +9,8 @@ async function enter(page){
   await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:120000});
 }
 async function editVisible(page,family){
-  const board=page.getByRole('region',{name:'Puzzle'}).locator('#board');
-  const controls=page.getByRole('region',{name:'Puzzle'}).locator('#inputs');
+  const board=page.getByRole('region',{name:'Puzzle',exact:true}).locator('#board');
+  const controls=page.getByRole('region',{name:'Puzzle',exact:true}).locator('#inputs');
   if(['magic','pandiagonal','knight','meru'].includes(family)){
     await board.getByRole('button',{name:/empty/}).first().click();
     await controls.getByRole('button',{name:/^Enter /}).first().click();
@@ -43,11 +43,14 @@ test('all fourteen families are offered through the actual internal engine and h
   const bands=page.getByRole('combobox',{name:'Difficulty',exact:true});let total=0;
   for(const family of families){
     await chooser.selectOption(family);
+    const chosenName=(await chooser.locator('option:checked').textContent()).split(' · ')[0];
     const options=await bands.locator('option').count();total+=options;expect(options).toBeGreaterThan(0);
     await bands.selectOption({index:0});
+    const selectedBand=await bands.locator('option:checked').textContent();
     await page.getByRole('button',{name:'Play / resume'}).click();
-    await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible({timeout:30000});
+    await expect(page.getByRole('region',{name:'Puzzle',exact:true})).toBeVisible({timeout:30000});
     await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled();
+    await expect(page.locator('#title'),`actual selected family and band: ${family}`).toHaveText(`${chosenName} · ${selectedBand}`);
     await editVisible(page,family);
     const layout=await page.evaluate(()=>({
       width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,
@@ -63,7 +66,7 @@ test('the isolated preview can reload a real edit without touching a released sa
   await chooser.selectOption('meru');
   await page.getByRole('combobox',{name:'Difficulty',exact:true}).selectOption({index:0});
   await page.getByRole('button',{name:'Play / resume'}).click();
-  await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Puzzle',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled();
   await editVisible(page,'meru');
   const values=await page.locator('#board button').allTextContents();
