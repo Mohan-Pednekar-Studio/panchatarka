@@ -49,7 +49,11 @@ test('all fourteen families are offered through the actual internal engine and h
     await expect(page.getByRole('region',{name:'Puzzle'})).toBeVisible({timeout:30000});
     await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled();
     await editVisible(page,family);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+    const layout=await page.evaluate(()=>({
+      width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,
+      overflows:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>window.innerWidth+1).map(e=>e.id||e.className||e.tagName).slice(0,15)
+    }));
+    expect(layout.scrollWidth,`${family}: overflowing visible regions ${JSON.stringify(layout.overflows)}`).toBeLessThanOrEqual(layout.width);
   }
   expect(total).toBe(41);
 });
