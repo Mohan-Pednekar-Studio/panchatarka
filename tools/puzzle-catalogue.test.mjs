@@ -54,5 +54,13 @@ test('preview phone and portable level controls fail closed to manifest-qualifie
   assert.match(ui,/guard !pending, admittedLevels\.contains\(difficulty\) else/);
   assert.match(ui,/guard admittedLevels\.contains\(difficulty\) else/);
   assert.match(ui,/guard let first = admittedLevels\.first else/);
+  assert.match(ui,/if admittedLevels\.isEmpty \{[\s\S]*No new difficulties are currently available\.[\s\S]*else \{\s*PanchaDifficultyBar\(levels: admittedLevels/);
+  assert.match(ui,/This saved difficulty is unavailable for new puzzles\. Keep playing or choose an available difficulty\./);
+  assert.match(ui,/if admittedLevels\.contains\(level\) \{\s*Button\("Try another"\)/);
+  assert.match(ui,/Button\("Start new puzzle", role: \.destructive\) \{ load\(level\) \}\s*\.disabled\(pending \|\| !admittedLevels\.contains\(level\)\)/);
+  assert.match(ui,/PanchaHeaderTool\(symbol: "plus", label: "New puzzle"\) \{[\s\S]*?\}\.disabled\(pending \|\| !admittedLevels\.contains\(game\.(?:level|puzzle\.difficulty)\)\)/);
+  assert.match(ui,/if admittedLevels\.contains\((?:state\.level|game\.puzzle\.difficulty)\) && !pending \{\s*PanchaSolvedCard\(next:[\s\S]*?else \{\s*PanchaSolvedCard\(\)/);
+  assert.match(ui,/PanchaRestartTool \{ restart\(\) \}/);
+  assert.match(ui,/PanchaHintTool\(/);
  }
 });

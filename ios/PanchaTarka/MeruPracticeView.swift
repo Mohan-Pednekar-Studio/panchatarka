@@ -32,17 +32,33 @@ struct MeruPracticeView: View {
                         .disabled(pending || game.solved || !game.hasProgress)
                     PanchaHeaderTool(symbol: "plus", label: "New puzzle") {
                         propose(game.puzzle.difficulty)
-                    }.disabled(pending)
+                    }.disabled(pending || !admittedLevels.contains(game.puzzle.difficulty))
                 }
             }
-            PanchaDifficultyBar(levels: admittedLevels,
-                                selected: game?.puzzle.difficulty ?? level,
-                                disabled: pending) { propose($0) }
+            if admittedLevels.isEmpty {
+                Text(game == nil ? "No new difficulties are currently available." : "No new difficulties are currently available. You can keep playing your saved puzzle.")
+                    .font(.subheadline).multilineTextAlignment(.center)
+            } else {
+                PanchaDifficultyBar(levels: admittedLevels,
+                                    selected: game?.puzzle.difficulty ?? level,
+                                    disabled: pending) { propose($0) }
+                if let game, !admittedLevels.contains(game.puzzle.difficulty) {
+                    Text("This saved difficulty is unavailable for new puzzles. Keep playing or choose an available difficulty.")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                }
+            }
             if pending { ProgressView("Preparing your puzzle…") }
             if failed {
-                Text(brokenSave ? "Your saved practice could not be opened. Start a new puzzle only to replace it." : "Could not prepare a puzzle yet.")
-                    .multilineTextAlignment(.center)
-                Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(pending)
+                if brokenSave {
+                    Text(admittedLevels.isEmpty ? "Your saved puzzle could not be opened. It has been kept." : "Your saved puzzle could not be opened. Start a new puzzle only to replace it.")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                } else if !admittedLevels.isEmpty {
+                    Text("Could not prepare a puzzle yet.")
+                        .font(.subheadline).multilineTextAlignment(.center)
+                }
+                if admittedLevels.contains(level) {
+                    Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(pending)
+                }
             }
             if let game {
                 playArea(game)
@@ -59,6 +75,7 @@ struct MeruPracticeView: View {
         .onDisappear { generation = UUID() }
         .confirmationDialog("Start a new puzzle?", isPresented: $confirmNew, titleVisibility: .visible) {
             Button("Start new puzzle", role: .destructive) { load(level) }
+                .disabled(pending || !admittedLevels.contains(level))
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your board will be replaced only when a new puzzle is ready.") }
         .panchaClock($clock, family: .meru, puzzle: boardID,
@@ -175,7 +192,11 @@ struct MeruPracticeView: View {
             Text(game.solved ? "Every stone is the sum of the two it rests on." : "Each stone is the sum of the two stones below it. Tap an empty stone, then type its number.")
                 .font(.subheadline).multilineTextAlignment(.center)
             if game.solved {
-                PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
+                if admittedLevels.contains(game.puzzle.difficulty) && !pending {
+                    PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
+                } else {
+                    PanchaSolvedCard()
+                }
             } else {
                 keypad(game).disabled(clock.paused)
             }
