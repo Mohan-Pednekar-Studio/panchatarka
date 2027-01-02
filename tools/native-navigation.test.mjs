@@ -117,3 +117,21 @@ test('Today difficulty has one shared selector in the native accessory or safe p
   assert.match(daily, /func selectBand\(_ next: Difficulty\) \{\s*guard Self\.bands\.contains\(next\), next != band else \{ return \}[\s\S]*?phase = \.loading\s*band = next/);
   assert.match(today, /\.task\(id: model\.band\) \{\s*let band = model\.band\s*await model\.refresh\(\)/);
 });
+
+test('Today balance measures a usable native scroll viewport and never forces extra scroll', () => {
+  const daily = read('ios/PanchaTarka/DailyNativeViews.swift');
+  const metrics = read('ios/PanchaTarka/PracticeGridMetrics.swift');
+  const page = hub.slice(hub.indexOf('struct PracticePage<'), hub.indexOf('private struct HubHeading'));
+  const today = daily.slice(daily.indexOf('@MainActor struct DailyTodayView'), daily.indexOf('@MainActor struct DailyBoardScreen'));
+  const layout = daily.slice(daily.indexOf('private struct DailyTodayLayout:'), daily.indexOf('@MainActor struct DailyTodayView'));
+  assert.match(page, /if measuresViewport \{[\s\S]*?GeometryReader \{ viewport in\s*scrollPage\(window: window, viewportHeight: viewport\.size\.height\)/);
+  assert.match(page, /panchaViewportHeight, max\(0, viewportHeight - 2 \* verticalPadding\)/);
+  assert.doesNotMatch(page, /safeAreaInsets|UIScreen\.main/);
+  assert.match(today, /PracticePage\(verticalPadding: 4, adapts: true, measuresViewport: !showsPageDifficulty\)/);
+  assert.match(today, /DailyTodayBalancedContent\(balancesViewport: !showsPageDifficulty\)/);
+  assert.match(today, /PanchaSplit\(landscapeOnly: false, spacing: 8\)/);
+  assert.match(layout, /balancesViewport && !window\.wide\s*\? AnyLayout\(DailyTodayLayout\(viewportHeight: viewportHeight\)\)\s*: AnyLayout\(VStackLayout\(alignment: \.leading, spacing: 8\)\)/);
+  assert.match(layout, /subviews\[0\]\.place\(at: bounds\.origin, anchor: \.topLeading/);
+  assert.match(layout, /subviews\[1\]\.place\(at: CGPoint\(x: bounds\.minX, y: bounds\.minY \+ CGFloat\(plan\.bodyOffset\)\)/);
+  assert.match(metrics, /let natural = header \+ spacing \+ body\s*spare = max\(0, viewport - natural\)\s*height = natural \+ spare\s*bodyOffset = header \+ spacing \+ spare \/ 2/);
+});

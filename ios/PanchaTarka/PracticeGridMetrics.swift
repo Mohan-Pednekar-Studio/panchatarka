@@ -20,6 +20,23 @@ struct PracticeGridMetrics: Equatable {
     }
 }
 
+/// The compact Today title stays pinned to the top of its content.
+/// Only genuine remaining viewport height is shared before and after the
+/// existing tree/card/controls stack. If everything does not fit, retain
+/// natural height so the ordinary ScrollView can reveal the remaining content.
+struct PanchaTodayBalance: Equatable {
+    let height: Double
+    let bodyOffset: Double
+    let spare: Double
+
+    init(viewport: Double, header: Double, body: Double, spacing: Double = 8) {
+        let natural = header + spacing + body
+        spare = max(0, viewport - natural)
+        height = natural + spare
+        bodyOffset = header + spacing + spare / 2
+    }
+}
+
 /// How a window is laid out, following the shared puzzle game rules: from 700
 /// points wide, lists use two columns; a board sits beside its controls only
 /// when the window is also wider than it is tall. Large accessibility text

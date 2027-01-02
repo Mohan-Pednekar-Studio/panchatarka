@@ -181,6 +181,19 @@ struct PanchaPalette {
     var alert: Color { dark ? .orange : Color(red: 0.68, green: 0.33, blue: 0.21) }
 }
 
+private struct PanchaViewportHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// Usable vertical content budget of an opted-in scroll page, excluding
+    /// its own padding. This is not the device's full screen or window height.
+    var panchaViewportHeight: CGFloat {
+        get { self[PanchaViewportHeightKey.self] }
+        set { self[PanchaViewportHeightKey.self] = newValue }
+    }
+}
+
 /// A consistent board/screen container, not a panel around the whole game.
 struct PracticePage<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
@@ -188,12 +201,15 @@ struct PracticePage<Content: View>: View {
     private let verticalPadding: CGFloat
 
     private let adapts: Bool
+    private let measuresViewport: Bool
     @State private var size = CGSize.zero
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(verticalPadding: CGFloat = 14, adapts: Bool = false, @ViewBuilder content: @escaping () -> Content) {
+    init(verticalPadding: CGFloat = 14, adapts: Bool = false, measuresViewport: Bool = false,
+         @ViewBuilder content: @escaping () -> Content) {
         self.verticalPadding = verticalPadding
         self.adapts = adapts
+        self.measuresViewport = measuresViewport
         self.content = content
     }
 
@@ -201,15 +217,16 @@ struct PracticePage<Content: View>: View {
         let palette = PanchaPalette(scheme)
         let window = adapts ? PanchaWindowLayout(width: size.width, height: size.height,
                                                  accessibilityText: typeSize.isAccessibilitySize) : .phone
-        ScrollViewReader { proxy in
-            ScrollView {
-                content()
-                    .environment(\.panchaScroll, proxy)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, verticalPadding)
-                    .environment(\.panchaWindow, window)
-                    .frame(maxWidth: window.pageWidth)
-                    .frame(maxWidth: .infinity)
+        Group {
+            if measuresViewport {
+                // A normal, non-ignoring GeometryReader receives the actual
+                // page proposal, including the native tab accessory's safe
+                // area. Do not subtract safe area insets a second time.
+                GeometryReader { viewport in
+                    scrollPage(window: window, viewportHeight: viewport.size.height)
+                }
+            } else {
+                scrollPage(window: window, viewportHeight: 0)
             }
         }
         // Measured past the safe areas: the window itself, so opening the
@@ -222,6 +239,21 @@ struct PracticePage<Content: View>: View {
         .background(palette.surface.ignoresSafeArea())
         .foregroundStyle(palette.ink)
         .tint(palette.accent)
+    }
+
+    private func scrollPage(window: PanchaWindowLayout, viewportHeight: CGFloat) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                content()
+                    .environment(\.panchaScroll, proxy)
+                    .environment(\.panchaViewportHeight, max(0, viewportHeight - 2 * verticalPadding))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, verticalPadding)
+                    .environment(\.panchaWindow, window)
+                    .frame(maxWidth: window.pageWidth)
+                    .frame(maxWidth: .infinity)
+            }
+        }
     }
 }
 
