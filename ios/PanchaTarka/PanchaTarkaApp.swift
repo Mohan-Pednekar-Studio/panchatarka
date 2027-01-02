@@ -46,7 +46,7 @@ struct SquarePracticeView: View {
     private var ink: Color { scheme == .dark ? .white : forest }
 
     var body: some View {
-        PracticePage {
+        PracticePage(adapts: true) {
             VStack(spacing: 14) {
                 squareHeader
                 difficultyControls
@@ -58,15 +58,7 @@ struct SquarePracticeView: View {
                         .buttonStyle(.borderedProminent).tint(forest)
                 }
                 if let session {
-                    PanchaClockBar(clock: $clock)
-                    board(session).id(session.id).panchaPaused($clock)
-                    if family == .pandiagonal { diagonalControl }
-                    if session.solved {
-                        PanchaSolvedCard(next: { request(session.difficulty) })
-                    } else {
-                        keypad(session).disabled(clock.paused)
-                        controls(session)
-                    }
+                    playArea(session)
                 }
             }
         }
@@ -109,6 +101,21 @@ struct SquarePracticeView: View {
         selected = nil
         checking = false
         save()
+    }
+
+    private func playArea(_ session: SquarePractice) -> some View {
+        PanchaSplit(spacing: 14) {
+            PanchaClockBar(clock: $clock)
+            board(session).id(session.id).panchaPaused($clock)
+        } second: {
+            if family == .pandiagonal { diagonalControl }
+            if session.solved {
+                PanchaSolvedCard(next: { request(session.difficulty) })
+            } else {
+                keypad(session).disabled(clock.paused)
+                controls(session)
+            }
+        }
     }
 
     private var rulesText: String {

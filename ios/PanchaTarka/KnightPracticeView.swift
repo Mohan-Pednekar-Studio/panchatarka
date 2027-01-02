@@ -56,26 +56,7 @@ struct KnightPracticeView:View {
                 Button("Try another"){propose(level)}.buttonStyle(.bordered).disabled(busy)
             }
             if let game {
-                boardStatus(game)
-                PanchaClockBar(clock: $clock)
-                board(game).panchaPaused($clock)
-                if game.solved { PanchaSolvedCard(next: { propose(game.puzzle.difficulty) }) }
-                if !game.solved {
-                    keypad(game).disabled(clock.paused)
-                    Text(checking ? (game.conflicts.isEmpty ? "No rule conflicts so far.":"Review the marked squares.") : "Choose a number and place it on an empty square.")
-                        .font(.subheadline).multilineTextAlignment(.center)
-                }
-                HStack(spacing: 10) {
-                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
-                        if self.game?.undo()==true{checking=false;chosen=nil;selectedCell=nil;save()}
-                    }.disabled(!game.canUndo || busy || clock.paused)
-                    PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
-                        .disabled(selectedCell==nil || busy || clock.paused)
-                    PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
-                        .disabled(game.solved || busy || clock.paused)
-                    PanchaHintTool(next: hint, apply: applyHint)
-                        .disabled(game.solved || busy)
-                }
+                playArea(game)
             }
         }.foregroundStyle(ink)
             .panchaSolvedFeedback(game?.solved)
@@ -237,6 +218,32 @@ struct KnightPracticeView:View {
         game?.restart();restarts += 1;notes.clearAll();saveNotes()
         chosen=nil;selectedCell=nil;checking=false;save()
     }
+    private func playArea(_ game: KnightPracticeState) -> some View {
+        PanchaSplit {
+            boardStatus(game)
+            PanchaClockBar(clock: $clock)
+            board(game).panchaPaused($clock)
+        } second: {
+            if game.solved { PanchaSolvedCard(next: { propose(game.puzzle.difficulty) }) }
+            if !game.solved {
+                keypad(game).disabled(clock.paused)
+                Text(checking ? (game.conflicts.isEmpty ? "No rule conflicts so far.":"Review the marked squares.") : "Choose a number and place it on an empty square.")
+                    .font(.subheadline).multilineTextAlignment(.center)
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                    if self.game?.undo()==true{checking=false;chosen=nil;selectedCell=nil;save()}
+                }.disabled(!game.canUndo || busy || clock.paused)
+                PanchaTool(title: "Erase", symbol: "eraser") { edit(nil) }
+                    .disabled(selectedCell==nil || busy || clock.paused)
+                PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
+                    .disabled(game.solved || busy || clock.paused)
+                PanchaHintTool(next: hint, apply: applyHint)
+                    .disabled(game.solved || busy)
+            }
+        }
+    }
+
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}
         UserDefaults.standard.set(data,forKey:KnightPracticeState.saveKey)

@@ -48,44 +48,7 @@ struct HuntPracticeView: View {
                 Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(busy)
             }
             if let game=practice {
-                PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat",
-                                 detail: "\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s") left")
-                PanchaClockBar(clock: $clock)
-                board(game).panchaPaused($clock)
-                if game.session.status == .won { PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) }) }
-                if game.session.status == .playing {
-                    Text(notice ?? "Tap a tiger, then an empty point.").font(.subheadline).multilineTextAlignment(.center)
-                    // Full-size route for smaller screens and VoiceOver.
-                    // List every legal move for the selected tiger, never the answer.
-                    PanchaMoveList {
-                        Menu {
-                            ForEach(game.session.board.hunters,id:\.self) { tiger in
-                                Button("Tiger at point \(tiger+1)") { selected=tiger;notice=nil }
-                            }
-                        } label: { Label("Select tiger",systemImage:"hand.point.up.left").frame(minHeight:44) }
-                        .disabled(busy)
-                        if let selected {
-                            let legal=game.session.legalMoves.filter{$0.from==selected}
-                            if !legal.isEmpty {
-                                Menu {
-                                    ForEach(legal.indices,id:\.self) { i in
-                                        let move=legal[i]
-                                        Button("Move to point \(move.to+1)") { perform(from:selected,to:move.to) }
-                                    }
-                                } label: {
-                                    Label("Legal destinations",systemImage:"arrow.turn.down.right").frame(minHeight:44)
-                                }.disabled(busy)
-                            }
-                        }
-                    }
-                    .disabled(clock.paused)
-                }
-                HStack(spacing: 10) {
-                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
-                        .disabled(!game.canUndo || busy || clock.paused)
-                    PanchaHintTool(next: { practice?.hint }, apply: applyHint)
-                        .disabled(game.session.status == .won || busy)
-                }
+                playArea(game)
             }
         }
         .foregroundStyle(ink)
@@ -190,6 +153,50 @@ struct HuntPracticeView: View {
         notice = nil
         save()
     }
+    private func playArea(_ game: HuntPracticeState) -> some View {
+        PanchaSplit {
+            PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat",
+                             detail: "\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s") left")
+            PanchaClockBar(clock: $clock)
+            board(game).panchaPaused($clock)
+        } second: {
+            if game.session.status == .won { PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) }) }
+            if game.session.status == .playing {
+                Text(notice ?? "Tap a tiger, then an empty point.").font(.subheadline).multilineTextAlignment(.center)
+                // Full-size route for smaller screens and VoiceOver.
+                // List every legal move for the selected tiger, never the answer.
+                PanchaMoveList {
+                    Menu {
+                        ForEach(game.session.board.hunters,id:\.self) { tiger in
+                            Button("Tiger at point \(tiger+1)") { selected=tiger;notice=nil }
+                        }
+                    } label: { Label("Select tiger",systemImage:"hand.point.up.left").frame(minHeight:44) }
+                    .disabled(busy)
+                    if let selected {
+                        let legal=game.session.legalMoves.filter{$0.from==selected}
+                        if !legal.isEmpty {
+                            Menu {
+                                ForEach(legal.indices,id:\.self) { i in
+                                    let move=legal[i]
+                                    Button("Move to point \(move.to+1)") { perform(from:selected,to:move.to) }
+                                }
+                            } label: {
+                                Label("Legal destinations",systemImage:"arrow.turn.down.right").frame(minHeight:44)
+                            }.disabled(busy)
+                        }
+                    }
+                }
+                .disabled(clock.paused)
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
+                    .disabled(!game.canUndo || busy || clock.paused)
+                PanchaHintTool(next: { practice?.hint }, apply: applyHint)
+                    .disabled(game.session.status == .won || busy)
+            }
+        }
+    }
+
     private func save() {
         guard let practice,let data=try? JSONEncoder().encode(practice.snapshot) else{return}
         UserDefaults.standard.set(data,forKey:HuntPracticeState.saveKey)

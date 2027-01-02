@@ -124,18 +124,18 @@ private struct PracticeDestination: View {
         switch family {
         case .magic: SquarePracticeView(family: .magic)
         case .pandiagonal: SquarePracticeView(family: .pandiagonal)
-        case .hunt: PracticePage { HuntPracticeView() }
-        case .loop: PracticePage { LoopPracticeView() }
-        case .knight: PracticePage { KnightPracticeView() }
-        case .relay: PracticePage { RelayPracticeView() }
-        case .mill: PracticePage { MillPracticeView() }
-        case .meru: PracticePage { MeruPracticeView() }
-        case .pretwa: PracticePage { LeapPracticeView(kind: .pretwa) }
-        case .dashGuti: PracticePage { LeapPracticeView(kind: .dashGuti) }
-        case .terhuchu: PracticePage { LeapPracticeView(kind: .terhuchu) }
-        case .baghBandi: PracticePage { TigerTrapPracticeView() }
-        case .vaiLungThlan: PracticePage { SeedCapturePracticeView() }
-        case .chakravyuha: PracticePage { RingMazePracticeView() }
+        case .hunt: PracticePage(adapts: true) { HuntPracticeView() }
+        case .loop: PracticePage(adapts: true) { LoopPracticeView() }
+        case .knight: PracticePage(adapts: true) { KnightPracticeView() }
+        case .relay: PracticePage(adapts: true) { RelayPracticeView() }
+        case .mill: PracticePage(adapts: true) { MillPracticeView() }
+        case .meru: PracticePage(adapts: true) { MeruPracticeView() }
+        case .pretwa: PracticePage(adapts: true) { LeapPracticeView(kind: .pretwa) }
+        case .dashGuti: PracticePage(adapts: true) { LeapPracticeView(kind: .dashGuti) }
+        case .terhuchu: PracticePage(adapts: true) { LeapPracticeView(kind: .terhuchu) }
+        case .baghBandi: PracticePage(adapts: true) { TigerTrapPracticeView() }
+        case .vaiLungThlan: PracticePage(adapts: true) { SeedCapturePracticeView() }
+        case .chakravyuha: PracticePage(adapts: true) { RingMazePracticeView() }
         }
     }
 }
@@ -160,22 +160,37 @@ struct PracticePage<Content: View>: View {
     private let content: () -> Content
     private let verticalPadding: CGFloat
 
-    init(verticalPadding: CGFloat = 14, @ViewBuilder content: @escaping () -> Content) {
+    private let adapts: Bool
+    @State private var size = CGSize.zero
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(verticalPadding: CGFloat = 14, adapts: Bool = false, @ViewBuilder content: @escaping () -> Content) {
         self.verticalPadding = verticalPadding
+        self.adapts = adapts
         self.content = content
     }
 
     var body: some View {
         let palette = PanchaPalette(scheme)
+        let window = adapts ? PanchaWindowLayout(width: size.width, height: size.height,
+                                                 accessibilityText: typeSize.isAccessibilitySize) : .phone
         ScrollViewReader { proxy in
             ScrollView {
                 content()
                     .environment(\.panchaScroll, proxy)
                     .padding(.horizontal, 18)
                     .padding(.vertical, verticalPadding)
-                    .frame(maxWidth: 520)
+                    .environment(\.panchaWindow, window)
+                    .frame(maxWidth: window.pageWidth)
                     .frame(maxWidth: .infinity)
             }
+        }
+        // Measured past the safe areas: the window itself, so opening the
+        // keyboard does not turn a portrait page into a landscape one.
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                .ignoresSafeArea()
         }
         .background(palette.surface.ignoresSafeArea())
         .foregroundStyle(palette.ink)
@@ -299,10 +314,10 @@ private struct ExplorePracticeView: View {
         let trails = PracticeTrail.allCases.filter { trail in
             trail.families.contains { matches.contains($0) }
         }
-        PracticePage {
+        PracticePage(adapts: true) {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "Explore", subtitle: "Discover India’s puzzle traditions")
-                FamilySearchField(query: $query)
+                FamilySearchField(query: $query).frame(maxWidth: 520)
                 if trails.isEmpty {
                     Text("No matching puzzles").font(.headline)
                 } else {
@@ -313,8 +328,10 @@ private struct ExplorePracticeView: View {
                                     .font(.system(.title2, design: .serif).weight(.semibold))
                                     .foregroundStyle(palette.gold)
                                     .accessibilityAddTraits(.isHeader)
-                                ForEach(trail.families.filter { matches.contains($0) }) { family in
-                                    FamilyRow(family: family)
+                                PanchaColumns {
+                                    ForEach(trail.families.filter { matches.contains($0) }) { family in
+                                        FamilyRow(family: family)
+                                    }
                                 }
                             }
                         }
@@ -332,22 +349,24 @@ private struct CollectionPracticeView: View {
     var body: some View {
         let matches = PracticeFamily.matching(query, locale: locale)
         let subtitle = matches.count == 1 ? "1 playable puzzle family" : "\(matches.count) playable puzzle families"
-        PracticePage {
+        PracticePage(adapts: true) {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "The collection", subtitle: subtitle)
-                FriendsEntryRow()
-                FamilySearchField(query: $query)
+                FriendsEntryRow().frame(maxWidth: 520)
+                FamilySearchField(query: $query).frame(maxWidth: 520)
                 if matches.isEmpty {
                     Text("No matching puzzles").font(.headline)
                 } else {
                     VStack(spacing: 10) {
-                        ForEach(matches) { family in
-                            FamilyRow(family: family)
+                        PanchaColumns {
+                            ForEach(matches) { family in
+                                FamilyRow(family: family)
+                            }
                         }
                     }
                 }
-                PanchaSettingsRow()
-                PanchaRemoveAdsRow()
+                PanchaSettingsRow().frame(maxWidth: 520)
+                PanchaRemoveAdsRow().frame(maxWidth: 520)
             }
         }
     }

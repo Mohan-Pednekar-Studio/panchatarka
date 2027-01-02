@@ -43,33 +43,7 @@ struct MillPracticeView:View {
                 Button("Try another"){request(difficulty)}.buttonStyle(.bordered).disabled(loading)
             }
             if let game{
-                PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "No mill formed" : "Form a mill",
-                                 detail: "\(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s") left")
-                PanchaClockBar(clock: $clock)
-                board(game).panchaPaused($clock)
-                if game.session.status == .won { PanchaSolvedCard(next: { request(game.session.puzzle.difficulty) }) }
-                HStack{Label("Your stones",systemImage:"circle.circle").foregroundStyle(gold);Spacer();Label("Opponent",systemImage:"diamond.circle")}.font(.subheadline)
-                if game.session.status == .playing {
-                    Text("Your turn · place a stone").font(.headline)
-                    PanchaMoveList {
-                        Menu{
-                            ForEach(game.session.legal,id:\.self){p in
-                                Button(pointName(p)){place(p)}
-                            }
-                        }label:{Label("Select intersection",systemImage:"hand.point.up.left").frame(minHeight:44)}
-                            .disabled(loading)
-                    }
-                    .disabled(clock.paused)
-                }else if game.session.status == .failed{
-                    Text("Not this one. Tap Undo.").font(.headline)
-                }
-                HStack(spacing: 10) {
-                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
-                        guard var next=self.game,next.undo() else{return};self.game=next;save()
-                    }.disabled(!game.canUndo || loading || clock.paused)
-                    PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
-                        .disabled(game.session.status == .won || loading)
-                }
+                playArea(game)
             }
         }.foregroundStyle(ink)
             .panchaSolvedFeedback(game.map { $0.session.status == .won })
@@ -179,6 +153,39 @@ struct MillPracticeView:View {
         guard !loading,game != nil else{return}
         game?.restart();restarts += 1;save()
     }
+    private func playArea(_ game: MillPracticeState) -> some View {
+        PanchaSplit {
+            PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "No mill formed" : "Form a mill",
+                             detail: "\(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s") left")
+            PanchaClockBar(clock: $clock)
+            board(game).panchaPaused($clock)
+        } second: {
+            if game.session.status == .won { PanchaSolvedCard(next: { request(game.session.puzzle.difficulty) }) }
+            HStack{Label("Your stones",systemImage:"circle.circle").foregroundStyle(gold);Spacer();Label("Opponent",systemImage:"diamond.circle")}.font(.subheadline)
+            if game.session.status == .playing {
+                Text("Your turn · place a stone").font(.headline)
+                PanchaMoveList {
+                    Menu{
+                        ForEach(game.session.legal,id:\.self){p in
+                            Button(pointName(p)){place(p)}
+                        }
+                    }label:{Label("Select intersection",systemImage:"hand.point.up.left").frame(minHeight:44)}
+                        .disabled(loading)
+                }
+                .disabled(clock.paused)
+            }else if game.session.status == .failed{
+                Text("Not this one. Tap Undo.").font(.headline)
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
+                    guard var next=self.game,next.undo() else{return};self.game=next;save()
+                }.disabled(!game.canUndo || loading || clock.paused)
+                PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
+                    .disabled(game.session.status == .won || loading)
+            }
+        }
+    }
+
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}
         UserDefaults.standard.set(data,forKey:MillPracticeState.saveKey)

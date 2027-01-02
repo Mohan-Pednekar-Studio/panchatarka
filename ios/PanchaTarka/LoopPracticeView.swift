@@ -46,24 +46,7 @@ struct LoopPracticeView:View {
                 Button("Try another"){propose(level)}.buttonStyle(.bordered).disabled(pending)
             }
             if let game {
-                HStack {
-                    Text(game.solved ? "Your completed loop":"Join the dots").font(.headline)
-                    Spacer()
-                    if !game.solved {Text("\(game.decided)/\(game.links.count) gaps").monospacedDigit()}
-                }
-                PanchaClockBar(clock: $clock)
-                board(game).panchaPaused($clock)
-                Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
-                    .font(.subheadline).multilineTextAlignment(.center)
-                if game.solved {
-                    PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
-                }
-                HStack(spacing: 10) {
-                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                        .disabled(!game.canUndo || pending || clock.paused)
-                    PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
-                        .disabled(game.solved || pending)
-                }
+                playArea(game)
             }
         }
         .foregroundStyle(ink)
@@ -176,6 +159,30 @@ struct LoopPracticeView:View {
         game?.restart();restarts += 1
         save()
     }
+    private func playArea(_ game: LoopPracticeState) -> some View {
+        PanchaSplit {
+            HStack {
+                Text(game.solved ? "Your completed loop":"Join the dots").font(.headline)
+                Spacer()
+                if !game.solved {Text("\(game.decided)/\(game.links.count) gaps").monospacedDigit()}
+            }
+            PanchaClockBar(clock: $clock)
+            board(game).panchaPaused($clock)
+        } second: {
+            Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
+                .font(.subheadline).multilineTextAlignment(.center)
+            if game.solved {
+                PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
+                    .disabled(!game.canUndo || pending || clock.paused)
+                PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
+                    .disabled(game.solved || pending)
+            }
+        }
+    }
+
     private func save(){
         guard let game,let data=try? JSONEncoder().encode(game.snapshot) else{return}
         UserDefaults.standard.set(data,forKey:LoopPracticeState.saveKey)
