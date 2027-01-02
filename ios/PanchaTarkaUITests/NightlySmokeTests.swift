@@ -145,7 +145,27 @@ final class NightlySmokeTests: XCTestCase {
         }
         let badge = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "Easy difficulty")).firstMatch
-        XCTAssertTrue(badge.waitForExistence(timeout: 30), "The actual Daily route must carry Easy")
+        // The header exists even while opening or after preparation fails.
+        // Undo is rendered only with an actual, admitted board adapter. Wait
+        // for it before treating the visible badge as loaded-board evidence.
+        let undo = app.buttons["Undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 90), "The actual Daily board must finish loading")
+        let visibleBadge = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            badge.isHittable
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [visibleBadge], timeout: 20), .completed,
+                       "The actual loaded Easy difficulty badge must be visible")
+        // The board tool may sit below the viewport, particularly on smaller
+        // devices. Reveal it through the normal scroll gesture, never a force tap.
+        for _ in 0..<5 where !undo.isHittable {
+            if !undo.frame.isEmpty && undo.frame.midY < app.frame.midY {
+                app.swipeDown()
+            } else {
+                app.swipeUp()
+            }
+        }
+        XCTAssertTrue(undo.isHittable, "The loaded board's normal Undo control must be visible")
+        XCTAssertFalse(app.buttons["Reload puzzle"].exists)
         XCTAssertFalse(easyChip.isHittable || easyMenu.isHittable)
     }
 

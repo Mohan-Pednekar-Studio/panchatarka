@@ -42,5 +42,9 @@ test('Nightly tests and assigns only exact internal source after native pass',()
   assert.match(smoke,/tap\(app\.buttons\["Easy"\], in: app\)/);
   assert.match(smoke,/tap\(app\.buttons\["Collection"\], in: app\)[\s\S]*?tap\(app\.buttons\["Today"\], in: app\)/);
   assert.match(smoke,/label == %@.*, "Easy difficulty"/);
+  assert.match(smoke,/let undo = app\.buttons\["Undo"\]\s*XCTAssertTrue\(undo\.waitForExistence\(timeout: 90\)/);
+  assert.match(smoke,/let visibleBadge = XCTNSPredicateExpectation\(predicate: NSPredicate \{ _, _ in\s*badge\.isHittable/);
+  assert.match(smoke,/XCTAssertEqual\(XCTWaiter\.wait\(for: \[visibleBadge\], timeout: 20\), \.completed/);
+  assert.match(smoke,/for _ in 0\.\.<5 where !undo\.isHittable[\s\S]*?app\.swipeUp\(\)[\s\S]*?XCTAssertTrue\(undo\.isHittable/);
   assert.doesNotMatch(smoke,/launchArguments|launchEnvironment|UserDefaults|coordinate\(/);
 });
