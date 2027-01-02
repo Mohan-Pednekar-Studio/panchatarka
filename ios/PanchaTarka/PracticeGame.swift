@@ -7,6 +7,8 @@ protocol PracticeGame: Sendable {
     var snapshot: Snapshot { get }
     var level: Difficulty { get }
     var seed: UInt64 { get }
+    /// Moves made so far, each of which Undo can take back.
+    var moveCount: Int { get }
     var solved: Bool { get }
     var failed: Bool { get }
     var hasProgress: Bool { get }

@@ -60,7 +60,7 @@ struct RelayPracticeView:View {
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
             .panchaClock($clock, family: .relay, puzzle: boardID,
-                         moves: practice?.inputs, solved: practice?.session.status == .won, restarts: restarts, covered: rules)
+                         moves: practice?.inputs, entries: PracticeClock.entries(moves: practice?.inputs.count ?? 0), solved: practice?.session.status == .won, restarts: restarts, covered: rules)
             .panchaFirstRules(.relay, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{

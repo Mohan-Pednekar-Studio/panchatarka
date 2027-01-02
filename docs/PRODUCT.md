@@ -81,7 +81,7 @@ The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAM
 - Hint sits under the board; it moves to the top.
 - Check marks conflicts without saying what fixing them would cost.
 - Daily boards and friend challenges have no Restart.
-- Daily boards have no clock or pause, and no board has an undo time penalty.
+- Daily boards have no clock, pause or undo time penalty.
 - The practice clock keeps running while a hint video plays.
 - Every difficulty is open; earning higher ones needs the owner's decision.
 - No records, achievements or reminders; the streak has no week-long repair.

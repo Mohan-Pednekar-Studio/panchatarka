@@ -10,6 +10,11 @@ struct PracticeClock: Codable, Equatable, Sendable {
     private(set) var finished = false
     private var banked: TimeInterval = 0
     private var runningSince: Date?
+    // Optional so that a clock saved before these existed still loads.
+    /// The cell of the latest entry, which may be taken back for free.
+    private var latest: Int?
+    /// Take-backs that have cost time: the next costs one second more.
+    private var charged: Int?
 
     init(puzzle: String) { self.puzzle = puzzle }
 
@@ -27,6 +32,37 @@ struct PracticeClock: Codable, Equatable, Sendable {
         started = true
         runningSince = now
     }
+
+    /// A move: starts or resumes the clock, and adds time for taking back
+    /// anything but the latest entry, by Undo, Erase or overwriting (1 second,
+    /// then 2, and so on for the whole game). `old` and `new` hold what the
+    /// player has entered, so notes and crosses cost nothing. A hint's own
+    /// change is `free`.
+    mutating func move(from old: [Int?], to new: [Int?], free: Bool = false, at now: Date) {
+        guard !finished else { return }
+        play(at: now)
+        var removed: [Int] = []
+        var added: Int?
+        for cell in 0..<max(old.count, new.count) {
+            let before = cell < old.count ? old[cell] : nil
+            let after = cell < new.count ? new[cell] : nil
+            guard before != after else { continue }
+            if before != nil { removed.append(cell) }
+            if after != nil { added = cell }
+        }
+        if !free, !removed.isEmpty, removed != latest.map({ [$0] }) {
+            let count = (charged ?? 0) + 1
+            charged = count
+            banked += TimeInterval(count)
+        }
+        if let added { latest = added } else if !removed.isEmpty { latest = nil }
+    }
+
+    /// After a restart there is no latest entry; the time and count carry on.
+    mutating func forgetLatest() { latest = nil }
+
+    /// A puzzle played as a sequence of moves: each move is an entry.
+    static func entries(moves count: Int) -> [Int?] { Array(repeating: 0, count: count) }
 
     mutating func pause(at now: Date) {
         guard runningSince != nil else { return }

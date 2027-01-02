@@ -18,6 +18,7 @@ struct KnightPracticeView:View {
     @State private var rules=false
     @State private var clock = PracticeClock(puzzle: "")
     @State private var restarts = 0
+    @State private var hints = 0
     private var boardID: String? {
         game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
     }
@@ -68,7 +69,7 @@ struct KnightPracticeView:View {
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
             .panchaClock($clock, family: .knight, puzzle: boardID,
-                         moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: rules)
+                         moves: game?.entries, entries: game?.entries ?? [], solved: game?.solved == true, restarts: restarts, hints: hints, covered: rules)
             .panchaFirstRules(.knight, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{
@@ -211,6 +212,7 @@ struct KnightPracticeView:View {
     }
     private func applyHint(_ move:LocalDailyMove){
         guard !busy,case .knightEnter(let index,let value)=move,game?.enter(value,at:index)==true else{return}
+        hints+=1
         notes.clear(index);saveNotes();chosen=nil;selectedCell=index;checking=false;save()
     }
     private func restart(){

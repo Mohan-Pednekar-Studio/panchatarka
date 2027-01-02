@@ -86,6 +86,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
         .panchaClock($clock, family: family, puzzle: boardID, moves: game?.snapshot,
+                     entries: PracticeClock.entries(moves: game?.moveCount ?? 0),
                      solved: game?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(family, isPresented: $showRules)
         .sheet(isPresented: $showRules) { rules }

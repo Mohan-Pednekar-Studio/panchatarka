@@ -31,6 +31,7 @@ struct RingMazePracticeState: PracticeGame {
     }
     var level: Difficulty { session.puzzle.difficulty }
     var seed: UInt64 { session.puzzle.seed }
+    var moveCount: Int { inputs.count }
     mutating func restart() { self = Self(puzzle: session.puzzle) }
     var solved: Bool { session.solved }
     var failed: Bool { false }

@@ -13,6 +13,11 @@ struct LoopPracticeView:View {
     @State private var showRules=false
     @State private var clock = PracticeClock(puzzle: "")
     @State private var restarts = 0
+    @State private var hints = 0
+    /// Joined gaps are the entries; a separated gap is a cross and costs nothing.
+    private var lines: [Int?] {
+        game?.links.map { $0 == true ? 1 : nil } ?? []
+    }
     private var boardID: String? {
         game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
     }
@@ -60,7 +65,7 @@ struct LoopPracticeView:View {
             Button("Keep playing",role:.cancel){}
         }message:{Text("Your board will be replaced only when a new puzzle is ready.")}
         .panchaClock($clock, family: .loop, puzzle: boardID,
-                     moves: game?.links, solved: game?.solved == true, restarts: restarts, covered: showRules)
+                     moves: game?.links, entries: lines, solved: game?.solved == true, restarts: restarts, hints: hints, covered: showRules)
         .panchaFirstRules(.loop, isPresented: $showRules)
         .sheet(isPresented:$showRules){
             NavigationStack{
@@ -148,6 +153,7 @@ struct LoopPracticeView:View {
     }
     private func applyHint(_ move:LocalDailyMove){
         guard !pending,case .loopSet(let edge,let value)=move,game?.set(value,at:edge)==true else{return}
+        hints+=1
         save()
     }
     private func editUndo() {

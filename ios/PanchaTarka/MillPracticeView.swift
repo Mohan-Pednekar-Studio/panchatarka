@@ -54,7 +54,7 @@ struct MillPracticeView:View {
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
             .panchaClock($clock, family: .mill, puzzle: boardID,
-                         moves: game?.inputs, solved: game?.session.status == .won, restarts: restarts, covered: rules)
+                         moves: game?.inputs, entries: PracticeClock.entries(moves: game?.inputs.count ?? 0), solved: game?.session.status == .won, restarts: restarts, covered: rules)
             .panchaFirstRules(.mill, isPresented: $rules)
             .sheet(isPresented:$rules){
                 NavigationStack{

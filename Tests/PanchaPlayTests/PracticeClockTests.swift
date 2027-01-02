@@ -53,6 +53,54 @@ final class PracticeClockTests: XCTestCase {
         XCTAssertEqual(reopened.elapsed(at: at(150)), 30)
     }
 
+    func testTakingBackTheLatestIsFreeAndEarlierOnesCostMore() {
+        var clock = PracticeClock(puzzle: "a")
+        clock.move(from: [nil, nil, nil], to: [1, nil, nil], at: at(0))
+        clock.move(from: [1, nil, nil], to: [1, 2, nil], at: at(0))
+        clock.move(from: [1, 2, nil], to: [1, 2, 3], at: at(0))
+        clock.move(from: [1, 2, 3], to: [1, 2, nil], at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 0, "the latest entry is free")
+        clock.move(from: [1, 2, nil], to: [1, nil, nil], at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 1)
+        clock.move(from: [1, nil, nil], to: [1, 5, nil], at: at(0))
+        clock.move(from: [1, 5, nil], to: [1, 6, nil], at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 1, "overwriting the latest is free")
+        clock.move(from: [1, 6, nil], to: [4, 6, nil], at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 3, "overwriting an earlier one costs, and more each time")
+    }
+
+    func testHintsAndRestartCostNothingAndTheCountCarriesOn() {
+        var clock = PracticeClock(puzzle: "a")
+        clock.move(from: [nil, nil], to: [1, nil], at: at(0))
+        clock.move(from: [1, nil], to: [1, 2], at: at(0))
+        clock.move(from: [1, 2], to: [3, 2], free: true, at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 0)
+        clock.move(from: [3, 2], to: [3, nil], at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 1)
+        clock.forgetLatest()
+        clock.move(from: [nil, nil], to: [7, nil], at: at(0))
+        clock.move(from: [7, nil], to: [7, 8], at: at(0))
+        clock.move(from: [7, 8], to: [9, 8], at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 3)
+    }
+
+    func testOnlyTheFirstUndoAfterAMoveIsFreeInAMoveSequence() {
+        var clock = PracticeClock(puzzle: "a")
+        for count in 0..<3 {
+            clock.move(from: PracticeClock.entries(moves: count), to: PracticeClock.entries(moves: count + 1), at: at(0))
+        }
+        clock.move(from: PracticeClock.entries(moves: 3), to: PracticeClock.entries(moves: 2), at: at(0))
+        clock.move(from: PracticeClock.entries(moves: 2), to: PracticeClock.entries(moves: 1), at: at(0))
+        clock.move(from: PracticeClock.entries(moves: 1), to: PracticeClock.entries(moves: 0), at: at(0))
+        XCTAssertEqual(clock.elapsed(at: at(0)), 3)
+    }
+
+    func testAClockSavedWithoutPenaltyFieldsStillLoads() throws {
+        let saved = Data(#"{"puzzle":"a","started":true,"finished":false,"banked":12}"#.utf8)
+        let clock = try JSONDecoder().decode(PracticeClock.self, from: saved)
+        XCTAssertEqual(clock.elapsed(at: at(0)), 12)
+    }
+
     func testTimeText() {
         XCTAssertEqual(PracticeClock.text(0), "0:00")
         XCTAssertEqual(PracticeClock.text(65.9), "1:05")

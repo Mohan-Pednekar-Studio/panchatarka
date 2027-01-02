@@ -65,7 +65,7 @@ struct HuntPracticeView: View {
             Button("Keep playing",role:.cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
         .panchaClock($clock, family: .hunt, puzzle: boardID,
-                     moves: practice?.inputs, solved: practice?.session.status == .won, restarts: restarts, covered: showRules)
+                     moves: practice?.inputs, entries: PracticeClock.entries(moves: practice?.inputs.count ?? 0), solved: practice?.session.status == .won, restarts: restarts, covered: showRules)
         .panchaFirstRules(.hunt, isPresented: $showRules)
         .sheet(isPresented:$showRules) {
             NavigationStack {

@@ -14,6 +14,7 @@ struct MeruPracticeView: View {
     @State private var showRules = false
     @State private var clock = PracticeClock(puzzle: "")
     @State private var restarts = 0
+    @State private var hints = 0
     private var boardID: String? {
         game.map { "\($0.puzzle.difficulty.rawValue)-\($0.puzzle.seed)" }
     }
@@ -79,7 +80,7 @@ struct MeruPracticeView: View {
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your board will be replaced only when a new puzzle is ready.") }
         .panchaClock($clock, family: .meru, puzzle: boardID,
-                     moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: showRules)
+                     moves: game?.entries, entries: game?.entries ?? [], solved: game?.solved == true, restarts: restarts, hints: hints, covered: showRules)
         .panchaFirstRules(.meru, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
             NavigationStack {
@@ -166,6 +167,7 @@ struct MeruPracticeView: View {
     private func applyHint(_ move: LocalDailyMove) {
         guard !pending, case .squareEnter(let index, let value) = move,
               game?.enter(value, at: index) == true else { return }
+        hints += 1
         selected = index
         save()
     }

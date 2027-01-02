@@ -36,6 +36,7 @@ struct SquarePracticeView: View {
     @State private var showRules = false
     @State private var clock = PracticeClock(puzzle: "")
     @State private var restarts = 0
+    @State private var hints = 0
     private var entry: PracticeFamily { family == .magic ? .magic : .pandiagonal }
     @State private var started = false
     @Environment(\.colorScheme) private var scheme
@@ -63,7 +64,7 @@ struct SquarePracticeView: View {
             }
         }
         .panchaClock($clock, family: entry, puzzle: session?.id,
-                     moves: session?.entries, solved: session?.solved == true, restarts: restarts, covered: showRules)
+                     moves: session?.entries, entries: session?.entries ?? [], solved: session?.solved == true, restarts: restarts, hints: hints, covered: showRules)
         .panchaFirstRules(entry, isPresented: $showRules)
         .sheet(isPresented: $showRules) {
             NavigationStack {
@@ -285,6 +286,7 @@ struct SquarePracticeView: View {
     private func applyHint(_ move: LocalDailyMove) {
         guard !pending, case .squareEnter(let index, let value) = move,
               session?.enter(value, at: index) == true else { return }
+        hints += 1
         selected = index
         notes.clear(index)
         saveNotes()
