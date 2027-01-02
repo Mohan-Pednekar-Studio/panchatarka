@@ -89,15 +89,19 @@ worker.addEventListener('message',({data})=>{
   // A failed browser save is never represented as durable. The in-memory board
   // remains playable and may be saved on a later successful edit.
   let saved=true;try{localStorage.setItem(storageKey(next.family,next.difficulty),next.snapshot)}catch{saved=false}
-  if(operation.opening)selected=null;
+  if(operation.opening||operation.request.action==='restart')selected=null;
   board=next;active={family:next.family,difficulty:next.difficulty};
   if(board.status!=='playing')selected=null;
-  setStatus(saved?(board.status==='won'?'Solved!':board.status==='failed'?'Try Undo or start a new puzzle.':''):'Progress is not saved. Browser storage is unavailable.');render();
+  setStatus(saved?(board.status==='won'?'Solved!':board.status==='failed'?'Try Undo, Restart or start a new puzzle.':''):'Progress is not saved. Browser storage is unavailable.');render();
 });
 worker.addEventListener('error',event=>{console.error('PanchaTarka worker failed:',event.message);ready=false;busy=false;setStatus('Puzzle engine unavailable. Reload this page.');render()});
 $('chooser').addEventListener('submit',e=>{e.preventDefault();requestOpen($('family').value,$('difficulty').value)});
 $('new').addEventListener('click',()=>requestOpen($('family').value,$('difficulty').value,true));
 $('undo').addEventListener('click',()=>action('undo'));
+$('restart').addEventListener('click',()=>{
+  if(!launchDismissed||!ready||busy||!board||!active)return;
+  if(confirm('Restart this puzzle? Your moves and undo history will be cleared. The same puzzle will remain.'))action('restart');
+});
 
 function render(){
   $('open').disabled=!ready||busy; $('new').disabled=!ready||busy; $('family').disabled=busy; $('difficulty').disabled=busy;
@@ -106,6 +110,7 @@ function render(){
   $('title').textContent=`${catalog[board.family][0]} · ${board.difficulty[0].toUpperCase()+board.difficulty.slice(1)}`;
   $('rules').textContent=catalog[board.family][1];$('board').replaceChildren();$('inputs').replaceChildren();
   $('undo').disabled=!ready||busy||!board.canUndo;
+  $('restart').disabled=!ready||busy;
   const locked=!ready||busy||board.status!=='playing';
   if(board.type==='pyramid')pyramidBoard(locked);else if(board.entries)numberBoard(locked);else if(board.family==='loop')loopBoard(locked);else if(board.family==='relay')relayBoard(locked);else if(board.type==='seed')seedBoard(locked);else if(board.type==='maze')mazeBoard(locked);else if(board.type==='leap'||board.type==='tiger')portableGraphBoard(locked);else graphBoard(locked);
 }
