@@ -21,7 +21,7 @@ struct PanchaClockBar: View {
             }
             .frame(minHeight: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
         .disabled(!clock.started || clock.finished)
         .accessibilityHint(clock.paused ? "Resumes the puzzle" : "Pauses the puzzle")
     }

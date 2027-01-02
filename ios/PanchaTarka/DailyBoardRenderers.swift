@@ -11,29 +11,30 @@ import PuzzleMechanics
     let notesKey: String
     let notesBoard: String
     let disabled: Bool
-    var nativeCheckToolbar = false
+    /// The solo board permits Check; friends competition does not.
+    var allowsCheck: Bool = true
     let perform: @MainActor (LocalDailyMove) -> Void
 
     var body: some View {
         switch state {
         case .magic(let x):
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
-                         symbols: x.puzzle.symbols, conflicts: x.conflicts, kind: .magic,
+                         symbols: x.puzzle.symbols, conflicts: allowsCheck ? x.conflicts : [], kind: .magic,
                          goal: "Each line totals \(x.magicTotal)", revision: revision,
-                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, nativeCheckToolbar: nativeCheckToolbar,
-                         perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard,
+                         allowsCheck: allowsCheck, perform: perform)
         case .pandiagonal(let x):
             DailyNumbers(size: PandiagonalPracticePuzzle.size, entries: x.entries, givens: x.puzzle.givens,
-                         symbols: PandiagonalPracticePuzzle.symbols, conflicts: x.conflicts, kind: .pandiagonal,
+                         symbols: PandiagonalPracticePuzzle.symbols, conflicts: allowsCheck ? x.conflicts : [], kind: .pandiagonal,
                          goal: "Each line totals 34", revision: revision,
-                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, nativeCheckToolbar: nativeCheckToolbar,
-                         perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard,
+                         allowsCheck: allowsCheck, perform: perform)
         case .knight(let x):
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
-                         symbols: x.unused, conflicts: x.conflicts, kind: .knight,
+                         symbols: x.unused, conflicts: allowsCheck ? x.conflicts : [], kind: .knight,
                          goal: "Consecutive numbers connect by a knight’s move", revision: revision,
-                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, nativeCheckToolbar: nativeCheckToolbar,
-                         perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard,
+                         allowsCheck: allowsCheck, perform: perform)
         case .hunt(let x):
             DailyHuntBoard(game: x, revision: revision, disabled: disabled, perform: perform)
         case .loop(let x):
@@ -59,7 +60,7 @@ import PuzzleMechanics
     let disabled: Bool
     let notesKey: String
     let notesBoard: String
-    let nativeCheckToolbar: Bool
+    let allowsCheck: Bool
     let perform: @MainActor (LocalDailyMove) -> Void
     @State private var selected: Int?
     @State private var chosen: Int?
@@ -72,14 +73,7 @@ import PuzzleMechanics
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Text(goal).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                if !nativeCheckToolbar {
-                    PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
-                        checking.toggle()
-                    }.disabled(disabled)
-                }
-            }
+            Text(goal).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
             Text("\(entries.compactMap { $0 }.count) / \(entries.count)")
                 .font(.subheadline.monospacedDigit())
             ViewThatFits(in: .horizontal) {
@@ -98,13 +92,13 @@ import PuzzleMechanics
                     .disabled(disabled)
             }
             PanchaMoveList { controls }
-            if checking {
+            if allowsCheck && checking {
                 Text(conflicts.isEmpty ? "No rule conflicts so far." : "Review the marked squares.")
                     .font(.subheadline)
             }
         }
         .toolbar {
-            if nativeCheckToolbar {
+            if allowsCheck {
                 ToolbarItem(placement: .topBarTrailing) {
                     PanchaToolbarCheck(isOn: checking) { checking.toggle() }
                         .disabled(disabled)
@@ -130,7 +124,7 @@ import PuzzleMechanics
 
     private func cell(_ i: Int) -> some View {
         let given = givens[i] != nil
-        let marked = checking && conflicts.contains(i)
+        let marked = allowsCheck && checking && conflicts.contains(i)
         return Button { selectCell(i) } label: {
             ZStack(alignment: .topTrailing) {
                 PanchaCellText(value: entries[i], notes: notes[i], bold: given)

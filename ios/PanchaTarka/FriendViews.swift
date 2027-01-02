@@ -440,7 +440,7 @@ private func clock(_ seconds: Int) -> String {
             if let match {
                 DailyBoardRenderer(state: run.state, revision: run.revision,
                                    notesKey: FriendRunStore.notesKey(match), notesBoard: match.id,
-                                   disabled: false, perform: perform)
+                                   disabled: false, allowsCheck: false, perform: perform)
             }
             PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
                 .disabled(!run.state.canUndo)

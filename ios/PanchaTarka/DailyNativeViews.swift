@@ -508,8 +508,7 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
             DailyBoardRenderer(state: adapter.state, revision: adapter.token.revision,
                                notesKey: "panchatarka.daily.notes.\(slot.family.rawValue).\(slot.difficulty.rawValue)",
                                notesBoard: "\(slot.day.year)-\(slot.day.month)-\(slot.day.day)-\(slot.requestedSeed)",
-                               disabled: busy || expired || requiresReload, nativeCheckToolbar: true,
-                               perform: { perform($0) })
+                               disabled: busy || expired || requiresReload, perform: { perform($0) })
         } second: {
             if adapter.isComplete {
                 PanchaSolvedCard(title: setFinished ? "All five solved!" : "Solved!", detail: solvedDetail,

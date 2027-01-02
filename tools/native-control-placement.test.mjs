@@ -25,10 +25,11 @@ test('all local timed practices use a single principal clock and native trailing
 test('daily help is native without changing its untimed status or introducing competitive hints', () => {
   const daily = read('DailyNativeViews').split('@MainActor struct DailyBoardScreen')[1];
   assert.match(daily, /ToolbarItem\(placement: \.topBarTrailing\) \{\s*PanchaHintTool\(next:/);
-  assert.match(daily, /nativeCheckToolbar: true/);
+  assert.match(daily, /DailyBoardRenderer\(/);
+  assert.doesNotMatch(daily, /allowsCheck: false/);
   assert.doesNotMatch(daily, /PanchaClockBar\(/);
   const numbers = read('DailyBoardRenderers');
-  assert.match(numbers, /if nativeCheckToolbar \{\s*ToolbarItem\(placement: \.topBarTrailing\) \{\s*PanchaToolbarCheck\(isOn: checking\)/);
+  assert.match(numbers, /if allowsCheck \{\s*ToolbarItem\(placement: \.topBarTrailing\) \{\s*PanchaToolbarCheck\(isOn: checking\)/);
   assert.doesNotMatch(read('FriendViews'), /PanchaHintTool\(/);
   const hint = read('PanchaHintTool');
   assert.match(hint, /static var isAvailable: Bool \{ PanchaAds.enabled \}/);
