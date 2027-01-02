@@ -19,9 +19,9 @@ struct PanchaClockBar: View {
                       systemImage: clock.paused ? "play.fill" : "pause.fill")
                     .monospacedDigit()
             }
-            .frame(minHeight: 30)
+            .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.plain)
         .disabled(!clock.started || clock.finished)
         .accessibilityHint(clock.paused ? "Resumes the puzzle" : "Pauses the puzzle")
     }

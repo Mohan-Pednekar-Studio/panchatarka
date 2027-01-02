@@ -11,6 +11,7 @@ import PuzzleMechanics
     let notesKey: String
     let notesBoard: String
     let disabled: Bool
+    var nativeCheckToolbar = false
     let perform: @MainActor (LocalDailyMove) -> Void
 
     var body: some View {
@@ -19,17 +20,20 @@ import PuzzleMechanics
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: x.puzzle.symbols, conflicts: x.conflicts, kind: .magic,
                          goal: "Each line totals \(x.magicTotal)", revision: revision,
-                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, nativeCheckToolbar: nativeCheckToolbar,
+                         perform: perform)
         case .pandiagonal(let x):
             DailyNumbers(size: PandiagonalPracticePuzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: PandiagonalPracticePuzzle.symbols, conflicts: x.conflicts, kind: .pandiagonal,
                          goal: "Each line totals 34", revision: revision,
-                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, nativeCheckToolbar: nativeCheckToolbar,
+                         perform: perform)
         case .knight(let x):
             DailyNumbers(size: x.puzzle.size, entries: x.entries, givens: x.puzzle.givens,
                          symbols: x.unused, conflicts: x.conflicts, kind: .knight,
                          goal: "Consecutive numbers connect by a knight’s move", revision: revision,
-                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, perform: perform)
+                         disabled: disabled || x.solved, notesKey: notesKey, notesBoard: notesBoard, nativeCheckToolbar: nativeCheckToolbar,
+                         perform: perform)
         case .hunt(let x):
             DailyHuntBoard(game: x, revision: revision, disabled: disabled, perform: perform)
         case .loop(let x):
@@ -55,6 +59,7 @@ import PuzzleMechanics
     let disabled: Bool
     let notesKey: String
     let notesBoard: String
+    let nativeCheckToolbar: Bool
     let perform: @MainActor (LocalDailyMove) -> Void
     @State private var selected: Int?
     @State private var chosen: Int?
@@ -69,9 +74,11 @@ import PuzzleMechanics
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 Text(goal).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
-                    checking.toggle()
-                }.disabled(disabled)
+                if !nativeCheckToolbar {
+                    PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
+                        checking.toggle()
+                    }.disabled(disabled)
+                }
             }
             Text("\(entries.compactMap { $0 }.count) / \(entries.count)")
                 .font(.subheadline.monospacedDigit())
@@ -94,6 +101,14 @@ import PuzzleMechanics
             if checking {
                 Text(conflicts.isEmpty ? "No rule conflicts so far." : "Review the marked squares.")
                     .font(.subheadline)
+            }
+        }
+        .toolbar {
+            if nativeCheckToolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PanchaToolbarCheck(isOn: checking) { checking.toggle() }
+                        .disabled(disabled)
+                }
             }
         }
         .onChange(of: revision) { _, _ in selected = nil; chosen = nil; checking = false }

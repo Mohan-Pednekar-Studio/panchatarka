@@ -59,6 +59,19 @@ struct RelayPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(level)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .toolbar {
+                if let practice {
+                    ToolbarItem(placement: .principal) {
+                        PanchaClockBar(clock: $clock)
+                    }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        if PanchaHintTool.isAvailable {
+                            PanchaHintTool(next: { self.practice?.hint }, apply: applyHint)
+                                .disabled(practice.session.status == .won || locked)
+                        }
+                    }
+                }
+            }
             .panchaClock($clock, family: .relay, puzzle: boardID,
                          moves: practice?.inputs, solved: practice?.session.status == .won, restarts: restarts, covered: rules)
             .panchaFirstRules(.relay, isPresented: $rules)
@@ -167,7 +180,7 @@ struct RelayPracticeView:View {
     private func playArea(_ game: RelayPracticeState) -> some View {
         PanchaSplit {
             progress(game)
-            PanchaClockBar(clock: $clock)
+
             board(game).panchaPaused($clock)
         } second: {
             if game.session.status == .playing && !animating {
@@ -194,8 +207,6 @@ struct RelayPracticeView:View {
                     guard !locked, var next=practice,next.undo() else{return}
                     practice=next;save()
                 }.disabled(locked || !game.canUndo || clock.paused)
-                PanchaHintTool(next: { practice?.hint }, apply: applyHint)
-                    .disabled(game.session.status == .won || locked)
             }
         }
     }

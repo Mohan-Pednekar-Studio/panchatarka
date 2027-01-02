@@ -87,3 +87,8 @@ The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAM
 - No records, achievements or reminders; the streak has no week-long repair.
 - The practice Today tab and friend challenges stay one narrow column on iPad; daily number pads stay with the board; no keyboard play.
 - No puzzle clearance table in `docs/`.
+
+
+## Shared native locations
+
+Match Puzzall for functionally equivalent controls, not game identity: Today first and its difficulty in the native bottom accessory where supported (same page fallback); upper-right root Settings gear (Puzzall enters Profile then Settings); Collection and Explore search directly after their headings; under-board Undo/Erase/Notes; How to play and Restart beside the puzzle title; native navigation-principal pause/time on timed local practice, and solo Check/Hint in the trailing navigation toolbar. Daily remains untimed and retains its existing help eligibility. The banyan, garden/streak progress, regional artwork and friend-only structure remain distinct. No new provider, charge, clock rule or release capability is introduced by these placements.

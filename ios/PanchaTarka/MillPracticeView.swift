@@ -53,6 +53,19 @@ struct MillPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(difficulty)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .toolbar {
+                if let game {
+                    ToolbarItem(placement: .principal) {
+                        PanchaClockBar(clock: $clock)
+                    }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        if PanchaHintTool.isAvailable {
+                            PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
+                                .disabled(game.session.status == .won || loading)
+                        }
+                    }
+                }
+            }
             .panchaClock($clock, family: .mill, puzzle: boardID,
                          moves: game?.inputs, solved: game?.session.status == .won, restarts: restarts, covered: rules)
             .panchaFirstRules(.mill, isPresented: $rules)
@@ -157,7 +170,7 @@ struct MillPracticeView:View {
         PanchaSplit {
             PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "No mill formed" : "Form a mill",
                              detail: "\(game.session.remaining) placement\(game.session.remaining == 1 ? "" : "s") left")
-            PanchaClockBar(clock: $clock)
+
             board(game).panchaPaused($clock)
         } second: {
             if game.session.status == .won { PanchaSolvedCard(next: { request(game.session.puzzle.difficulty) }) }
@@ -180,8 +193,6 @@ struct MillPracticeView:View {
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") {
                     guard var next=self.game,next.undo() else{return};self.game=next;save()
                 }.disabled(!game.canUndo || loading || clock.paused)
-                PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
-                    .disabled(game.session.status == .won || loading)
             }
         }
     }

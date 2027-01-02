@@ -59,6 +59,19 @@ struct LoopPracticeView:View {
             Button("Start new puzzle",role:.destructive){load(level)}
             Button("Keep playing",role:.cancel){}
         }message:{Text("Your board will be replaced only when a new puzzle is ready.")}
+        .toolbar {
+            if let game {
+                ToolbarItem(placement: .principal) {
+                    PanchaClockBar(clock: $clock)
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if PanchaHintTool.isAvailable {
+                        PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
+                            .disabled(game.solved || pending)
+                    }
+                }
+            }
+        }
         .panchaClock($clock, family: .loop, puzzle: boardID,
                      moves: game?.links, solved: game?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(.loop, isPresented: $showRules)
@@ -166,7 +179,7 @@ struct LoopPracticeView:View {
                 Spacer()
                 if !game.solved {Text("\(game.decided)/\(game.links.count) gaps").monospacedDigit()}
             }
-            PanchaClockBar(clock: $clock)
+
             board(game).panchaPaused($clock)
         } second: {
             Text(game.solved ? "One connected network, with one closed perimeter." : "Each number tells you how many joins touch that dot. Tap a gap to join, separate or leave it unknown.")
@@ -177,8 +190,6 @@ struct LoopPracticeView:View {
             HStack(spacing: 10) {
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
                     .disabled(!game.canUndo || pending || clock.paused)
-                PanchaHintTool(next: { self.game?.hint }, apply: applyHint)
-                    .disabled(game.solved || pending)
             }
         }
     }

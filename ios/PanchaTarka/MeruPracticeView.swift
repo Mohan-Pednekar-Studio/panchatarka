@@ -78,6 +78,19 @@ struct MeruPracticeView: View {
                 .disabled(pending || !admittedLevels.contains(level))
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your board will be replaced only when a new puzzle is ready.") }
+        .toolbar {
+            if let game {
+                ToolbarItem(placement: .principal) {
+                    PanchaClockBar(clock: $clock)
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if PanchaHintTool.isAvailable {
+                        PanchaHintTool(next: { self.game?.hint(selected: selected) }, apply: applyHint)
+                            .disabled(game.solved || pending)
+                    }
+                }
+            }
+        }
         .panchaClock($clock, family: .meru, puzzle: boardID,
                      moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(.meru, isPresented: $showRules)
@@ -186,7 +199,7 @@ struct MeruPracticeView: View {
                 Spacer()
                 if !game.solved { Text("\(game.filled)/\(game.entries.count) stones").monospacedDigit() }
             }
-            PanchaClockBar(clock: $clock)
+
             pyramid(game).panchaPaused($clock)
         } second: {
             Text(game.solved ? "Every stone is the sum of the two it rests on." : "Each stone is the sum of the two stones below it. Tap an empty stone, then type its number.")
@@ -203,8 +216,6 @@ struct MeruPracticeView: View {
             HStack(spacing: 10) {
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
                     .disabled(!game.canUndo || pending || clock.paused)
-                PanchaHintTool(next: { self.game?.hint(selected: selected) }, apply: applyHint)
-                    .disabled(game.solved || pending)
             }
         }
     }

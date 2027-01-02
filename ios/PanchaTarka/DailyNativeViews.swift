@@ -467,6 +467,14 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
                 else if !busy && (requiresReload || (adapter == nil && note != nil)) { Button("Reload puzzle") { Task { await load() } }.frame(minHeight: 44) }
             }
         }
+        .toolbar {
+            if let adapter, PanchaHintTool.isAvailable {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PanchaHintTool(next: { self.adapter?.state.hint }, apply: performHint)
+                        .disabled(adapter.isComplete || busy || expired || requiresReload)
+                }
+            }
+        }
         .panchaSolvedFeedback(adapter?.isComplete)
         .task(id: slot) {
             await load()
@@ -500,7 +508,8 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
             DailyBoardRenderer(state: adapter.state, revision: adapter.token.revision,
                                notesKey: "panchatarka.daily.notes.\(slot.family.rawValue).\(slot.difficulty.rawValue)",
                                notesBoard: "\(slot.day.year)-\(slot.day.month)-\(slot.day.day)-\(slot.requestedSeed)",
-                               disabled: busy || expired || requiresReload, perform: { perform($0) })
+                               disabled: busy || expired || requiresReload, nativeCheckToolbar: true,
+                               perform: { perform($0) })
         } second: {
             if adapter.isComplete {
                 PanchaSolvedCard(title: setFinished ? "All five solved!" : "Solved!", detail: solvedDetail,
@@ -509,8 +518,6 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
             HStack(spacing: 10) {
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
                     .disabled(!adapter.canUndo || busy || expired || requiresReload)
-                PanchaHintTool(next: { self.adapter?.state.hint }, apply: performHint)
-                    .disabled(adapter.isComplete || busy || expired || requiresReload)
             }
         }
     }

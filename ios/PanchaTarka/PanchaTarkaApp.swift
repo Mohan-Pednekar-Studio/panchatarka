@@ -62,6 +62,25 @@ struct SquarePracticeView: View {
                 }
             }
         }
+        .toolbar {
+            if let session {
+                ToolbarItem(placement: .principal) {
+                    PanchaClockBar(clock: $clock)
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if !session.solved {
+                        PanchaToolbarCheck(isOn: checking) {
+                            checking.toggle()
+                            if checking, clock.paused { clock.play(at: Date()) }
+                        }.disabled(pending)
+                    }
+                    if PanchaHintTool.isAvailable {
+                        PanchaHintTool(next: hint, apply: applyHint)
+                            .disabled(session.solved || pending)
+                    }
+                }
+            }
+        }
         .panchaClock($clock, family: entry, puzzle: session?.id,
                      moves: session?.entries, solved: session?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(entry, isPresented: $showRules)
@@ -105,7 +124,6 @@ struct SquarePracticeView: View {
 
     private func playArea(_ session: SquarePractice) -> some View {
         PanchaSplit(spacing: 14) {
-            PanchaClockBar(clock: $clock)
             board(session).id(session.id).panchaPaused($clock)
         } second: {
             if family == .pandiagonal { diagonalControl }
@@ -131,12 +149,6 @@ struct SquarePracticeView: View {
         return VStack(spacing: 8) {
             PanchaPuzzleHeader(family: entry) {
                 if let session {
-                    if !session.solved {
-                        PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
-                            checking.toggle()
-                            if checking, clock.paused { clock.play(at: Date()) }
-                        }.disabled(pending)
-                    }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { showRules = true }
                     PanchaRestartTool { restart() }
                         .disabled(pending || session.solved || (!session.hasProgress && notes.isEmpty))
@@ -262,8 +274,6 @@ struct SquarePracticeView: View {
                 .disabled(selected == nil || pending || clock.paused)
             PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
                 .disabled(pending || clock.paused)
-            PanchaHintTool(next: hint, apply: applyHint)
-                .disabled(game.solved || pending)
         }
     }
 
