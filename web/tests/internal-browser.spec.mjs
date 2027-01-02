@@ -40,6 +40,17 @@ test('all fourteen families are offered through the actual internal engine and h
   const chooser=page.getByRole('combobox',{name:'Puzzle',exact:true});
   await expect(chooser.locator('option')).toHaveCount(14);
   expect(await chooser.locator('option').evaluateAll(options=>options.map(o=>o.value))).toEqual(families);
+  const search=page.getByRole('searchbox',{name:'Search puzzles'});
+  for(const [query,family] of [['Bihar','pretwa'],['बिहार','pretwa'],['Varanasi','dashGuti'],['वाराणसी','dashGuti']]){
+    await search.fill(query);
+    await expect(page.getByText('1 matching puzzle family',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:/^Choose (Pretwa|Dash Guti)/}).click();
+    await expect(chooser).toHaveValue(family);
+    await expect(search).toHaveValue('');
+  }
+  await search.fill('bihar dash guti');
+  await expect(page.getByText('No matching puzzles',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Clear search'}).click();
   const bands=page.getByRole('combobox',{name:'Difficulty',exact:true});let total=0;
   for(const family of families){
     await chooser.selectOption(family);

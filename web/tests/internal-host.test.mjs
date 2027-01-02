@@ -31,6 +31,10 @@ test('the isolated internal browser uses every family and band from the native p
     const {catalogue}=await e.request({action:'catalogue'});
     assert.deepEqual(catalogue.map(f=>f.id),manifest.families.map(f=>f.id));
     assert.equal(catalogue.length,14);assert.equal(catalogue.flatMap(f=>f.bands).length,41);
+    assert.deepEqual(catalogue.find(f=>f.id==='pretwa').searchAliases,['Bihar']);
+    assert.deepEqual(catalogue.find(f=>f.id==='dashGuti').searchAliases,['Varanasi']);
+    assert.deepEqual(catalogue.find(f=>f.id==='pretwa').categories,['Strategy']);
+    assert.deepEqual(catalogue.find(f=>f.id==='magic').searchAliases,[]);
     for(const f of catalogue){
       const expected=manifest.families.find(x=>x.id===f.id);
       if(expected.publicBands?.length)assert.deepEqual(f.bands,expected.publicBands);

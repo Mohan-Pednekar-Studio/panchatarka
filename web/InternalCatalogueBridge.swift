@@ -21,6 +21,8 @@ private struct InternalFamily: Encodable {
     let name: String
     let regional: String
     let description: String
+    let searchAliases: [String]
+    let categories: [String]
     let bands: [Difficulty]
 }
 
@@ -104,7 +106,8 @@ final class InternalCatalogueEngine {
                 let bands = family.portableBands
                 guard !bands.isEmpty else { return nil }
                 return .init(id: family, name: family.name, regional: family.regionalName,
-                             description: family.description, bands: bands)
+                             description: family.description, searchAliases: family.searchAliases,
+                             categories: PracticeTrail.allCases.filter { $0.families.contains(family) }.map(\.name), bands: bands)
             })
         }
         guard let family = request.family, let band = request.difficulty,

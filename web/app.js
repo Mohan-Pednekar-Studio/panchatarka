@@ -75,7 +75,7 @@ worker.addEventListener('message',({data})=>{
     $('family').replaceChildren();
     for(const f of families){
       const option=document.createElement('option');option.value=f.id;option.textContent=f.name+' · '+f.description;
-      option.dataset.regional=f.regional;option.dataset.alias=f.description;option.dataset.category=f.description;
+      option.dataset.regional=f.regional;option.dataset.alias=[f.description,...(f.searchAliases??[])].join(' ');option.dataset.category=(f.categories??[]).join(' ');
       if(!catalog[f.id])catalog[f.id]=[f.name,f.description];
       $('family').append(option);
     }
