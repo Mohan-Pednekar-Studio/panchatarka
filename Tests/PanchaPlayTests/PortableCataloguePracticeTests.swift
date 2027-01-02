@@ -54,7 +54,19 @@ final class PortableCataloguePracticeTests: XCTestCase {
             let game=try XCTUnwrap((1...64).lazy.compactMap{PortableCataloguePractice.generate(family,band:band,root:UInt64($0))}.first)
             let points:[[Int]], scale:Int
             switch game.board {
-            case .leap(let x):points=x.points;scale=x.coordinateScale
+            case .leap(let x):
+                points=x.points;scale=x.coordinateScale
+                for side:CGFloat in [480,680] {
+                    let frames=PortableGraphPresentation.ringFrames(x.rings,scale:scale,side:side)
+                    XCTAssertEqual(frames.count,x.rings.count)
+                    if family == .pretwa { XCTAssertEqual(frames.count,3) }
+                    for (frame,radius) in zip(frames,x.rings) {
+                        XCTAssertEqual(frame.midX,side/2,accuracy:0.001)
+                        XCTAssertEqual(frame.midY,side/2,accuracy:0.001)
+                        XCTAssertEqual(frame.width/2,CGFloat(radius)*(side/2-30)/CGFloat(scale),accuracy:0.001)
+                        XCTAssertTrue(frame.minX>=30 && frame.maxX<=side-30)
+                    }
+                }
             case .tiger(let x):
                 points=x.points;scale=x.coordinateScale
                 let goats=PortableGraphPresentation.occupiedGoats(x.goats)

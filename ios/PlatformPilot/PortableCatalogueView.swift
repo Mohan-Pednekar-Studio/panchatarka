@@ -261,7 +261,8 @@ private struct PortableBoardView:View {
         case .leap(let x):
             graph(points:PortableGraphPresentation.scaled(x.points,scale:x.coordinateScale,side:graphSide),
                   edges:x.segments,player:x.player,defender:x.defender,playerIcon:"circle.fill",
-                  defenderIcon:"circle.inset.filled",turns:x.remainingTurns)
+                  defenderIcon:"circle.inset.filled",turns:x.remainingTurns,
+                  ringFrames:PortableGraphPresentation.ringFrames(x.rings,scale:x.coordinateScale,side:graphSide))
         case .tiger(let x):
             graph(points:PortableGraphPresentation.scaled(x.points,scale:x.coordinateScale,side:graphSide),
                   edges:x.segments,player:Array(PortableGraphPresentation.occupiedGoats(x.goats).keys),defender:x.tigers,
@@ -291,10 +292,10 @@ private struct PortableBoardView:View {
                                 conflicts:Set(conflicts),goal:goal,disabled:disabled || game.board.solved,enter:enter)
         }
     }
-    private func graph(points:[CGPoint],edges:[[Int]],player:[Int],defender:[Int],playerIcon:String,defenderIcon:String,turns:Int,playerCounts:[Int:Int]=[:])->some View {
+    private func graph(points:[CGPoint],edges:[[Int]],player:[Int],defender:[Int],playerIcon:String,defenderIcon:String,turns:Int,playerCounts:[Int:Int]=[:],ringFrames:[CGRect]=[])->some View {
         VStack(spacing:8) {
             PortableGraphBoard(points:points,edges:edges,player:Set(player),defender:Set(defender),
-                playerIcon:playerIcon,defenderIcon:defenderIcon,playerCounts:playerCounts,moves:game.board.legalMoves,placements:[],
+                playerIcon:playerIcon,defenderIcon:defenderIcon,playerCounts:playerCounts,ringFrames:ringFrames,moves:game.board.legalMoves,placements:[],
                 disabled:disabled || game.board.solved || game.board.failed,move:move,place:step)
             Text("\(turns) turns left").font(.caption)
         }
@@ -439,13 +440,14 @@ private struct PortableGraphBoard:View {
     let playerIcon:String
     let defenderIcon:String
     var playerCounts:[Int:Int]=[:]
+    var ringFrames:[CGRect]=[]
     let moves:[PracticeWireV2.Move]
     let placements:Set<Int>
     let disabled:Bool
     let move:(Int,Int)->Void
     let place:(Int)->Void
     @State private var source:Int?
-    private var side:CGFloat {max(points.map(\.x).max() ?? 0,points.map(\.y).max() ?? 0)+30}
+    private var side:CGFloat {max(points.map(\.x).max() ?? 0,points.map(\.y).max() ?? 0,ringFrames.map(\.maxX).max() ?? 0,ringFrames.map(\.maxY).max() ?? 0)+30}
     private var eligibleSources:Set<Int> {Set(moves.map(\.from))}
     private func available(_ i:Int)->Bool {
         placements.contains(i) || eligibleSources.contains(i) || source.map { a in moves.contains{ $0.from==a && $0.to==i } } == true
@@ -457,6 +459,9 @@ private struct PortableGraphBoard:View {
                 ZStack(alignment:.topLeading) {
                     RoundedRectangle(cornerRadius:12).fill(Color.orange.opacity(0.08))
                     Canvas { context,_ in
+                        for ring in ringFrames {
+                            context.stroke(Path(ellipseIn:ring),with:.color(.secondary),lineWidth:2)
+                        }
                         for edge in edges where edge.count==2 && points.indices.contains(edge[0]) && points.indices.contains(edge[1]) {
                             var path=Path();path.move(to:points[edge[0]]);path.addLine(to:points[edge[1]])
                             context.stroke(path,with:.color(.secondary),lineWidth:2)

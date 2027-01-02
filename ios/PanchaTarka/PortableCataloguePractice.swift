@@ -158,6 +158,15 @@ enum PortableGraphPresentation {
                                  y: center + CGFloat($0[1]) * radius / CGFloat(scale)) }
     }
 
+    static func ringFrames(_ rings:[Int],scale:Int,side:CGFloat)->[CGRect] {
+        guard scale>0,side>=60,rings.allSatisfy({(1...scale).contains($0)}) else{return []}
+        let center=side/2, radius=center-30
+        return rings.map { ring in
+            let r=CGFloat(ring)*radius/CGFloat(scale)
+            return CGRect(x:center-r,y:center-r,width:2*r,height:2*r)
+        }
+    }
+
     static func occupiedGoats(_ counts: [Int]) -> [Int:Int] {
         Dictionary(uniqueKeysWithValues: counts.enumerated().compactMap { index, count in
             count > 0 ? (index, count) : nil
