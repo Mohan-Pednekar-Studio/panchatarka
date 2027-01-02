@@ -45,4 +45,31 @@ final class PracticeGridMetricsTests: XCTestCase {
         XCTAssertEqual(PanchaWindowLayout(width: 1133, height: 700, accessibilityText: false).boardLimit, 320)
         XCTAssertEqual(PanchaWindowLayout(width: 1180, height: 750, accessibilityText: true).columns, 1)
     }
+
+    func testTodayBalanceUsesOnlyGenuineSpareViewportHeight() {
+        let tall = PanchaTodayBalance(viewport: 750, header: 52, body: 500)
+        XCTAssertEqual(tall.height, 750)
+        XCTAssertEqual(tall.spare, 190)
+        XCTAssertEqual(tall.bodyOffset, 155)
+        XCTAssertEqual(tall.height - (tall.bodyOffset + 500), 95)
+
+        let short = PanchaTodayBalance(viewport: 490, header: 52, body: 500)
+        XCTAssertEqual(short.height, 560)
+        XCTAssertEqual(short.spare, 0)
+        XCTAssertEqual(short.bodyOffset, 60)
+
+        let exact = PanchaTodayBalance(viewport: 560, header: 52, body: 500)
+        XCTAssertEqual(exact, short)
+
+        // Accessibility/iPad/26.0 fallback supplies no minimum viewport.
+        let fallback = PanchaTodayBalance(viewport: 0, header: 52, body: 500)
+        XCTAssertEqual(fallback, short)
+
+        // Removing a utility row automatically rebalances from its measured
+        // content, rather than adding a fixed amount of white space.
+        let fewerRows = PanchaTodayBalance(viewport: 750, header: 52, body: 456)
+        XCTAssertEqual(fewerRows.height, 750)
+        XCTAssertEqual(fewerRows.bodyOffset, 177)
+        XCTAssertEqual(fewerRows.height - (fewerRows.bodyOffset + 456), 117)
+    }
 }

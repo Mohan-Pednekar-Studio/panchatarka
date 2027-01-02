@@ -182,6 +182,66 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     }
 }
 
+/// Keeps one measured heading and one existing body (including the adaptive
+/// split) mounted. We give the body the same width it had in the natural
+/// stack; only its vertical position can change when there is spare room.
+private struct DailyTodayLayout: Layout {
+    let viewportHeight: CGFloat
+
+    private func width(for proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
+        if let width = proposal.width, width.isFinite { return width }
+        return subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+    }
+
+    private func metrics(width: CGFloat, viewport: CGFloat, subviews: Subviews) -> PanchaTodayBalance {
+        let child = ProposedViewSize(width: width, height: nil)
+        return PanchaTodayBalance(viewport: Double(viewport),
+                                  header: Double(subviews[0].sizeThatFits(child).height),
+                                  body: Double(subviews[1].sizeThatFits(child).height))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else { return .zero }
+        let availableWidth = width(for: proposal, subviews: subviews)
+        let plan = metrics(width: availableWidth, viewport: viewportHeight, subviews: subviews)
+        return CGSize(width: availableWidth, height: CGFloat(plan.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let plan = metrics(width: bounds.width, viewport: min(viewportHeight, bounds.height), subviews: subviews)
+        let child = ProposedViewSize(width: bounds.width, height: nil)
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: child)
+        subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + CGFloat(plan.bodyOffset)),
+                          anchor: .topLeading, proposal: child)
+    }
+}
+
+private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View {
+    let balancesViewport: Bool
+    let heading: Heading
+    let bodyContent: BodyContent
+    @Environment(\.panchaViewportHeight) private var viewportHeight
+    @Environment(\.panchaWindow) private var window
+
+    init(balancesViewport: Bool, @ViewBuilder heading: () -> Heading,
+         @ViewBuilder content: () -> BodyContent) {
+        self.balancesViewport = balancesViewport
+        self.heading = heading()
+        self.bodyContent = content()
+    }
+
+    var body: some View {
+        let layout = balancesViewport && !window.wide
+            ? AnyLayout(DailyTodayLayout(viewportHeight: viewportHeight))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        layout {
+            heading
+            bodyContent
+        }
+    }
+}
+
 @MainActor struct DailyTodayView: View {
     @ObservedObject var model: DailyHubModel
     let showCollection: () -> Void
@@ -195,12 +255,15 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
-        PracticePage(verticalPadding: 4, adapts: true) {
-            VStack(alignment: .leading, spacing: 8) {
-                PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
-                if showsPageDifficulty {
-                    DailyDifficultyPicker(model: model)
+        PracticePage(verticalPadding: 4, adapts: true, measuresViewport: !showsPageDifficulty) {
+            DailyTodayBalancedContent(balancesViewport: !showsPageDifficulty) {
+                VStack(alignment: .leading, spacing: 8) {
+                    PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
+                    if showsPageDifficulty {
+                        DailyDifficultyPicker(model: model)
+                    }
                 }
+            } content: {
                 PanchaSplit(landscapeOnly: false, spacing: 8) {
                     dailyContent
                 } second: {
