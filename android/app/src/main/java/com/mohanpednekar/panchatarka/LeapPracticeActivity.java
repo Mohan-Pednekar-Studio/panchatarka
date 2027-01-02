@@ -29,7 +29,8 @@ public final class LeapPracticeActivity extends Activity {
     private LeapPracticeCoordinator.ViewState visible;
     private boolean busy,showBoardGuide;
     private int selected=-1;
-    private Button beginner,easy,medium,reload,undo,guideToggle,restart;
+    private Button reload,undo,guideToggle,restart;
+    private final java.util.List<Button> levelButtons=new java.util.ArrayList<>();
     private TextView status,goal;
     private LinearLayout choices,guideRows;
     private LeapBoardGuide guide;
@@ -59,9 +60,11 @@ public final class LeapPracticeActivity extends Activity {
             "Step or leap across one opposing stone. Each move ends the turn.":
             "Leap over opposing stones. Capture when possible; keep leaping with the same stone.",16));
         LinearLayout levels=new LinearLayout(this);
-        beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));medium=button("Medium",()->propose("medium"));
-        levels.addView(beginner,new LinearLayout.LayoutParams(0,-2,1));levels.addView(easy,new LinearLayout.LayoutParams(0,-2,1));
-        levels.addView(medium,new LinearLayout.LayoutParams(0,-2,1));medium.setVisibility(family.supports("medium")?View.VISIBLE:View.GONE);page.addView(levels);
+        for(String band:family.bands()){
+            Button level=button(ProductPracticeBands.title(band),()->propose(band));
+            levelButtons.add(level);levels.addView(level,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        page.addView(levels);
         goal=label("",18);page.addView(goal);
         status=label("Restoring saved practice…",16);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(status);
         reload=button("Reload saved practice",this::restore);page.addView(reload);
@@ -143,7 +146,7 @@ public final class LeapPracticeActivity extends Activity {
     private void render(){
         boolean enabled=!busy&&visible!=null&&visible.canStart(),has=visible!=null&&visible.session!=null;
         if(restart!=null)restart.setEnabled(!busy&&has);
-        beginner.setEnabled(enabled);easy.setEnabled(enabled);medium.setEnabled(enabled&&family.supports("medium"));reload.setEnabled(!busy);
+        for(Button level:levelButtons)level.setEnabled(enabled);reload.setEnabled(!busy);
         reload.setVisibility(visible==null||visible.status!=LeapPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         board.setVisibility(has?View.VISIBLE:View.GONE);choices.setVisibility(has?View.VISIBLE:View.GONE);
         goal.setVisibility(has?View.VISIBLE:View.GONE);undo.setVisibility(has?View.VISIBLE:View.GONE);

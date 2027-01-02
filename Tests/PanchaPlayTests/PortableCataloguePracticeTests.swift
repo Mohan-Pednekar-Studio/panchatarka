@@ -4,6 +4,15 @@ import PuzzleMechanics
 @testable import PanchaPlay
 
 final class PortableCataloguePracticeTests: XCTestCase {
+    func testGeneratedPreviewCatalogueMatchesEveryQualifiedNeutralRoute() {
+        XCTAssertEqual(Set(PracticeFamily.cataloguePreviewBands.keys), PracticeFamily.internalPreview)
+        for family in PracticeFamily.allCases {
+            let declared = PracticeFamily.cataloguePublicBands[family] ?? PracticeFamily.cataloguePreviewBands[family]
+            XCTAssertEqual(declared, family.portableBands, family.rawValue)
+            XCTAssertFalse(family.portableBands.isEmpty, family.rawValue)
+        }
+    }
+
     func testAllProductFamiliesAndBandsUseActualNeutralInputOnlyReplay() throws {
         XCTAssertEqual(PracticeFamily.available.count,14)
         XCTAssertEqual(PracticeFamily.available.reduce(0){$0+$1.portableBands.count},41)

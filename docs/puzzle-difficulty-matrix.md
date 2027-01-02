@@ -4,13 +4,13 @@ PanchaTarka uses the shared PuzzleCore common reasoning scale, not puzzle size o
 
 | Puzzle family | Regional label | iOS Beginner | iOS Easy | iOS Medium | iOS Hard | iOS Expert | Android internal practice bands |
 |---|---|:---:|:---:|:---:|:---:|:---:|---|
-| Bhadra Ganita (Magic Square) | भद्रगणित | ✓ | ✓ | ✓ | ✓ | ✓ | Beginner, Easy |
-| Sarvatobhadra (Pandiagonal Magic Square) | सर्वतोभद्र | ✓ | ✓ | ✓ | ✓ | — | Beginner, Easy |
-| Aadu Puli Attam (Goat & Tiger) | ஆடு புலி ஆட்டம் | ✓ | ✓ | ✓ | — | — | Beginner, Easy |
+| Bhadra Ganita (Magic Square) | भद्रगणित | ✓ | ✓ | ✓ | ✓ | ✓ | Beginner, Easy, Medium, Hard, Expert |
+| Sarvatobhadra (Pandiagonal Magic Square) | सर्वतोभद्र | ✓ | ✓ | ✓ | ✓ | — | Beginner, Easy, Medium, Hard |
+| Aadu Puli Attam (Goat & Tiger) | ஆடு புலி ஆட்டம் | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
 | Pulli Kolam-inspired single-loop | புள்ளிக் கோலம் | ✓ | ✓ | — | — | — | Beginner, Easy |
 | Turagapada (Knight’s Tour) | तुरगपद | ✓ | ✓ | ✓ | ✓ | — | Beginner, Easy, Medium, Hard |
-| Pallanguzhi-inspired relay sowing | பல்லாங்குழி | ✓ | ✓ | ✓ | — | — | Beginner, Easy |
-| Navakankari placement tactics | ಸಾಲು ಮನೆ ಆಟ | ✓ | ✓ | ✓ | — | — | Beginner, Easy |
+| Pallanguzhi-inspired relay sowing | பல்லாங்குழி | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
+| Navakankari placement tactics | ಸಾಲು ಮನೆ ಆಟ | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
 | Meru Prastara-inspired number pyramid (internal) | मेरु प्रस्तार | ✓ | ✓ | — | — | — | Beginner, Easy |
 | Pretwa capture tactics (internal) | बिहार | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
 | Dash Guti capture tactics (internal) | वाराणसी | ✓ | ✓ | ✓ | — | — | Beginner, Easy, Medium |
@@ -25,7 +25,7 @@ The two magic-square types generate unique solutions. Aadu Puli Attam generates 
 
 The number pyramid always gives five stones with exactly one solution (a full-rank check). Beginner finishes by completing one-gap sums; Easy stalls there and needs one unknown carried through the sums. 40 seeds per band are checked in the shared engine.
 
-Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Native practice only; Android bands show source-backed internal practice routes, not physical-device validation, daily or competitive access. A dash in Android means no admitted route. Regional labels sometimes identify the documented place rather than a native-script game name.
+Maintain this table alongside any consumer catalogue or engine revision update. Do not label a repeated or lengthy mechanical task harder purely because it takes additional time. Shared internal practice only; Android bands show source-backed internal selectable routes, not physical-device validation, daily or competitive access. The isolated internal browser and the additional Apple platform source pilots use the same 14/41 catalogue; the released public profile stays 7/24. A dash in Android means no admitted route. Regional labels sometimes identify the documented place rather than a native-script game name.
 
 Pretwa, Dash Guti and Terhüchü (internal builds only): Beginner, Easy and Medium are a forced win in one, two or three turns with one winning first turn, proved by searching every reply on generation. Hard and Expert are not offered.
 
@@ -37,7 +37,7 @@ The existing Android renderers acquire the eight missing qualified bands
 from the same product selection as iOS: Bhadra Ganita medium/hard/expert,
 Sarvatobhadra medium/hard, Aadu Puli Attam medium, Pallanguzhi medium and
 Navakankari medium. This gives all 14 current families / 41 qualified bands
-when pinned to the final reviewed shared engine. Older Sarvatobhadra and
+from the pinned reviewed shared engine. All preview selectors derive their band order from the generated product catalogue, which the Swift test checks against actual neutral capabilities. Older Sarvatobhadra and
 Hunt/Loop input records preserve their recipe identifiers and byte formats;
 earlier bands use exactly the old V1 path, newly admitted bands the additive
 V2 path. Real host JNI proves old V1 fixture bytes, new square/hunt replay,
@@ -51,7 +51,7 @@ host for **14 families / 41 product-supported bands**, including the seven
 internal-preview families. The released-family bands come from the existing
 product manifest (Turagapada Expert remains deliberately prewarm-only); the
 internal preview bands intersect the linked neutral capability descriptor.
-Every route uses the existing shared practice engine (V1 or V2) for accepted
+The generated preview bands are checked against that same engine intersection in CI. Every route uses the existing shared practice engine (V1 or V2) for accepted
 seed, actual input replay, legal moves, validation and completion. The host
 renders numbers, pyramids, links, capture graphs, seed pits, mill placement
 and ring-maze paths with native visible buttons; full practice has a separate
