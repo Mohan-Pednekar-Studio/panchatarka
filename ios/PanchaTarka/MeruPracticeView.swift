@@ -44,26 +44,7 @@ struct MeruPracticeView: View {
                 Button("Try another") { propose(level) }.buttonStyle(.bordered).disabled(pending)
             }
             if let game {
-                HStack {
-                    Text(game.solved ? "Your completed mountain" : "Raise the mountain").font(.headline)
-                    Spacer()
-                    if !game.solved { Text("\(game.filled)/\(game.entries.count) stones").monospacedDigit() }
-                }
-                PanchaClockBar(clock: $clock)
-                pyramid(game).panchaPaused($clock)
-                Text(game.solved ? "Every stone is the sum of the two it rests on." : "Each stone is the sum of the two stones below it. Tap an empty stone, then type its number.")
-                    .font(.subheadline).multilineTextAlignment(.center)
-                if game.solved {
-                    PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
-                } else {
-                    keypad(game).disabled(clock.paused)
-                }
-                HStack(spacing: 10) {
-                    PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                        .disabled(!game.canUndo || pending || clock.paused)
-                    PanchaHintTool(next: { self.game?.hint(selected: selected) }, apply: applyHint)
-                        .disabled(game.solved || pending)
-                }
+                playArea(game)
             }
         }
         .foregroundStyle(palette.ink)
@@ -180,6 +161,32 @@ struct MeruPracticeView: View {
         selected = nil
         save()
     }
+    private func playArea(_ game: MeruPracticeState) -> some View {
+        PanchaSplit {
+            HStack {
+                Text(game.solved ? "Your completed mountain" : "Raise the mountain").font(.headline)
+                Spacer()
+                if !game.solved { Text("\(game.filled)/\(game.entries.count) stones").monospacedDigit() }
+            }
+            PanchaClockBar(clock: $clock)
+            pyramid(game).panchaPaused($clock)
+        } second: {
+            Text(game.solved ? "Every stone is the sum of the two it rests on." : "Each stone is the sum of the two stones below it. Tap an empty stone, then type its number.")
+                .font(.subheadline).multilineTextAlignment(.center)
+            if game.solved {
+                PanchaSolvedCard(next: { propose(game.puzzle.difficulty) })
+            } else {
+                keypad(game).disabled(clock.paused)
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
+                    .disabled(!game.canUndo || pending || clock.paused)
+                PanchaHintTool(next: { self.game?.hint(selected: selected) }, apply: applyHint)
+                    .disabled(game.solved || pending)
+            }
+        }
+    }
+
     private func save() {
         guard let game, let data = try? JSONEncoder().encode(game.snapshot) else { return }
         UserDefaults.standard.set(data, forKey: MeruPracticeState.saveKey)

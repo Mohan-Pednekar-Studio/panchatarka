@@ -73,20 +73,23 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
         .sheet(isPresented: $showRules) { rules }
     }
 
-    @ViewBuilder private func content(_ state: Game) -> some View {
-        PanchaStatusCard(title: state.statusTitle, detail: state.statusDetail)
-        PanchaClockBar(clock: $clock)
-        board(state, PracticeTurn(busy: pending, play: play)).panchaPaused($clock)
-        if state.solved {
-            PanchaSolvedCard(next: { propose(state.level) })
-        } else if state.failed {
-            Text("Not this one. Tap Undo.").font(.headline)
-        }
-        HStack(spacing: 10) {
-            PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
-                .disabled(!state.canUndo || pending || clock.paused)
-            PanchaHintTool(next: { self.game?.hint }, apply: play)
-                .disabled(state.solved || pending)
+    private func content(_ state: Game) -> some View {
+        PanchaSplit {
+            PanchaStatusCard(title: state.statusTitle, detail: state.statusDetail)
+            PanchaClockBar(clock: $clock)
+            board(state, PracticeTurn(busy: pending, play: play)).panchaPaused($clock)
+        } second: {
+            if state.solved {
+                PanchaSolvedCard(next: { propose(state.level) })
+            } else if state.failed {
+                Text("Not this one. Tap Undo.").font(.headline)
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
+                    .disabled(!state.canUndo || pending || clock.paused)
+                PanchaHintTool(next: { self.game?.hint }, apply: play)
+                    .disabled(state.solved || pending)
+            }
         }
     }
 

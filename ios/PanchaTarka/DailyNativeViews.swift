@@ -147,24 +147,27 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
-        PracticePage(verticalPadding: 4) {
+        PracticePage(verticalPadding: 4, adapts: true) {
             VStack(alignment: .leading, spacing: 8) {
                 PanchaBrandTitle(compact: true).environment(\.panchaLaunchLanding, true).frame(maxWidth: .infinity)
                 PanchaDifficultyBar(levels: [Difficulty.beginner, .easy, .medium], selected: model.band,
                                     disabled: false) { model.band = $0 }
-                dailyContent
-                Button(action: showCollection) {
-                    HStack {
-                        Label("Practice puzzles", systemImage: "books.vertical").font(.headline)
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.right").font(.caption.weight(.bold))
-                    }
-                    .padding(12).frame(minHeight: 52)
-                    .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                }.buttonStyle(PanchaPressStyle())
-                .accessibilityHint("Opens the separate local practice collection")
-                PanchaSettingsRow()
-                PanchaRemoveAdsRow()
+                PanchaSplit(landscapeOnly: false, spacing: 8) {
+                    dailyContent
+                } second: {
+                    Button(action: showCollection) {
+                        HStack {
+                            Label("Practice puzzles", systemImage: "books.vertical").font(.headline)
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.right").font(.caption.weight(.bold))
+                        }
+                        .padding(12).frame(minHeight: 52)
+                        .background(palette.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    }.buttonStyle(PanchaPressStyle())
+                    .accessibilityHint("Opens the separate local practice collection")
+                    PanchaSettingsRow()
+                    PanchaRemoveAdsRow()
+                }
             }
         }
         .task(id: model.band) {
@@ -334,26 +337,13 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
     }
 
     var body: some View {
-        PracticePage {
+        PracticePage(adapts: true) {
             VStack(spacing: 14) {
                 PanchaPuzzleHeader(family: slot.family, subtitle: "Daily", level: slot.difficulty) {
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules = true }
                 }
                 if let adapter {
-                    DailyBoardRenderer(state: adapter.state, revision: adapter.token.revision,
-                                       notesKey: "panchatarka.daily.notes.\(slot.family.rawValue).\(slot.difficulty.rawValue)",
-                                       notesBoard: "\(slot.day.year)-\(slot.day.month)-\(slot.day.day)-\(slot.requestedSeed)",
-                                       disabled: busy || expired || requiresReload, perform: { perform($0) })
-                    if adapter.isComplete {
-                        PanchaSolvedCard(title: setFinished ? "All five solved!" : "Solved!", detail: solvedDetail,
-                                         nextTitle: "Back to Today", next: { dismiss() })
-                    }
-                    HStack(spacing: 10) {
-                        PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
-                            .disabled(!adapter.canUndo || busy || expired || requiresReload)
-                        PanchaHintTool(next: { self.adapter?.state.hint }, apply: performHint)
-                            .disabled(adapter.isComplete || busy || expired || requiresReload)
-                    }
+                    playArea(adapter)
                 } else if busy {
                     ProgressView("Opening daily puzzle…")
                 }
@@ -388,6 +378,26 @@ private enum DailySurfaceFailure: Error, Equatable { case unavailable, expired }
                     .navigationTitle("How to play")
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { rules = false } } }
             }.presentationDetents([.medium, .large])
+        }
+    }
+
+    private func playArea(_ adapter: LocalDailyBoardAdapter) -> some View {
+        PanchaSplit(spacing: 14) {
+            DailyBoardRenderer(state: adapter.state, revision: adapter.token.revision,
+                               notesKey: "panchatarka.daily.notes.\(slot.family.rawValue).\(slot.difficulty.rawValue)",
+                               notesBoard: "\(slot.day.year)-\(slot.day.month)-\(slot.day.day)-\(slot.requestedSeed)",
+                               disabled: busy || expired || requiresReload, perform: { perform($0) })
+        } second: {
+            if adapter.isComplete {
+                PanchaSolvedCard(title: setFinished ? "All five solved!" : "Solved!", detail: solvedDetail,
+                                 nextTitle: "Back to Today", next: { dismiss() })
+            }
+            HStack(spacing: 10) {
+                PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
+                    .disabled(!adapter.canUndo || busy || expired || requiresReload)
+                PanchaHintTool(next: { self.adapter?.state.hint }, apply: performHint)
+                    .disabled(adapter.isComplete || busy || expired || requiresReload)
+            }
         }
     }
 

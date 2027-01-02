@@ -4,11 +4,14 @@ import Foundation
 /// game-loading progress. A genuine terminal initial-load signal can release
 /// the overlay after its intro, with a bounded fallback to the real home UI.
 struct PanchaLaunchTiming {
-    static let introDuration = 1.9
-    static let maximumDuration = 4.0
+    // A composed three-second reveal, not a delay after a short animation.
+    // The tree draws first; the two wordmarks finish in sequence and get a
+    // brief, legible beat together before the measured sweep begins.
+    static let introDuration = 3.0
+    static let maximumDuration = 5.0
     static let reducedIntroDuration = 0.22
     static let reducedMaximumDuration = 0.9
-    static let handoffDuration = 0.65
+    static let handoffDuration = 0.90
 
     static func shouldHandoff(elapsed: Double, ready: Bool, reducedMotion: Bool) -> Bool {
         let intro = reducedMotion ? reducedIntroDuration : introDuration
@@ -30,12 +33,12 @@ struct PanchaLaunchTiming {
         // Glow is only waiting for an actual initial load, never a percentage.
         let waiting = t >= introDuration && !ready && t < maximumDuration
         let pulse = waiting ? 0.16 * (1 - cos(2 * .pi * (t - introDuration) / 1.6)) / 2 : 0
-        return Frame(branches: fraction(t, from: 0, duration: 0.94),
-                     roots: fraction(t, from: 0.20, duration: 0.72),
-                     aerial: fraction(t, from: 0.55, duration: 0.63),
-                     nodes: (0..<5).map { fraction(t, from: 0.66 + Double($0) * 0.10, duration: 0.25) },
-                     roman: fraction(t, from: 0.91, duration: 0.57),
-                     devanagari: fraction(t, from: 1.24, duration: 0.56), glow: pulse)
+        return Frame(branches: fraction(t, from: 0, duration: 1.30),
+                     roots: fraction(t, from: 0.28, duration: 0.92),
+                     aerial: fraction(t, from: 0.74, duration: 0.78),
+                     nodes: (0..<5).map { fraction(t, from: 0.90 + Double($0) * 0.14, duration: 0.32) },
+                     roman: fraction(t, from: 1.36, duration: 0.72),
+                     devanagari: fraction(t, from: 2.08, duration: 0.64), glow: pulse)
     }
 
     struct Frame: Equatable {

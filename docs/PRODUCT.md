@@ -81,5 +81,5 @@ The [shared rules](https://github.com/mohanpednekar/.github/blob/main/PUZZLE_GAM
 - The practice clock keeps running while a hint video plays.
 - Every difficulty is open; earning higher ones needs the owner's decision.
 - No records, achievements or reminders; the streak has no week-long repair.
-- One narrow column on iPad; no keyboard play.
+- The practice Today tab and friend challenges stay one narrow column on iPad; daily number pads stay with the board; no keyboard play.
 - No puzzle clearance table in `docs/`.
