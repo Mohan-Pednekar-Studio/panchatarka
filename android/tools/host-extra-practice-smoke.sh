@@ -12,7 +12,7 @@ test "$(git -C "$engine" rev-parse HEAD)" = eaee8d111b322d4e0e63c318075edf1d2ac9
 test -z "$(git -C "$engine" status --porcelain --untracked-files=all)"
 test -z "$(find "$out" -mindepth 1 -maxdepth 1 -print -quit)"
 # Bind actual reviewed engine and native boundary bytes, not a mutable tag.
-test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = 525cd6ec9c1b91206824e9d3f6fa24165560b21a
+test "$(git -C "$engine" hash-object Sources/PuzzleMechanics/PracticeWireV2.swift)" = 1d9066f786c20f1357fd28f4e5cab292e5876718
 test "$(git -C "$engine" hash-object Sources/PuzzleMechanicsC/WireABI.swift)" = e4058c49e3048eaf9094fc11be242ec8dd9e2a9d
 test "$(git -C "$engine" hash-object interop/jni/puzzle_mechanics_jni.c)" = 78a5a66599ec8fcabd5877fcaae1d7c50587825a
 test "$(git -C "$engine" hash-object interop/jni/java/com/mohanpednekar/puzzlemechanics/PuzzleMechanicsNative.java)" = 994e97f053164c0a7ee88b7b71193bf284f074ae

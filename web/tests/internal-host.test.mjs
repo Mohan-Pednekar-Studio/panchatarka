@@ -37,7 +37,7 @@ test('the isolated internal browser uses every family and band from the native p
     assert.deepEqual(catalogue.find(f=>f.id==='magic').searchAliases,[]);
     for(const f of catalogue){
       const expected=manifest.families.find(x=>x.id===f.id);
-      if(expected.publicBands?.length)assert.deepEqual(f.bands,expected.publicBands);
+      assert.deepEqual(f.bands,expected.publicBands??expected.internalBands,`Exact product band contract: ${f.id}`);
       assert.ok(f.name&&f.regional&&f.description);
       for(const difficulty of f.bands){
         const family=f.id;let initial;

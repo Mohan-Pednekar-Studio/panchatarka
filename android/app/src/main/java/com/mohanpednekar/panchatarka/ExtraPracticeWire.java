@@ -29,12 +29,24 @@ final class ExtraPracticeWire {
             for(int input:inputs)if(input<0||input>=inputCap()||this==RING_MAZE&&(input==0||!seen.add(input)))throw new IllegalArgumentException("Invalid tactical input");
         }
         int maxEntry() { return this == PYRAMID ? 144 : 100; }
-        boolean supports(String band) {
-            if(this==MAGIC||this==KNIGHT||this==RELAY||this==MILL)return ProductPracticeBands.supports(this==MAGIC?"magic":this==KNIGHT?"knight":this==RELAY?"relay":"mill",band);
-            if(this==RING_MAZE)return "beginner".equals(band);
-            return "beginner".equals(band) || "easy".equals(band) ||
-                ((leap()||this==SEED_CAPTURE) && "medium".equals(band));
+        String productFamily() {
+            switch(this) {
+                case MAGIC:return "magic";
+                case KNIGHT:return "knight";
+                case RELAY:return "relay";
+                case MILL:return "mill";
+                case PYRAMID:return "meru";
+                case PRETWA:return "pretwa";
+                case DASH_GUTI:return "dashGuti";
+                case TERHUCHU:return "terhuchu";
+                case TIGER_TRAP:return "baghBandi";
+                case SEED_CAPTURE:return "vaiLungThlan";
+                case RING_MAZE:return "chakravyuha";
+                default:throw new IllegalStateException("Unmapped puzzle family");
+            }
         }
+        String[] bands() { return ProductPracticeBands.internalBands(productFamily()); }
+        boolean supports(String band) { return Arrays.asList(bands()).contains(band); }
     }
 
     static final class Move {

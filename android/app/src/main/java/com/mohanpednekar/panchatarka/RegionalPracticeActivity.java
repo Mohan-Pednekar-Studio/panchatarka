@@ -27,7 +27,8 @@ public final class RegionalPracticeActivity extends Activity {
     private TacticalPracticeCoordinator coordinator;
     private TacticalPracticeCoordinator.ViewState visible;
     private boolean busy,showMazeGuide;
-    private Button beginner,easy,medium,reload,undo,guideToggle,restart;
+    private Button reload,undo,guideToggle,restart;
+    private final java.util.List<Button> levelButtons=new java.util.ArrayList<>();
     private TextView status,goal;
     private LinearLayout pitBoard,choices,guideRows;
     private HorizontalScrollView pitScroll;
@@ -50,9 +51,11 @@ public final class RegionalPracticeActivity extends Activity {
         page.addView(label("Untimed local practice",14));
         page.addView(label(isMaze()?"Follow the open passages from the outer entrance to the centre. Step back to retrace your trail.":"Choose a pit from your row and sow round the board. If the last seed lands alone, collect it and the unbroken run of single seeds behind it.",16));
         LinearLayout levels=new LinearLayout(this);
-        beginner=button("Beginner",()->propose("beginner"));easy=button("Easy",()->propose("easy"));medium=button("Medium",()->propose("medium"));
-        levels.addView(beginner,new LinearLayout.LayoutParams(0,-2,1));levels.addView(easy,new LinearLayout.LayoutParams(0,-2,1));levels.addView(medium,new LinearLayout.LayoutParams(0,-2,1));
-        easy.setVisibility(family.supports("easy")?View.VISIBLE:View.GONE);medium.setVisibility(family.supports("medium")?View.VISIBLE:View.GONE);page.addView(levels);
+        for(String band:family.bands()){
+            Button level=button(ProductPracticeBands.title(band),()->propose(band));
+            levelButtons.add(level);levels.addView(level,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        page.addView(levels);
         goal=label("",18);page.addView(goal);status=label("Restoring saved practice…",16);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);page.addView(status);
         reload=button("Reload saved practice",this::restore);page.addView(reload);
@@ -121,7 +124,7 @@ public final class RegionalPracticeActivity extends Activity {
     private void render(){
         boolean canStart=!busy&&visible!=null&&visible.canStart(),has=visible!=null&&visible.session!=null;
         restart.setEnabled(!busy&&has);
-        beginner.setEnabled(canStart);easy.setEnabled(canStart&&family.supports("easy"));medium.setEnabled(canStart&&family.supports("medium"));
+        for(Button level:levelButtons)level.setEnabled(canStart);
         reload.setEnabled(!busy);reload.setVisibility(visible==null||visible.status!=TacticalPracticeCoordinator.Status.PLAYABLE?View.VISIBLE:View.GONE);
         maze.setVisibility(has&&isMaze()?View.VISIBLE:View.GONE);pitScroll.setVisibility(has&&!isMaze()?View.VISIBLE:View.GONE);choices.setVisibility(has&&isMaze()?View.VISIBLE:View.GONE);
         goal.setVisibility(has?View.VISIBLE:View.GONE);undo.setVisibility(has?View.VISIBLE:View.GONE);

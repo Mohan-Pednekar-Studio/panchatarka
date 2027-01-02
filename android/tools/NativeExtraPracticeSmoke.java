@@ -104,8 +104,40 @@ public final class NativeExtraPracticeSmoke {
         });
         reject(()->badGeometry.generate(initial.board.family,initial.board.band,initial.board.seed),"Wrong pyramid geometry adopted");
     }
+    // Exercise every generated preview level through the actual JNI reducer,
+    // not a second hand-enumerated list. A new admitted band must really replay.
+    static void proveGeneratedPreviewBands(ExtraPracticeWire wire) throws Exception {
+        int count=0;
+        for(ExtraPracticeWire.Family family:ExtraPracticeWire.Family.values()){
+            if(ProductPracticeBands.bands(family.productFamily()).length>0)continue;
+            check(family.bands().length>0,"Preview family has no admitted bands");
+            for(String band:family.bands()){
+                ExtraPracticeSession root=find(wire,family,band),changed;
+                if(family.numeric){
+                    int index=Arrays.asList(root.board.givens()).indexOf(null);
+                    check(index>=0,"No editable numeric cell");
+                    changed=root.edit(index,1);
+                }else if(family.typedMoves()){
+                    ExtraPracticeWire.Move move=root.board.leap.moves()[0];
+                    changed=root.hop(move.from,move.to);
+                }else{
+                    changed=root.play(root.board.legal()[0]);
+                }
+                ExtraPracticeRecord record=ExtraPracticeRecord.from(changed);
+                ExtraPracticeSession restored=ExtraPracticeRecord.decode(family,record.encode()).restore(wire);
+                equal(changed,restored);
+                check(Arrays.equals(changed.moves(),restored.moves()),"Typed move replay changed");
+                check(restored.board.family==family&&restored.board.band.equals(band),"Preview band identity");
+                System.out.println("Generated preview JNI: "+family.productFamily()+"/"+band);
+                count++;
+            }
+        }
+        check(count>0,"Missing preview route witnesses");
+        System.out.println("Generated preview JNI routes: "+count);
+    }
     public static void main(String[] args) throws Exception {
         ExtraPracticeWire wire=new ExtraPracticeWire();
+        proveGeneratedPreviewBands(wire);
         int tested=0;
         HashSet<String> names=new HashSet<>();
         for(ExtraPracticeWire.Family family:ExtraPracticeWire.Family.values())

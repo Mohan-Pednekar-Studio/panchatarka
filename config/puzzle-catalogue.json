@@ -80,31 +80,62 @@
     },
     {
       "id": "meru",
-      "profile": "internalPreview"
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy"
+      ]
     },
     {
       "id": "pretwa",
-      "profile": "internalPreview"
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
     },
     {
       "id": "dashGuti",
-      "profile": "internalPreview"
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
     },
     {
       "id": "terhuchu",
-      "profile": "internalPreview"
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
     },
     {
       "id": "baghBandi",
-      "profile": "internalPreview"
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy"
+      ]
     },
     {
       "id": "vaiLungThlan",
-      "profile": "internalPreview"
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner",
+        "easy",
+        "medium"
+      ]
     },
     {
       "id": "chakravyuha",
-      "profile": "internalPreview"
+      "profile": "internalPreview",
+      "internalBands": [
+        "beginner"
+      ]
     }
   ]
 }
