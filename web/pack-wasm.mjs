@@ -15,8 +15,9 @@ export function splitPayload(gzip){
   if(parts.length<1||parts.length>32)throw Error('WASM payload part count unsupported');
   return parts;
 }
-export function packWasm(root){
-  const path=resolve(root,'PanchaWeb.wasm');
+export function packWasm(root,fileName='PanchaWeb.wasm'){
+  if(!['PanchaWeb.wasm','PanchaInternalWeb.wasm'].includes(fileName))throw Error('Unexpected native WASM name');
+  const path=resolve(root,fileName);
   const source=readFileSync(path);
   if(source.length<8||source.length>maxPayload||!source.subarray(0,4).equals(Buffer.from([0,97,115,109])))throw Error('Invalid native WASM');
   const gzip=gzipSync(source,{level:9});

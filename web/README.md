@@ -23,3 +23,26 @@ After protected main integration, the existing Linux web proof seals the actual 
 Publishing requires the exact canonical repository ID, main push/manual run, all proof checks green, independent read-only admission of exact protected main CI (workflow 473225668, scaffold and engine-practice), and `PANCHATARKA_PUBLIC_WEB_READY=true` (repository variable, deliberately unset until hosting is approved/connected). The dedicated publishing job alone receives `contents: write` via its built-in GitHub token; it verifies the artifact and current main, serializes publishing and updates only `web-production` (root `public/`), with no force push or PAT. A superseded or not-yet-green proof does not publish; use a fresh workflow dispatch against current main once its push CI is green if necessary. Existing branch contents, receipt, history and same-source artifact identity are validated before replacement.
 
 Connect the separate free Cloudflare Pages project to `web-production`, build command empty, output directory `public`, no preview branches, paid services, Workers, backend, secrets or native signing. Confirm actual provider build and public source receipt/hash before attaching the custom domain or claiming availability. Publishing the PR itself does not change hosting state or native release configuration.
+
+### Isolated full-catalogue internal web test
+
+This is not a deployment or production receipt. It uses the same native
+portable practice model, exact pinned PuzzleCore, and browser controls as the
+released shell, with an explicit internal profile and separate local save keys.
+The public build still exposes only the configured released families.
+
+```sh
+node prepare-internal.mjs host
+swift build --package-path .build-work/internal-host -c release
+node --test tests/internal-host.test.mjs
+node prepare-internal.mjs wasm
+(cd .build-work/internal-wasm && swift package --swift-sdk swift-6.4.4-RELEASE_wasm js -c release)
+node build-static.mjs --internal
+npx playwright test --config playwright.internal.config.mjs
+```
+
+The output is `.build-work/internal-dist`, never `web/dist`. Its profile
+marker makes it ineligible for the ordinary production receipt. The internal
+engine obtains its catalogue from the same product families and neutral
+engine capability inventory as other internal platforms; no duplicate
+generators, rules, solutions or difficulty tables are implemented in JS.

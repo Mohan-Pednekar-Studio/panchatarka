@@ -5,3 +5,8 @@
 
 /* Search is an independent chooser aid, never a submit or gameplay action. */
 #family-search{margin:0 0 12px}#family-search label{display:block;font-weight:600;margin-bottom:4px}.family-search-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#puzzle-search{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:0;width:100%;padding:8px}#puzzle-search:focus-visible{outline:3px solid var(--gold);outline-offset:2px}#clear-search{min-width:44px}#search-results[hidden]{display:none}#search-count{margin:8px 0 4px}#search-matches{list-style:none;padding:0;margin:0;display:grid;gap:4px}#search-matches button{width:100%;text-align:left;overflow-wrap:anywhere}
+
+/* Internal catalogue uses the same board/control vocabulary and theme. */
+.number-board.pyramid{display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.pyramid-row{display:flex;justify-content:center;gap:.3rem;width:100%}
+.pyramid-row>.cell{width:min(3.4rem,calc(100% / 6));aspect-ratio:1}

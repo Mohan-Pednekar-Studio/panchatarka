@@ -42,6 +42,16 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: Prove isolated internal full catalogue on the same pinned engine
+        working-directory: web
+        run: |
+          node prepare-internal.mjs host
+          swift build --package-path .build-work/internal-host -c release
+          node --test tests/internal-host.test.mjs
+          node prepare-internal.mjs wasm
+          (cd .build-work/internal-wasm && swift package --swift-sdk swift-6.4.4-RELEASE_wasm js -c release)
+          node build-static.mjs --internal
+          npx playwright test --config playwright.internal.config.mjs
       - name: Seal exact browser-proven production artifact
         run: |
           node --test tools/web-production.test.mjs
