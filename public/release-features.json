@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "product": "panchatarka",
   "profile": "production",
-  "sourceSha": "641a56f857a6bed298bf8d0766047282f6cbbcbd",
-  "runId": "53231109762",
+  "sourceSha": "12ec08c9bf6f8d9b9c2c5c744ae679f42ba05c0c",
+  "runId": "53239687073",
   "attempt": "1",
   "features": {
     "soloPractice": true,
@@ -42,8 +42,8 @@
       "sha256": "6fe5e57640a06d2d7b5d16ac02872254516fc7277af293a074a24fb76b8ebd8e"
     },
     "play/app.js": {
-      "bytes": 13042,
-      "sha256": "ae32445eba39c9b64323bc02a0b660ec90a24b83213e5a678cf5f27b255c77cb"
+      "bytes": 20356,
+      "sha256": "f54747ba62370c366dd9f520cbcf479fc4790ee756aa2fd73f4bb8a0c64b9982"
     },
     "play/engine/bridge-js.d.ts": {
       "bytes": 558,
@@ -74,8 +74,8 @@
       "sha256": "9f6b183ae4ba3f2b964e0ab52637df44fafaec8093ea0cde302b8723de4c3b24"
     },
     "play/engine/payload-001.bin": {
-      "bytes": 6749263,
-      "sha256": "5946c14dd48762f07788e64b7f45dbc804a213514e3d4ac7ca1a68885118d725"
+      "bytes": 6749258,
+      "sha256": "722c77c1855ea0ab6d1ed8dc000031bddb3af52ec5bc2f69f8ed850bb8a0dd7d"
     },
     "play/engine/platforms/browser.d.ts": {
       "bytes": 478,
@@ -143,7 +143,7 @@
     },
     "play/engine/wasm-payload.json": {
       "bytes": 493,
-      "sha256": "5132f04507fcffeb4e942d81989cc543a755453b802972b037c1069e3ed65958"
+      "sha256": "1873214828ab67011a5304114b7a5517c5cdbf44449a5f4bd9656744e6de6d9b"
     },
     "play/index.html": {
       "bytes": 3434,
@@ -154,8 +154,8 @@
       "sha256": "acf397dd72710c952e1995953ceaa08736da967819013284baaf0e4a744d0c09"
     },
     "play/style.css": {
-      "bytes": 4469,
-      "sha256": "85097e9ec1fe9b886f93ffc2d8ed8d5cf341bb413caf43bf1bc5fdb03814d6c4"
+      "bytes": 4846,
+      "sha256": "8cd83c12e34ea3ed68ca05d97be9ab13fb04d792e8f5c51ec4a01744ee0e0685"
     },
     "play/wasm-payload.js": {
       "bytes": 3858,
