@@ -5,7 +5,21 @@ import PuzzleMechanics
 /// the phone, send progress to it or modify any existing player records.
 @main
 struct PanchaWatchPilotApp: App {
-    var body: some Scene { WindowGroup { WatchSquareView() } }
+    var body: some Scene { WindowGroup { WatchCatalogueRoute() } }
+}
+
+private struct WatchCatalogueRoute:View {
+    @State private var legacy=false
+    var body:some View {
+        if legacy {
+            VStack(spacing:4) {
+                Button("All puzzles",systemImage:"chevron.left"){legacy=false}.font(.caption2)
+                WatchSquareView()
+            }
+        } else {
+            PortableCatalogueHome(legacy:{legacy=true})
+        }
+    }
 }
 
 private struct WatchSquareView: View {

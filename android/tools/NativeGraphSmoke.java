@@ -104,7 +104,7 @@ public final class NativeGraphSmoke {
         }
         require(cases == 4, "all 4 family-band combinations required");
         for (GraphPracticeTransport.Family family : GraphPracticeTransport.Family.values()) {
-            rejected(() -> GraphPracticeTransport.generate(family, "medium", "1"));
+            rejected(() -> GraphPracticeTransport.generate(family, "hard", "1"));
             rejected(() -> GraphPracticeTransport.generate(family, "easy", "01"));
             rejected(() -> GraphPracticeTransport.generate(family, "easy", "18446744073709551616"));
             // A maximal UInt64 may be unavailable for a particular generated

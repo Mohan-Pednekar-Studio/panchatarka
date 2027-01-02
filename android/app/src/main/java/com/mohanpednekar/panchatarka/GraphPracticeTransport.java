@@ -48,8 +48,8 @@ final class GraphPracticeTransport {
     }
 
     static String evaluateHunt(String difficulty, String seed, Move[] moves) {
-        requireDifficulty(difficulty);
-        int maximumTurns = "beginner".equals(difficulty) ? 1 : 2;
+        requireDifficulty(Family.HUNT,difficulty);
+        int maximumTurns = huntTurns(difficulty);
         if (moves == null || moves.length > maximumTurns) {
             throw new IllegalArgumentException("Invalid recipe-1 input count");
         }
@@ -64,24 +64,27 @@ final class GraphPracticeTransport {
         return request(Family.HUNT, difficulty, seed, input.append(']').toString());
     }
 
-    private static void requireDifficulty(String difficulty) {
-        if (!"beginner".equals(difficulty) && !"easy".equals(difficulty)) {
+    static int huntTurns(String difficulty){return "beginner".equals(difficulty)?1:"medium".equals(difficulty)?3:2;}
+    static int schema(Family family,String difficulty){return family==Family.HUNT&&"medium".equals(difficulty)?2:1;}
+    static void requireDifficulty(Family family,String difficulty) {
+        if (!ProductPracticeBands.supports(family==Family.HUNT?"hunt":"loop",difficulty)) {
             throw new IllegalArgumentException("Unsupported recipe-1 difficulty");
         }
     }
 
     private static String request(Family family, String difficulty, String seed, String input) {
         if (family == null) throw new IllegalArgumentException("Missing family");
-        requireDifficulty(difficulty);
+        requireDifficulty(family,difficulty);
         if (seed == null || !seed.matches("0|[1-9][0-9]{0,19}") ||
                 !Long.toUnsignedString(Long.parseUnsignedLong(seed)).equals(seed)) {
             throw new IllegalArgumentException("Noncanonical unsigned seed");
         }
-        String json = "{\"schemaVersion\":1,\"family\":\"" + family.wire +
+        String json = "{\"schemaVersion\":"+schema(family,difficulty)+",\"family\":\"" + family.wire +
                 "\",\"recipeVersion\":1,\"operation\":\"" + (input == null ? "generate" : "evaluate") +
                 "\",\"difficulty\":\"" + difficulty + "\",\"seed\":\"" + seed + "\"" +
                 (input == null ? "" : input) + "}";
-        byte[] result = PuzzleMechanicsNative.handlePractice(json.getBytes(StandardCharsets.UTF_8));
+        byte[] encoded=json.getBytes(StandardCharsets.UTF_8);
+        byte[] result = schema(family,difficulty)==1?PuzzleMechanicsNative.handlePractice(encoded):PuzzleMechanicsNative.handlePracticeV2(encoded);
         if (result == null || result.length == 0 || result.length > 65536) {
             throw new IllegalStateException("Invalid mechanics response");
         }

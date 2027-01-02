@@ -83,7 +83,7 @@ public final class PracticeRecordSmoke {
         String validPayload = canonical.substring(0, canonical.indexOf("sha256:"));
         for (String invalid : new String[]{
                 validPayload.replace("SARVATOBHADRA/1", "SARVATOBHADRA/2"),
-                validPayload.replace("beginner", "hard"),
+                validPayload.replace("beginner", "expert"),
                 validPayload.replace("18446744073709551615", "18446744073709551616"),
                 validPayload.replace("18446744073709551615", "042"),
                 validPayload.replace("0,1,2", "-1,1,2"),

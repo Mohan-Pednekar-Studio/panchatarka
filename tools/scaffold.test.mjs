@@ -24,7 +24,7 @@ test('Neutral engine URL and immutable revision are identical across every consu
   assert.ok(project.includes('    url: ' + gitURL + '\n    revision: ' + product.engine.revision));
   assert.equal(proof.match(/\n\s+(https:\/\/[^\s]+) "\$ENGINE_PIN"/)?.[1], gitURL);
   // Every platform must build the very same reviewed engine revision.
-  const androidPin = '8a336c405527f547eb068cfd2cfa4239c3dac1e8';
+  const androidPin = 'eaee8d111b322d4e0e63c318075edf1d2ac93ba7';
   assert.equal(product.engine.revision, androidPin);
   assert.equal(proof.match(/\n\s+ENGINE_PIN: ([0-9a-f]{40})\n/)?.[1], androidPin);
   assert.equal(read('android/app/build.gradle.kts').match(/val enginePin = "([0-9a-f]{40})"/)?.[1], androidPin);

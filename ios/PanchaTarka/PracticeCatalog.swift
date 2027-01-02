@@ -12,6 +12,7 @@ enum PracticeFamily: String, CaseIterable, Hashable, Identifiable, Codable, Send
     /// Generated from config/puzzle-catalogue.json by tools/generate-puzzle-catalogue.mjs.
     /// Families still on internal builds only; not in the public profile.
     static let internalPreview: Set<Self> = [.meru, .pretwa, .dashGuti, .terhuchu, .baghBandi, .vaiLungThlan, .chakravyuha]
+    static let cataloguePublicBands: [Self: [Difficulty]] = [.magic: [.beginner, .easy, .medium, .hard, .expert], .pandiagonal: [.beginner, .easy, .medium, .hard], .hunt: [.beginner, .easy, .medium], .loop: [.beginner, .easy], .knight: [.beginner, .easy, .medium, .hard], .relay: [.beginner, .easy, .medium], .mill: [.beginner, .easy, .medium]]
     static var publicCases: [Self] { allCases.filter { !internalPreview.contains($0) } }
     /// What this build lists.
     static var available: [Self] {

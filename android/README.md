@@ -6,7 +6,7 @@ requires actual Android storage and device verification.
 
 ## Engine provenance and local build
 
-PuzzleCore revision `8a336c405527f547eb068cfd2cfa4239c3dac1e8` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. Each practice Activity serializes its mechanics work on a dedicated background executor and accepts a candidate entry only after the engine returns a matching practice identity and the private storage boundary verifies the commit. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited; Bhadra, Turagapada, Pallanguzhi and Navakankari use the existing schema-2 adapter and separate private input-only family stores. Sarvatobhadra and graph practice keep their original V1 wire. No accounts, purchases, provider integrations or public release are enabled.
+PuzzleCore revision `eaee8d111b322d4e0e63c318075edf1d2ac93ba7` from `Mohan-Pednekar-Studio/puzzlecore` is pinned separately for this Android slice. The engine's existing `practice_wire_v1_handle` and JNI `handlePractice(byte[])` are used without exposing its solution, writing a duplicate solver or using the older board protocol. Requests preserve seed identity as canonical unsigned decimal. Each practice Activity serializes its mechanics work on a dedicated background executor and accepts a candidate entry only after the engine returns a matching practice identity and the private storage boundary verifies the commit. The Android source/package identities are unchanged. The V2 C/JNI interfaces are separately pinned and audited; Bhadra, Turagapada, Pallanguzhi and Navakankari use the existing schema-2 adapter and separate private input-only family stores. Sarvatobhadra and graph practice keep their original V1 wire. No accounts, purchases, provider integrations or public release are enabled.
 
 For a pre-provisioned Linux Android toolchain matching PuzzleCore's reviewed release: official Swift 6.4.4 host, exact verified Android SDK bundle and NDK r30 (30.0.16248370), API 26; Android SDK platform 35 and AGP 8.7.3's compatible Gradle/JDK are also required. Start from a clean checked-out engine revision and a fresh existing scratch directory containing its already verified `swift-sdks` directory, then run:
 
@@ -44,7 +44,7 @@ before unpacking/executing, and performs no system installation. It stops on
 missing Android SDK/NDK/JDK, never installing them or accepting licenses.
 AGP 8.7.3 remains unchanged; see [its compatibility table](https://developer.android.com/build/releases/agp-8-7-0-release-notes).
 It uses the neutral engine's exact reviewed cross-link workflow inputs (engine
-`8a336c405527f547eb068cfd2cfa4239c3dac1e8`, its
+`eaee8d111b322d4e0e63c318075edf1d2ac93ba7`, its
 `.github/workflows/android-mechanics-probe.yml` Git blob
 `827b741bd2558e9b1233e34e557d7723959edb94`), including the checksummed
 official Swift SDK and digest-pinned image. Public Maven dependencies for the
