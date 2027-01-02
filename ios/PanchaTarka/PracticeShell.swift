@@ -30,6 +30,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
     private var boardID: String? { game.map { "\($0.level.rawValue)-\($0.seed)" } }
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var admittedLevels: [Difficulty] { family.phonePreviewBands(nativeBands: levels) }
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
@@ -44,7 +45,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
                     }.disabled(pending)
                 }
             }
-            PanchaDifficultyBar(levels: levels, selected: game?.level ?? level,
+            PanchaDifficultyBar(levels: admittedLevels, selected: game?.level ?? level,
                                 disabled: pending) { if $0 != game?.level { propose($0) } }
             if pending { ProgressView("Preparing your puzzle…") }
             if failedToLoad {
@@ -129,11 +130,12 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
         UserDefaults.standard.set(data, forKey: saveKey)
     }
     private func propose(_ difficulty: Difficulty) {
-        guard !pending else { return }
+        guard !pending, admittedLevels.contains(difficulty) else { return }
         level = difficulty
         if game?.hasProgress == true || brokenSave { confirmNew = true } else { load(difficulty) }
     }
     private func load(_ difficulty: Difficulty) {
+        guard admittedLevels.contains(difficulty) else { failedToLoad = true; return }
         level = difficulty
         pending = true
         failedToLoad = false
@@ -156,7 +158,8 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
     }
     private func initialLoad() async {
         guard let data = UserDefaults.standard.data(forKey: saveKey) else {
-            load(levels.first ?? .beginner)
+            guard let first = admittedLevels.first else { failedToLoad = true; return }
+            load(first)
             return
         }
         let token = UUID()

@@ -20,6 +20,7 @@ struct MeruPracticeView: View {
     @State private var opened = false
     @State private var generation = UUID()
     @Environment(\.colorScheme) private var scheme
+    private var admittedLevels: [Difficulty] { PracticeFamily.meru.phonePreviewBands(nativeBands: MeruPracticeState.supported) }
     private var palette: PanchaPalette { PanchaPalette(scheme) }
 
     var body: some View {
@@ -34,7 +35,7 @@ struct MeruPracticeView: View {
                     }.disabled(pending)
                 }
             }
-            PanchaDifficultyBar(levels: MeruPracticeState.supported,
+            PanchaDifficultyBar(levels: admittedLevels,
                                 selected: game?.puzzle.difficulty ?? level,
                                 disabled: pending) { propose($0) }
             if pending { ProgressView("Preparing your puzzle…") }
@@ -192,12 +193,13 @@ struct MeruPracticeView: View {
         UserDefaults.standard.set(data, forKey: MeruPracticeState.saveKey)
     }
     private func propose(_ difficulty: Difficulty) {
-        guard !pending else { return }
+        guard !pending, admittedLevels.contains(difficulty) else { return }
         level = difficulty
         if (game?.hasProgress == true && game?.solved != true) || brokenSave { confirmNew = true }
         else { load(difficulty) }
     }
     private func load(_ difficulty: Difficulty) {
+        guard admittedLevels.contains(difficulty) else { failed = true; return }
         level = difficulty
         pending = true
         failed = false
@@ -223,7 +225,8 @@ struct MeruPracticeView: View {
     }
     private func initialLoad() async {
         guard let data = UserDefaults.standard.data(forKey: MeruPracticeState.saveKey) else {
-            load(.beginner)
+            guard let first = admittedLevels.first else { failed = true; return }
+            load(first)
             return
         }
         let token = UUID()
