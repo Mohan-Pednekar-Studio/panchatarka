@@ -153,6 +153,31 @@ final class PortableCataloguePracticeTests: XCTestCase {
         }
     }
 
+    func testRestartClearsUndoEvenWhenInputsAlreadyMatchStart() throws {
+        var practice = try XCTUnwrap(PortableCataloguePractice.generate(.meru, band:.beginner, root:42))
+        let initial = practice.record
+        let originalBoard = practice.board
+        let geometry = try XCTUnwrap(practice.board.entriesGeometry)
+        let cell = try XCTUnwrap(geometry.givens.firstIndex(where:{$0 == nil}))
+        let value = try XCTUnwrap(geometry.symbols.first)
+        XCTAssertTrue(practice.restart())
+        XCTAssertEqual(practice.record,initial)
+        XCTAssertEqual(practice.board,originalBoard)
+        XCTAssertFalse(practice.canUndo)
+        XCTAssertTrue(practice.enter(value,at:cell))
+        XCTAssertTrue(practice.enter(nil,at:cell))
+        XCTAssertEqual(practice.record,initial)
+        XCTAssertEqual(practice.board,originalBoard)
+        XCTAssertTrue(practice.canUndo)
+        XCTAssertTrue(practice.restart())
+        XCTAssertEqual(practice.record,initial)
+        XCTAssertEqual(practice.board,originalBoard)
+        XCTAssertFalse(practice.canUndo)
+        XCTAssertFalse(practice.undo())
+        XCTAssertTrue(practice.restart())
+        XCTAssertEqual(PortableCataloguePractice.restore(practice.record)?.board,originalBoard)
+    }
+
     func testActualSignedGraphGeometryAndGoatStacksRemainVisible() throws {
         for family: PracticeFamily in [.pretwa,.dashGuti,.terhuchu,.baghBandi] {
             let band=try XCTUnwrap(family.portableBands.first)

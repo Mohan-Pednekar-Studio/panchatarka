@@ -50,12 +50,27 @@ test('the isolated internal browser uses every family and band from the native p
         const raw=JSON.parse(Buffer.from(initial.snapshot,'base64').toString());
         assert.deepEqual(Object.keys(raw).sort(),['difficulty','family','input','recipe','schema','seed','version']);
         assert.ok(!JSON.stringify(initial).includes('"solution"'));
+        const freshReset=await e.request({action:'restart',family,difficulty});
+        assert.ok(freshReset.board,`Fresh restart ${family}/${difficulty}: ${freshReset.error}`);
+        assert.deepEqual(freshReset.board,initial);
+
         if(family==='pretwa')assert.equal(initial.leap.rings.length,3);
         if(family==='baghBandi')assert.equal(initial.tiger.goats.length,initial.tiger.points.length);
         const invalid=await e.request({action:'enter',family,difficulty,index:-1,value:999});assert.ok(invalid.error);
         const change=await e.request({family,difficulty,...actionFor(initial)});
         assert.ok(change.board,`${family}/${difficulty}: ${change.error}`);
         assert.notDeepEqual(visual(change.board),visual(initial));
+        if(family==='meru'){
+          const erased=await e.request({action:'enter',family,difficulty,index:actionFor(initial).index,value:null});
+          assert.ok(erased.board,erased.error);
+          assert.deepEqual(visual(erased.board),visual(initial));
+          assert.equal(erased.board.snapshot,initial.snapshot);
+          assert.equal(erased.board.canUndo,true);
+          const resetAtStart=await e.request({action:'restart',family,difficulty});
+          assert.deepEqual(resetAtStart.board,initial);
+          assert.ok((await e.request({action:'undo',family,difficulty})).error);
+        }
+
         const reopened=await e.request({action:'open',family,difficulty,snapshot:change.board.snapshot});
         assert.deepEqual(visual(reopened.board),visual(change.board));
         const wrong=catalogue.find(x=>x.id!==family);
