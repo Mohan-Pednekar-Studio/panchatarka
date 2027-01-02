@@ -20,3 +20,6 @@ The visible Settings test opens the root gear from Today, Explore and Collection
 
 
 The native Magic Square smoke also verifies Collection search before Friends, submits a real query, checks that the clock, Check and existing Hint occupy the native top bar without duplicate Hint, and toggles Check for genuine visible rule feedback. Clock/Undo/restart/solve then run through the original ordinary controls. Hint's availability/location is checked without spending Leaves or initiating ads.
+
+
+The same real Magic Square smoke now overwrites an earlier entry, erases another and undoes all four visible edits. It checks the actual timer advances by measured elapsed time (with display rounding/refresh tolerance), not artificial correction penalties, before the ordinary solve. Deterministic Swift tests separately prove real accepted corrections, exact elapsed time, and unranked friend model results without live services.

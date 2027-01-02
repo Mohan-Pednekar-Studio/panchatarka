@@ -91,3 +91,41 @@ test('visible family search matches real multilingual names and categories witho
   await search.fill('knights tour');await expect(results.getByRole('button')).toHaveCount(1);await results.getByRole('button',{name:/Turagapada/}).click();await expect(page.getByRole('combobox',{name:'Puzzle',exact:true})).toHaveValue('knight');await expect.poll(()=>boardEvidence(page)).toEqual(saved);
   await page.getByRole('combobox',{name:'Puzzle',exact:true}).selectOption('magic');await page.getByRole('button',{name:'Play / resume'}).click();await expect(page.getByRole('button',{name:'Play / resume'})).toBeEnabled({timeout:60000});await expect.poll(()=>boardEvidence(page)).toEqual(saved);
 });
+
+test('ordinary visible solo overwrite, erase and older Undo restore exact prior positions without cost',async({page})=>{
+  await page.goto('/play/');await dismissLaunch(page);await choose(page,'magic');
+  const board=page.locator('#board'),open=page.getByRole('button',{name:'Play / resume'});
+  const empty=board.getByRole('button',{name:/empty/}),given=board.getByRole('button',{name:/given/});
+  expect(await empty.count()).toBeGreaterThan(1);
+  expect(await given.count()).toBeGreaterThan(1);
+  // Both numbers are already visible givens, so these chosen edits cannot
+  // accidentally finish the puzzle and make undo unavailable.
+  const wrongA=Number(await given.nth(0).innerText()),wrongB=Number(await given.nth(1).innerText());
+  expect(wrongA).not.toBe(wrongB);
+  const first=(await empty.nth(0).getAttribute('aria-label')).split(', empty')[0];
+  const second=(await empty.nth(1).getAttribute('aria-label')).split(', empty')[0];
+  const at=prefix=>board.getByRole('button',{name:new RegExp('^'+prefix+',')});
+  const position=async()=>movedPosition(await boardEvidence(page));
+  const positions=[await position()];
+  async function edit(prefix,action){
+    await at(prefix).click();await page.getByRole('button',{name:action,exact:true}).click();
+    await expect(open).toBeEnabled({timeout:60000});
+    await expect(page.locator('#status')).toHaveText('');
+    await expect.poll(position).not.toEqual(positions.at(-1));
+    positions.push(await position());
+  }
+  await edit(first,'Enter '+wrongA);
+  await edit(second,'Enter '+wrongB);
+  await edit(first,'Enter '+wrongB); // overwrite an earlier entry
+  await edit(second,'Erase selected cell');
+  const undo=page.getByRole('button',{name:'Undo',exact:true});
+  for(let i=positions.length-2;i>=0;i--){
+    await expect(undo).toBeEnabled();await undo.click();
+    await expect(open).toBeEnabled({timeout:60000});
+    await expect(page.locator('#status')).toHaveText('');
+    await expect.poll(position).toEqual(positions[i]);
+  }
+  await expect(undo).toBeDisabled();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/buy|purchase|subscribe|watch video/i})).toHaveCount(0);
+});
