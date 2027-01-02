@@ -38,6 +38,30 @@ final class PracticeCatalogTests: XCTestCase {
         XCTAssertEqual(PracticeFamily.matching("", locale: locale), PracticeFamily.allCases)
     }
 
+    func testSearchSupportsRomanPlaceNamesAndRegionalScripts() {
+        let locale = Locale(identifier: "en_IN")
+        #if PANCHATARKA_PUBLIC
+        XCTAssertEqual(PracticeFamily.available, PracticeFamily.publicCases)
+        XCTAssertEqual(PracticeFamily.available.count, 7)
+        #else
+        XCTAssertEqual(PracticeFamily.available, PracticeFamily.allCases)
+        XCTAssertEqual(PracticeFamily.available.count, 14)
+        #endif
+        for (family, aliases) in [(PracticeFamily.pretwa, ["Bihar", "बिहार"]),
+                                  (.dashGuti, ["Varanasi", "वाराणसी"]),
+                                  (.terhuchu, ["Terhuchu", "Terhüchü"])] {
+            for alias in aliases {
+                XCTAssertEqual(PracticeFamily.matching(alias, locale: locale),
+                               PracticeFamily.available.contains(family) ? [family] : [], alias)
+            }
+        }
+        XCTAssertEqual(PracticeFamily.matching("bihar pretwa", locale: locale),
+                       PracticeFamily.available.contains(.pretwa) ? [.pretwa] : [])
+        XCTAssertEqual(PracticeFamily.matching("varanasi dash guti", locale: locale),
+                       PracticeFamily.available.contains(.dashGuti) ? [.dashGuti] : [])
+        XCTAssertTrue(PracticeFamily.matching("bihar dash guti", locale: locale).isEmpty)
+    }
+
     func testSearchIncludesExistingVisibleTrailCategories() {
         let locale = Locale(identifier: "en_IN")
         for trail in PracticeTrail.allCases {
