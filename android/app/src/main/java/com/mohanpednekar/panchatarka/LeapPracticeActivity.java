@@ -80,7 +80,7 @@ public final class LeapPracticeActivity extends Activity {
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView label(String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setPadding(0,dp(5),0,dp(5));return t;}
-    private Button button(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setOnClickListener(v->action.run());return b;}
+    private Button button(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setOnClickListener(v->action.run());return b;}
     private void restore(){if(!busy){visible=null;selected=-1;run("Restoring saved practice…",true,coordinator::reload);}}
     private void confirmRestart(){
         if(busy||visible==null||visible.session==null||family!=ExtraPracticeWire.Family.TIGER_TRAP)return;

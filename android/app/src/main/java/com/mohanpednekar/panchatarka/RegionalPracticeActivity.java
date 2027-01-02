@@ -169,7 +169,8 @@ public final class RegionalPracticeActivity extends Activity {
             int pit=offset+(own?i:5-i),ordinal=pit-offset+1;
             Button b=button("Pit "+ordinal+"\n"+seeds[pit],()->move(pit));
             b.setContentDescription((own?"Your":"Opponent")+" pit "+ordinal+", "+seeds[pit]+" seeds");
-            b.setEnabled(own&&!busy&&visible.canPlay(pit));row.addView(b,new LinearLayout.LayoutParams(dp(56),dp(56)));
+            b.setMinHeight(dp(56));
+            b.setEnabled(own&&!busy&&visible.canPlay(pit));row.addView(b,new LinearLayout.LayoutParams(dp(56),LinearLayout.LayoutParams.WRAP_CONTENT));
         }
     }
     private final class MazeView extends View{

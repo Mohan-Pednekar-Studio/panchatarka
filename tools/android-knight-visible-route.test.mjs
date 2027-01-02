@@ -28,7 +28,8 @@ test('Knight controls use the verified own-family coordinator and accepted state
 test('compact Knight surface uses scrollable fixed-width touch cells and visible selection context',()=>{
   assert.match(knight,/new HorizontalScrollView\(this\)/);
   assert.match(knight,/boardScroll\.addView\(board/);
-  assert.match(knight,/p\.width=fixedWidth\?dp\(52\):0;p\.height=dp\(56\)/);
+  assert.match(knight,/p\.width=fixedWidth\?dp\(52\):0;p\.height=GridLayout\.LayoutParams\.WRAP_CONTENT;/);
+  assert.match(knight,/b\.setMinHeight\(dp\(56\)\)/);
   assert.match(knight,/keypad\.setColumnCount\(4\)/);
   assert.match(knight,/addGridButton\(board,cells\[i\],i,size,true\)/);
   assert.match(knight,/addGridButton\(keypad,numbers\[i\],i,4,false\)/);

@@ -88,6 +88,7 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < numbers.length; i++) {
             final int value = i + 1;
             numbers[i] = button(Integer.toString(value), () -> edit(value));
+            numbers[i].setContentDescription("Enter " + value);
             addGridButton(keypad, numbers[i]);
         }
         content.addView(keypad, new LinearLayout.LayoutParams(-1, -2));
@@ -171,6 +172,7 @@ public final class MainActivity extends Activity {
     private Button button(String text, Runnable action) {
         Button b = new Button(this);
         b.setText(text);
+        b.setAllCaps(false);
         b.setGravity(Gravity.CENTER);
         b.setMinHeight(dp(48));
         b.setMinWidth(0);
@@ -181,9 +183,12 @@ public final class MainActivity extends Activity {
     private void addGridButton(GridLayout grid, Button button) {
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
         params.width = 0;
-        params.height = dp(52);
+        params.height = GridLayout.LayoutParams.WRAP_CONTENT;
+        params.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, GridLayout.FILL);
         params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
         params.setMargins(dp(2), dp(2), dp(2), dp(2));
+        button.setMinHeight(dp(52));
+        button.setPadding(dp(2), dp(4), dp(2), dp(4));
         grid.addView(button, params);
     }
 
@@ -359,16 +364,15 @@ public final class MainActivity extends Activity {
         reload.setVisibility(recovery.canWrite() ? android.view.View.GONE : android.view.View.VISIBLE);
         reload.setEnabled(!busy && !recovery.canWrite());
         for (int i = 0; i < cells.length; i++) {
-            boolean given = givens[i] != 0;
+            boolean given = givens[i] != 0, chosen = selected == i;
             String number = entries[i] == 0 ? "·" : Integer.toString(entries[i]);
-            cells[i].setText(number);
+            cells[i].setText((chosen ? "[" + number + "]" : number) + (conflicts[i] ? " !" : "") + (given ? "\nClue" : ""));
             cells[i].setEnabled(writable && ready && !solved && !given);
-            cells[i].setSelected(selected == i);
-            cells[i].setAlpha(selected == i ? .65f : 1f);
+            cells[i].setSelected(chosen);
             cells[i].setTextColor(conflicts[i] ? 0xffb00020 : 0xff202020);
             cells[i].setContentDescription("Row " + (i/4+1) + ", column " + (i%4+1) +
                     ", " + (entries[i] == 0 ? "blank" : number) + (given ? ", given" : "") +
-                    (conflicts[i] ? ", conflict" : "") + (selected == i ? ", selected" : ""));
+                    (conflicts[i] ? ", conflict" : "") + (chosen ? ", selected" : ""));
         }
         for (Button n : numbers) n.setEnabled(writable && ready && !solved && selected >= 0);
         clear.setEnabled(writable && ready && !solved && selected >= 0);

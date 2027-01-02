@@ -79,11 +79,11 @@ public final class KnightPracticeActivity extends Activity {
     }
     private void addGridButton(GridLayout grid,Button b,int index,int columns,boolean fixedWidth) {
         GridLayout.LayoutParams p=new GridLayout.LayoutParams(
-            GridLayout.spec(index/columns,1),fixedWidth?GridLayout.spec(index%columns,1):
+            GridLayout.spec(index/columns,1,GridLayout.FILL),fixedWidth?GridLayout.spec(index%columns,1):
                 GridLayout.spec(index%columns,1,1f));
-        p.width=fixedWidth?dp(52):0;p.height=dp(56);
+        p.width=fixedWidth?dp(52):0;p.height=GridLayout.LayoutParams.WRAP_CONTENT;
         p.setMargins(dp(2),dp(2),dp(2),dp(2));
-        b.setPadding(dp(2),0,dp(2),0);b.setTextSize(14);grid.addView(b,p);
+        b.setMinHeight(dp(56));b.setPadding(dp(2),dp(4),dp(2),dp(4));b.setTextSize(14);grid.addView(b,p);
     }
     private void ensureGeometry(int size) {
         if(boardSize==size) return;
@@ -193,7 +193,7 @@ public final class KnightPracticeActivity extends Activity {
                 (conflict?", conflict":"")+(chosen?", selected":""));
             boolean used=!ExtraPracticeBoard.contains(unused,symbols[i]);
             numbers[i].setText(Integer.toString(symbols[i])+(used?" ·":""));
-            numbers[i].setContentDescription("Enter "+symbols[i]+(used?", already on board":" not yet used"));
+            numbers[i].setContentDescription("Enter "+symbols[i]+(used?", already on board":", not yet used"));
             numbers[i].setEnabled(enabled&&visible.canEdit(selected));
         }
         clear.setEnabled(enabled&&visible.canEdit(selected));undo.setEnabled(!busy&&visible.canUndo());
