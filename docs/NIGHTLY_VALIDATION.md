@@ -17,3 +17,6 @@ Initial native compile/UI proof remains unverified on Linux. Scope is internal i
 The existing native suite also checks the Today difficulty accessory on the 27.x iPhone simulator: one visible selector near the bottom, Easy selection through the visible chip or menu, hidden in Collection, retained on returning to Today, and the chosen difficulty on an actual Daily board (no Today selector while pushed). Source tests do not claim native appearance or iOS 26.0/iPad/accessibility fallback execution; those remain device-validation checks.
 
 The visible Settings test opens the root gear from Today, Explore and Collection, changes both native feedback switches, checks their retention during tab navigation and normal app relaunch, and restores the prior values. It requires the native navigation title and back button. No direct preference store reads/writes or launch injection; source checks remain separate from actual Xcode/device execution.
+
+
+The native Magic Square smoke also verifies Collection search before Friends, submits a real query, checks that the clock, Check and existing Hint occupy the native top bar without duplicate Hint, and toggles Check for genuine visible rule feedback. Clock/Undo/restart/solve then run through the original ordinary controls. Hint's availability/location is checked without spending Leaves or initiating ads.

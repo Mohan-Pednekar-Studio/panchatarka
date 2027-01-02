@@ -33,12 +33,6 @@ struct KnightPracticeView:View {
         VStack(spacing:12) {
             PanchaPuzzleHeader(family: .knight) {
                 if let game {
-                    if !game.solved {
-                        PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
-                            checking.toggle()
-                            if checking, clock.paused { clock.play(at: Date()) }
-                        }.disabled(busy)
-                    }
                     PanchaHeaderTool(symbol: "questionmark", label: "How to play") { rules=true }
                     PanchaRestartTool { restart() }
                         .disabled(busy || game.solved || (!game.hasProgress && notes.isEmpty))
@@ -67,6 +61,25 @@ struct KnightPracticeView:View {
                 Button("Start new puzzle",role:.destructive){load(level)}
                 Button("Keep playing",role:.cancel){}
             }message:{Text("Your current practice will be replaced only when a new puzzle is ready.")}
+            .toolbar {
+                if let game {
+                    ToolbarItem(placement: .principal) {
+                        PanchaClockBar(clock: $clock)
+                    }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        if !game.solved {
+                            PanchaToolbarCheck(isOn: checking) {
+                                checking.toggle()
+                                if checking, clock.paused { clock.play(at: Date()) }
+                            }.disabled(busy)
+                        }
+                        if PanchaHintTool.isAvailable {
+                            PanchaHintTool(next: hint, apply: applyHint)
+                                .disabled(game.solved || busy)
+                        }
+                    }
+                }
+            }
             .panchaClock($clock, family: .knight, puzzle: boardID,
                          moves: game?.entries, solved: game?.solved == true, restarts: restarts, covered: rules)
             .panchaFirstRules(.knight, isPresented: $rules)
@@ -221,7 +234,7 @@ struct KnightPracticeView:View {
     private func playArea(_ game: KnightPracticeState) -> some View {
         PanchaSplit {
             boardStatus(game)
-            PanchaClockBar(clock: $clock)
+
             board(game).panchaPaused($clock)
         } second: {
             if game.solved { PanchaSolvedCard(next: { propose(game.puzzle.difficulty) }) }
@@ -238,8 +251,6 @@ struct KnightPracticeView:View {
                     .disabled(selectedCell==nil || busy || clock.paused)
                 PanchaTool(title: "Notes", symbol: "pencil", isOn: noteMode) { noteMode.toggle() }
                     .disabled(game.solved || busy || clock.paused)
-                PanchaHintTool(next: hint, apply: applyHint)
-                    .disabled(game.solved || busy)
             }
         }
     }

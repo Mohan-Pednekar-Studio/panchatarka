@@ -120,6 +120,23 @@ struct PanchaHeaderTool: View {
     }
 }
 
+/// Solo help belongs in the native trailing toolbar, not under the board.
+struct PanchaToolbarCheck: View {
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            PanchaFeel.play(.toggle)
+            action()
+        } label: {
+            Image(systemName: isOn ? "checkmark.circle.fill" : "checkmark.circle")
+        }
+        .accessibilityLabel("Check")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// Restart sits next to How to play. It asks first, because it takes out
 /// every move on the board.
 struct PanchaRestartTool: View {

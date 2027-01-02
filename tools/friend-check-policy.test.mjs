@@ -23,7 +23,9 @@ test('all shared numeric family routes forward Check permission to actual visual
     assert.match(renderer, new RegExp('kind: \\.' + kind + ',[\\s\\S]*?allowsCheck: allowsCheck, perform: perform\\)'));
   }
   assert.equal((renderer.match(/conflicts: allowsCheck \? x\.conflicts : \[\]/g) ?? []).length, 3);
-  assert.match(numbers, /if allowsCheck \{\s*PanchaHeaderTool\(symbol: "checkmark.circle", label: "Check"/);
+  assert.match(numbers, /if allowsCheck \{\s*ToolbarItem\(placement: \.topBarTrailing\) \{\s*PanchaToolbarCheck\(isOn: checking\)/);
+  assert.equal((numbers.match(/PanchaToolbarCheck\(/g) ?? []).length, 1);
+  assert.doesNotMatch(numbers, /PanchaHeaderTool\(symbol: "checkmark.circle", label: "Check"/);
   assert.match(numbers, /if allowsCheck && checking \{\s*Text\(conflicts\.isEmpty/);
   assert.match(numbers, /let marked = allowsCheck && checking && conflicts\.contains\(i\)/);
   assert.match(numbers, /if marked \{ Image\(systemName: "exclamationmark.circle.fill"/);

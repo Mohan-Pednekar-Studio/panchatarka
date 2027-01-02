@@ -467,6 +467,14 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
                 else if !busy && (requiresReload || (adapter == nil && note != nil)) { Button("Reload puzzle") { Task { await load() } }.frame(minHeight: 44) }
             }
         }
+        .toolbar {
+            if let adapter, PanchaHintTool.isAvailable {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PanchaHintTool(next: { self.adapter?.state.hint }, apply: performHint)
+                        .disabled(adapter.isComplete || busy || expired || requiresReload)
+                }
+            }
+        }
         .panchaSolvedFeedback(adapter?.isComplete)
         .task(id: slot) {
             await load()
@@ -509,8 +517,6 @@ private struct DailyTodayBalancedContent<Heading: View, BodyContent: View>: View
             HStack(spacing: 10) {
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { perform(.undo) }
                     .disabled(!adapter.canUndo || busy || expired || requiresReload)
-                PanchaHintTool(next: { self.adapter?.state.hint }, apply: performHint)
-                    .disabled(adapter.isComplete || busy || expired || requiresReload)
             }
         }
     }

@@ -64,6 +64,19 @@ struct HuntPracticeView: View {
             Button("Start new puzzle",role:.destructive) { load(level) }
             Button("Keep playing",role:.cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
+        .toolbar {
+            if let practice {
+                ToolbarItem(placement: .principal) {
+                    PanchaClockBar(clock: $clock)
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if PanchaHintTool.isAvailable {
+                        PanchaHintTool(next: { self.practice?.hint }, apply: applyHint)
+                            .disabled(practice.session.status == .won || busy)
+                    }
+                }
+            }
+        }
         .panchaClock($clock, family: .hunt, puzzle: boardID,
                      moves: practice?.inputs, solved: practice?.session.status == .won, restarts: restarts, covered: showRules)
         .panchaFirstRules(.hunt, isPresented: $showRules)
@@ -157,7 +170,7 @@ struct HuntPracticeView: View {
         PanchaSplit {
             PanchaStatusCard(title: game.session.status == .won ? "Solved!" : game.session.status == .failed ? "Not this one. Tap Undo." : "Capture one more goat",
                              detail: "\(game.session.remainingHunterTurns) move\(game.session.remainingHunterTurns == 1 ? "" : "s") left")
-            PanchaClockBar(clock: $clock)
+
             board(game).panchaPaused($clock)
         } second: {
             if game.session.status == .won { PanchaSolvedCard(next: { propose(game.session.puzzle.difficulty) }) }
@@ -191,8 +204,6 @@ struct HuntPracticeView: View {
             HStack(spacing: 10) {
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { undo() }
                     .disabled(!game.canUndo || busy || clock.paused)
-                PanchaHintTool(next: { practice?.hint }, apply: applyHint)
-                    .disabled(game.session.status == .won || busy)
             }
         }
     }

@@ -45,10 +45,12 @@ import SwiftUI
     }
 }
 
-/// "Hint" beside a puzzle's tools. A hint spends a Leaf; only a player with
+/// "Hint" in the native trailing toolbar. A hint spends a Leaf; only a player with
 /// none is offered a video, and nothing plays unasked. Remove-ads buyers get
 /// hints free.
 struct PanchaHintTool: View {
+    static var isAvailable: Bool { PanchaAds.enabled }
+
     /// Both closures must read the board's current state, not a copy.
     let next: @MainActor () -> LocalDailyMove?
     let apply: @MainActor (LocalDailyMove) -> Void
@@ -60,7 +62,12 @@ struct PanchaHintTool: View {
 
     var body: some View {
         if PanchaAds.enabled {
-            PanchaTool(title: title, symbol: "lightbulb", action: ask)
+            Button(action: ask) {
+                Label(title, systemImage: "lightbulb")
+                    .labelStyle(.titleAndIcon)
+                    .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
+            }
                 // Ownership must be known, or a buyer could be charged.
                 .disabled(watching != nil || store.status == .unknown)
                 .accessibilityLabel(store.status == .owned ? "Hint" : "Hint, \(wallet.bank.stored) Leaves left")

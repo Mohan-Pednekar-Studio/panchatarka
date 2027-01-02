@@ -73,14 +73,7 @@ import PuzzleMechanics
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Text(goal).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                if allowsCheck {
-                    PanchaHeaderTool(symbol: "checkmark.circle", label: "Check", isOn: checking) {
-                        checking.toggle()
-                    }.disabled(disabled)
-                }
-            }
+            Text(goal).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
             Text("\(entries.compactMap { $0 }.count) / \(entries.count)")
                 .font(.subheadline.monospacedDigit())
             ViewThatFits(in: .horizontal) {
@@ -102,6 +95,14 @@ import PuzzleMechanics
             if allowsCheck && checking {
                 Text(conflicts.isEmpty ? "No rule conflicts so far." : "Review the marked squares.")
                     .font(.subheadline)
+            }
+        }
+        .toolbar {
+            if allowsCheck {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PanchaToolbarCheck(isOn: checking) { checking.toggle() }
+                        .disabled(disabled)
+                }
             }
         }
         .onChange(of: revision) { _, _ in selected = nil; chosen = nil; checking = false }

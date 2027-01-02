@@ -19,7 +19,7 @@ struct PanchaClockBar: View {
                       systemImage: clock.paused ? "play.fill" : "pause.fill")
                     .monospacedDigit()
             }
-            .frame(minHeight: 30)
+            .frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
         .disabled(!clock.started || clock.finished)

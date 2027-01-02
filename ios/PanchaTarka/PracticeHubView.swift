@@ -416,8 +416,8 @@ private struct CollectionPracticeView: View {
         PracticePage(adapts: true) {
             VStack(alignment: .leading, spacing: 12) {
                 HubHeading(title: "The collection", subtitle: subtitle)
-                FriendsEntryRow().frame(maxWidth: 520)
                 FamilySearchField(query: $query).frame(maxWidth: 520)
+                FriendsEntryRow().frame(maxWidth: 520)
                 if matches.isEmpty {
                     Text("No matching puzzles").font(.headline)
                 } else {

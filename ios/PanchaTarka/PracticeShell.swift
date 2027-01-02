@@ -85,6 +85,19 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
                 .disabled(pending || !admittedLevels.contains(level))
             Button("Keep playing", role: .cancel) {}
         } message: { Text("Your current practice will be replaced only when a new puzzle is ready.") }
+        .toolbar {
+            if let game {
+                ToolbarItem(placement: .principal) {
+                    PanchaClockBar(clock: $clock)
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if PanchaHintTool.isAvailable {
+                        PanchaHintTool(next: { self.game?.hint }, apply: play)
+                            .disabled(game.solved || pending)
+                    }
+                }
+            }
+        }
         .panchaClock($clock, family: family, puzzle: boardID, moves: game?.snapshot,
                      solved: game?.solved == true, restarts: restarts, covered: showRules)
         .panchaFirstRules(family, isPresented: $showRules)
@@ -94,7 +107,7 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
     private func content(_ state: Game) -> some View {
         PanchaSplit {
             PanchaStatusCard(title: state.statusTitle, detail: state.statusDetail)
-            PanchaClockBar(clock: $clock)
+
             board(state, PracticeTurn(busy: pending, play: play)).panchaPaused($clock)
         } second: {
             if state.solved {
@@ -109,8 +122,6 @@ struct PracticeShell<Game: PracticeGame, Board: View>: View {
             HStack(spacing: 10) {
                 PanchaTool(title: "Undo", symbol: "arrow.uturn.backward") { editUndo() }
                     .disabled(!state.canUndo || pending || clock.paused)
-                PanchaHintTool(next: { self.game?.hint }, apply: play)
-                    .disabled(state.solved || pending)
             }
         }
     }

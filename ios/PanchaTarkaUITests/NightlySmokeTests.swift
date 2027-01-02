@@ -20,6 +20,14 @@ final class NightlySmokeTests: XCTestCase {
 
         // Native iOS 27 may expose the tab under either a bar or toolbar.
         tap(app.buttons.matching(NSPredicate(format: "label == %@", "Collection")).firstMatch, in: app)
+        let search = app.textFields["Search puzzles"]
+        let friends = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Friends")).firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 20))
+        XCTAssertTrue(search.isHittable, "Collection search must be immediately reachable")
+        XCTAssertTrue(friends.waitForExistence(timeout: 20))
+        XCTAssertLessThan(search.frame.midY, friends.frame.midY, "Search belongs before the social entry")
+        tap(search, in: app)
+        search.typeText("Bhadra\n") // normal Search submission dismisses the keyboard
         let family = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bhadra Ganita, Magic Square")).firstMatch
         tap(family, in: app)
         // Fresh players must see the real first-time rules. Dismiss them
@@ -60,6 +68,30 @@ final class NightlySmokeTests: XCTestCase {
         let clock = app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*[0-9]+:[0-9]{2}.*")).firstMatch
         XCTAssertTrue(clock.waitForExistence(timeout: 15))
         XCTAssertFalse(clock.isEnabled, "Clock must not start before a real move")
+        let check = app.buttons["Check"]
+        let hints = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Hint"))
+        let hint = hints.firstMatch
+        let navigation = app.navigationBars.firstMatch
+        XCTAssertTrue(navigation.waitForExistence(timeout: 15))
+        XCTAssertTrue(check.waitForExistence(timeout: 15))
+        XCTAssertTrue(hint.waitForExistence(timeout: 15)) // don't spend a Leaf just to locate it
+        XCTAssertEqual(hints.count, 1)
+        // Actual geometry, not a test-only ID: help and clock live in the top
+        // native bar. Undo remains under the board (used normally below).
+        for control in [clock, check, hint] {
+            XCTAssertFalse(control.frame.isEmpty)
+            XCTAssertLessThanOrEqual(control.frame.midY, navigation.frame.maxY)
+            XCTAssertLessThan(control.frame.midY, total.frame.midY)
+        }
+        XCTAssertTrue(check.isHittable && check.isEnabled)
+        tap(check, in: app)
+        let feedback = app.staticTexts["No rule conflicts so far."]
+        XCTAssertTrue(feedback.waitForExistence(timeout: 15), "Check still reports actual rule feedback")
+        for _ in 0..<5 where !feedback.isHittable { app.swipeUp() }
+        XCTAssertTrue(feedback.isHittable, "Rule feedback must be visible through normal scrolling")
+        tap(check, in: app)
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: feedback)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed)
         enter(solution[first], at: first, cells: cells, app: app)
         let filledFirst = app.buttons[prefix(first) + String(solution[first])]
         XCTAssertTrue(filledFirst.waitForExistence(timeout: 10))
