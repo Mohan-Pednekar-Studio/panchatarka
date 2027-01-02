@@ -54,6 +54,11 @@ public final class PyramidPracticeActivity extends Activity {
         keypad=new LinearLayout(this);keypad.setGravity(Gravity.CENTER_VERTICAL);
         number=new EditText(this);number.setSingleLine(true);number.setInputType(InputType.TYPE_CLASS_NUMBER);
         number.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});number.setHint("1–144");number.setContentDescription("Number for selected stone");
+        number.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        number.setOnEditorActionListener((v,actionId,event)->{
+            if(actionId==android.view.inputmethod.EditorInfo.IME_ACTION_DONE||(event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&event.getAction()==android.view.KeyEvent.ACTION_DOWN)){enter();return true;}
+            return false;
+        });
         keypad.addView(number,new LinearLayout.LayoutParams(0,-2,1f));apply=button("Place",this::enter);keypad.addView(apply);
         page.addView(keypad,new LinearLayout.LayoutParams(-1,-2));
         undo=button("Undo",()->{if(!busy&&visible!=null&&visible.canUndo())run("Checking…",false,coordinator::undo);});page.addView(undo);
@@ -80,12 +85,12 @@ public final class PyramidPracticeActivity extends Activity {
         cells=new Button[rows*(rows+1)/2];
         int index=0;
         for(int row=0;row<rows;row++) {
-            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);
+            LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER);line.setBaselineAligned(false);
             for(int col=0;col<=row;col++) {
                 final int cell=index++;
                 Button b=button("·",()->select(cell));cells[cell]=b;
-                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(50),dp(52));p.setMargins(dp(2),dp(2),dp(2),dp(2));
-                b.setPadding(dp(1),0,dp(1),0);b.setTextSize(14);line.addView(b,p);
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(50),LinearLayout.LayoutParams.WRAP_CONTENT);p.setMargins(dp(2),dp(2),dp(2),dp(2));
+                b.setMinHeight(dp(52));b.setPadding(dp(1),dp(4),dp(1),dp(4));b.setTextSize(14);line.addView(b,p);
             }
             board.addView(line,new LinearLayout.LayoutParams(-1,-2));
         }

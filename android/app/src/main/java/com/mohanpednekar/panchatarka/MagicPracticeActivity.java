@@ -69,9 +69,9 @@ public final class MagicPracticeActivity extends Activity {
     }
     private void addGridButton(GridLayout grid,Button b,int index) {
         GridLayout.LayoutParams p=new GridLayout.LayoutParams(
-            GridLayout.spec(index/boardSize,1),GridLayout.spec(index%boardSize,1,1f));
-        p.width=0;p.height=dp(56);p.setMargins(dp(2),dp(2),dp(2),dp(2));
-        b.setPadding(dp(2),0,dp(2),0);b.setTextSize(14);grid.addView(b,p);
+            GridLayout.spec(index/boardSize,1,GridLayout.FILL),GridLayout.spec(index%boardSize,1,1f));
+        p.width=0;p.height=GridLayout.LayoutParams.WRAP_CONTENT;p.setMargins(dp(2),dp(2),dp(2),dp(2));
+        b.setMinHeight(dp(56));b.setPadding(dp(2),dp(4),dp(2),dp(4));b.setTextSize(14);grid.addView(b,p);
     }
     private void ensureGeometry(int size) {
         if(boardSize==size) return;
